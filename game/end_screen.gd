@@ -14,10 +14,20 @@ const GAP: int = 24
 const LINE_GAP: int = 8
 ## Width of the stats column in pixels, as wide as the pause menu's buttons. The saved path wraps to it.
 const COLUMN_WIDTH: float = 200.0
+## Cells of sea kept around the main island when the maps crop to it. Raising it shows more of the
+## islets and sea around it, and draws the island smaller.
+const CROP_MARGIN: int = 24
+## Font size of the heading, twice the theme's 16, so the pixel font stays crisp.
+const HEADING_SIZE: int = 32
 
-## Set these before adding the node.
+## Set these before adding the node. my_vardes are the cells of the vardes the player built, and
+## found_vardes those of the old vardes the player found.
 var stats: RunStats
 var terrain: IslandTerrain
+var island: IslandData
+var my_vardes := PackedInt32Array()
+var found_vardes := PackedInt32Array()
+var _crop: Rect2i
 var _my_map := SubViewport.new()
 var _saved: Label
 var _title_button := Button.new()
@@ -34,38 +44,70 @@ func _ready() -> void:
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)
 	content.modulate.a = 0.0
 	add_child(content)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", GAP)
+	content.add_child(page)
+	var heading := _label(tr("END_HEADING"))
+	heading.add_theme_font_size_override("font_size", HEADING_SIZE)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(heading)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", GAP)
-	content.add_child(row)
-	row.add_child(_map("END_YOUR_MAP", _my_map, MapScreen.map_material(terrain)))
-	var island: ShaderMaterial = MapScreen.map_material(terrain)
-	island.set_shader_parameter("show_all", true)
-	row.add_child(_map("END_ISLAND", SubViewport.new(), island))
+	page.add_child(row)
+	_crop = island_crop(island)
+	row.add_child(_map("END_YOUR_MAP", _my_map, MapScreen.map_material(terrain), _draw_my_vardes))
+	var whole: ShaderMaterial = MapScreen.map_material(terrain)
+	whole.set_shader_parameter("show_all", true)
+	row.add_child(_map("END_ISLAND", SubViewport.new(), whole, _draw_summit))
 	row.add_child(_column())
 	create_tween().tween_property(content, "modulate:a", 1.0, FADE_IN_SECONDS)
 	_title_button.grab_focus(true)
 
 
-## The lines the screen shows for stats: the seen share in whole percent, the vardes
-## built and found, and the seed.
+## The lines the screen shows for stats: the seen share in whole percent, the vardes built, the old
+## vardes found out of the island's, and the seed.
 static func stat_lines(run: RunStats) -> PackedStringArray:
 	return PackedStringArray([
 		TranslationServer.translate("END_SEEN") % roundi(run.seen_share * 100.0),
 		TranslationServer.translate("END_VARDES_BUILT") % run.vardes_built,
-		TranslationServer.translate("END_VARDES_FOUND") % run.vardes_found,
+		TranslationServer.translate("END_VARDES_FOUND") % [run.vardes_found, run.vardes_total],
 		TranslationServer.translate("PAUSE_SEED") % run.island_seed,
 	])
 
 
-func _map(title_key: String, viewport: SubViewport, material: ShaderMaterial) -> VBoxContainer:
-	viewport.size = Vector2i(IslandData.SIZE, IslandData.SIZE)
+## The square of the grid the maps show: the main island's bounds with CROP_MARGIN cells around
+## them, grown to a square around their middle and kept on the grid. Most of the grid is open sea,
+## so the whole grid drew the island at half the size.
+static func island_crop(land: IslandData) -> Rect2i:
+	var low := Vector2i(IslandData.SIZE, IslandData.SIZE)
+	var high := Vector2i(-1, -1)
+	for cell: int in land.main_island.size():
+		if land.main_island[cell] != 0:
+			var at := Vector2i(cell % IslandData.SIZE, cell / IslandData.SIZE)
+			low = low.min(at)
+			high = high.max(at)
+	var side: int = mini(maxi(high.x - low.x, high.y - low.y) + 1 + CROP_MARGIN * 2, IslandData.SIZE)
+	var corner: Vector2i = (low + high + Vector2i.ONE) / 2 - Vector2i(side, side) / 2
+	corner = corner.clamp(Vector2i.ZERO, Vector2i(IslandData.SIZE - side, IslandData.SIZE - side))
+	return Rect2i(corner, Vector2i(side, side))
+
+
+# A map of the cropped island, drawn by material with draw_marks on top, in a viewport of one pixel
+# per cell under title_key.
+func _map(title_key: String, viewport: SubViewport, material: ShaderMaterial, draw_marks: Callable) -> VBoxContainer:
+	viewport.size = _crop.size
 	viewport.disable_3d = true
 	# The run is over, so the map never changes and draws once.
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var sheet := ColorRect.new()
+	sheet.position = -Vector2(_crop.position)
 	sheet.size = Vector2(IslandData.SIZE, IslandData.SIZE)
 	sheet.material = material
 	viewport.add_child(sheet)
+	var marks := Control.new()
+	marks.size = Vector2(_crop.size)
+	marks.draw.connect(draw_marks.bind(marks))
+	viewport.add_child(marks)
 	add_child(viewport)
 	var column := VBoxContainer.new()
 	column.add_child(_label(tr(title_key)))
@@ -99,6 +141,28 @@ func _column() -> VBoxContainer:
 	return column
 
 
+# The cairns of the player's vardes and the old vardes they found, as the map screen draws them.
+func _draw_my_vardes(marks: Control) -> void:
+	for cell: int in my_vardes:
+		MapScreen.draw_varde(marks, _on_map(cell), _cairn_scale(), Ramps.MAP[Ramps.MapPart.INK][0])
+	for cell: int in found_vardes:
+		MapScreen.draw_old_varde(marks, _on_map(cell), _cairn_scale())
+
+
+# The summit varde, where the run ended, as a red cairn.
+func _draw_summit(marks: Control) -> void:
+	MapScreen.draw_varde(marks, _on_map(island.peaks[Survey.SUMMIT].cell), _cairn_scale(), Ramps.MAP[Ramps.MapPart.MARKER][1])
+
+
+func _on_map(cell: int) -> Vector2:
+	return IslandData.center(cell) - Vector2(_crop.position)
+
+
+# The viewport shrinks to MAP_SIDE on screen, so the cairns grow by as much to keep the map screen's size.
+func _cairn_scale() -> float:
+	return _crop.size.x / MAP_SIDE
+
+
 func _label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -115,13 +179,12 @@ func _save_map() -> void:
 	var folder: String = OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if folder.is_empty():
 		folder = OS.get_user_data_dir()
-	var path: String = folder.path_join(file_name)
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var file := FileAccess.open(folder.path_join(file_name), FileAccess.WRITE)
 	if file == null:
 		_saved.text = tr("END_MAP_NOT_SAVED")
 		return
 	file.store_buffer(png)
-	_saved.text = tr("END_MAP_SAVED") % path
+	_saved.text = "%s\n%s" % [tr("END_MAP_SAVED") % file_name, folder]
 
 
 func _to_title() -> void:

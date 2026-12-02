@@ -180,4 +180,7 @@ func _show_end() -> void:
 	var end := EndScreen.new()
 	end.stats = stats
 	end.terrain = _terrain
+	end.island = island
+	end.my_vardes = _survey.varde_cells()
+	end.found_vardes = _reading.found_vardes
 	add_child(end)

@@ -7,8 +7,10 @@ extends RefCounted
 var seen_share: float = 0.0
 ## Peaks the player surveyed, each of which got one of their vardes.
 var vardes_built: int = 0
-## Old vardes the player came within reach of.
+## Old vardes the player came within reach of, out of the island's vardes_total, the summit's not
+## counted.
 var vardes_found: int = 0
+var vardes_total: int = 0
 var island_seed: int = 0
 
 
@@ -26,5 +28,6 @@ static func record(island: IslandData, knowledge: Knowledge, built: int, found: 
 	stats.seen_share = float(seen) / maxi(land, 1)
 	stats.vardes_built = built
 	stats.vardes_found = found
+	stats.vardes_total = island.vardes.size()
 	stats.island_seed = island.island_seed
 	return stats
