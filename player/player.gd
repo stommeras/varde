@@ -35,6 +35,8 @@ var frozen: bool = false
 var steer: Vector2 = Vector2.ZERO
 ## The camera that follows the player. Set it before adding the player.
 var camera: GameCamera
+## The sun, whose clock tells when it is night. Without one it is always day.
+var sun: Sun
 ## The terrain, whose knowledge the player's line of sight marks. Set it before placing the player.
 var terrain: IslandTerrain
 ## The player's exact position on the grid, x east and y south, in cells. The node's own position
@@ -55,6 +57,9 @@ var god: bool = false
 var god_speed: float = 1.0
 ## The cell the last line of sight was cast from, or -1 before the first.
 var _sight_cell: int = -1
+## The night scale of the last cast, from LineOfSight.night_scale(), so the view grows back at dawn
+## even while the player stands still.
+var _sight_scale: float = 1.0
 ## The WorkerThreadPool task casting the line of sight, or -1 when none runs. A cast from the summit
 ## takes about 35 ms natively, which would drop frames on the main thread.
 var _sight_task: int = -1
@@ -92,7 +97,8 @@ func place(island: IslandData, cell: int) -> void:
 	# The first cast runs here instead of on a worker, and its fog counts as already cleared, so the
 	# run doesn't open in fog. At the start beach it takes about 4 ms.
 	if terrain.knowledge != null:
-		terrain.knowledge.mark_cells(LineOfSight.visible_cells(island, cell), Knowledge.Level.SEEN, Knowledge.LONG_AGO)
+		_sight_scale = LineOfSight.night_scale(_night())
+		terrain.knowledge.mark_cells(LineOfSight.visible_cells(island, cell, _sight_scale), Knowledge.Level.SEEN, Knowledge.LONG_AGO)
 		_sight_cell = cell
 	_update_position(1.0)
 
@@ -126,6 +132,11 @@ func _process(delta: float) -> void:
 	_update_position(1.0 - exp(-delta / CAMERA_LAG))
 	_update_sight()
 	_figure.walk(_walked, _velocity.length() / SPEED)
+	_figure.lamp.lit = _night()
+
+
+func _night() -> float:
+	return Sun.night(sun.hour) if sun != null else 0.0
 
 
 # follow is the share of the gap between the camera's height and the feet's that it closes now.
@@ -146,11 +157,14 @@ func _update_sight() -> void:
 		_finish_sight(true)
 	var cell: int = _cell(grid_position)
 	# God mode sees everything without learning it, so leaving it shows the fog the player left.
-	if _sight_task >= 0 or cell == _sight_cell or terrain.knowledge == null or god:
+	var scale: float = LineOfSight.night_scale(_night())
+	var full_view_back: bool = scale == 1.0 and _sight_scale < 1.0
+	if _sight_task >= 0 or (cell == _sight_cell and not full_view_back) or terrain.knowledge == null or god:
 		return
 	_sight_cell = cell
+	_sight_scale = scale
 	var island: IslandData = _island
-	_sight_task = WorkerThreadPool.add_task(func() -> void: _sight_cells = LineOfSight.visible_cells(island, cell))
+	_sight_task = WorkerThreadPool.add_task(func() -> void: _sight_cells = LineOfSight.visible_cells(island, cell, scale))
 
 
 # Waits for the running cast, if any, and marks what it saw if keep is true.

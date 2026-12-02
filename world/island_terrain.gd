@@ -8,6 +8,10 @@ extends Node3D
 ## mountains steeper and their shadows longer, lowering it flattens the island. Walkability holds the
 ## value, because the slope the player can climb depends on it and the generator can't read a node.
 const SUMMIT_HEIGHT: float = Walkability.SUMMIT_UNITS
+## The render layer of the meshes that cast the terrain's shadow, so the lamp can leave them out. The
+## lamp is held at the waist, so every bump in the ground shadows it at a grazing angle, and the
+## shadow broke up into boxes along the faces of its cube map.
+const CASTER_LAYER: int = 4
 const SHADOW_SHADER: Shader = preload("res://world/terrain_shadow.gdshader")
 ## Draws the dark line along each ridge that stands in front of farther land.
 const RIDGE_LINES: Shader = preload("res://world/ridge_lines.gdshader")
@@ -52,6 +56,7 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 		caster.mesh = mesh
 		caster.material_override = shadow
 		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		caster.layers = CASTER_LAYER
 		add_child(caster)
 	for i: int in meshes.size():
 		var details := MeshInstance3D.new()

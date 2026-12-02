@@ -81,3 +81,12 @@ func test_the_ground_close_by_is_seen_from_a_rounded_top() -> void:
 				missing += 1
 	expect(missing == 0, "%d cells close to the player are unseen on a dome" % missing)
 	expect(not seen.has(IslandData.index(CENTER + 16, CENTER)), "the dome's side is seen past the near radius, so the test shows nothing")
+
+
+func test_night_shrinks_the_walking_view() -> void:
+	expect(LineOfSight.night_scale(0.0) == 1.0 and LineOfSight.night_scale(1.0) == LineOfSight.NIGHT_SCALE, "night doesn't scale the view from 1 to NIGHT_SCALE")
+	var island := _flat(0.0)
+	var cell: int = IslandData.index(CENTER, CENTER)
+	var night: int = LineOfSight.visible_cells(island, cell, LineOfSight.night_scale(1.0)).size()
+	var reach: float = LineOfSight.SEA_RADIUS * LineOfSight.NIGHT_SCALE
+	expect(absf(night - PI * reach * reach) < 0.1 * PI * reach * reach, "night shows %d cells on flat ground, not a circle of %.0f cells" % [night, reach])

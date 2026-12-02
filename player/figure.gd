@@ -12,6 +12,10 @@ const SILHOUETTE: Ramps.FigurePart = Ramps.FigurePart.COAT
 ## sized in units of it, so raising it scales the whole figure. At zoom 40, where one screen pixel is
 ## 0.052 units and the camera looks down at 45°, it draws the figure about 25 pixels tall and 12 wide.
 const HEIGHT: float = 1.5
+## The render layer of the figure's parts, apart from the rest of the world, so the lamp it holds
+## can leave them out of its shadows. Carried at the side, the lamp hung beside the legs, and their
+## shadows cut two wedges across its pool.
+const LAYER: int = 2
 ## Cells walked per full walk cycle, a step with each foot. Raising it slows the legs against the
 ## ground. At 5 cells per second, 2.4 gives about 4 steps a second, and 3.4 would give 3. Legs that kept pace with the
 ## ground would need 7, and at 2 cells the steps looked fast and mechanical.
@@ -31,11 +35,22 @@ const KNEE_BEND: float = 0.9
 const ARM_SWING: float = 0.6
 ## How far the elbows bend, in radians, standing and at the front of the swing.
 const ELBOW_BEND: float = 0.25
+## Radians the right arm reaches forward from the shoulder while it holds the lamp out. Raising it
+## lifts the lamp toward the face. At 0.9 the lantern hangs at the waist, an arm's length in front.
+const HOLD_SHOULDER: float = 0.9
+## Radians the elbow bends while holding the lamp, which brings the forearm near level.
+const HOLD_ELBOW: float = 0.6
+## Radians the held arm sways with each step, a share of ARM_SWING's swing. Raising it makes the lamp
+## bob more. At ARM_SWING the lamp swung wide at the side and its pool lurched with every step.
+const HOLD_SWAY: float = 0.06
 
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _shoulders: Array[Node3D] = []
 var _elbows: Array[Node3D] = []
+## The oil lamp, hanging from the right hand. Lamp.lit takes it out, and the right arm holds it out
+## in front while it is out.
+var lamp := Lamp.new()
 ## Turns with the walking direction. The feet stand on its origin.
 var _body := Node3D.new()
 ## Which way the figure faces, before the lean.
@@ -82,6 +97,9 @@ func _init() -> void:
 		_part(_sphere(0.04 * u), Ramps.FigurePart.SKIN, elbow, Vector3(0, -arm - 0.01 * u, 0))
 		_shoulders.append(shoulder)
 		_elbows.append(elbow)
+		if side > 0.0:
+			lamp.position = Vector3(0, -arm - 0.04 * u, 0)
+			elbow.add_child(lamp)
 	walk(0.0)
 
 
@@ -110,6 +128,14 @@ func walk(walked: float, pace: float = 1.0) -> void:
 		_knees[side].rotation.x = -KNEE_BEND * maxf(0.0, cos(phase + side * PI)) * amount
 		_shoulders[side].rotation.x = -swing * ARM_SWING
 		_elbows[side].rotation.x = ELBOW_BEND * (1.0 + maxf(0.0, -swing))
+	# The right arm holds the lamp out from the moment it comes out. Easing it up with the light took
+	# the quarter of a minute the light takes to fade in.
+	var hold: float = 1.0 if lamp.lit > 0.0 else 0.0
+	var sway: float = sin(phase + PI) * amount * HOLD_SWAY
+	_shoulders[1].rotation.x = lerpf(_shoulders[1].rotation.x, HOLD_SHOULDER + sway, hold)
+	_elbows[1].rotation.x = lerpf(_elbows[1].rotation.x, HOLD_ELBOW, hold)
+	# The lantern hangs straight down from the hand, whatever angle the arm and the lean give it.
+	lamp.rotation.x = _lean - _shoulders[1].rotation.x - _elbows[1].rotation.x
 
 
 # Rotating about the body's x axis by a negative angle tips its top toward -z, its front. The feet
@@ -131,6 +157,7 @@ func _part(mesh: Mesh, part: Ramps.FigurePart, parent: Node3D, at: Vector3) -> M
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.position = at
+	instance.layers = LAYER
 	var material: ShaderMaterial = lit(part)
 	material.next_pass = silhouette()
 	instance.material_override = material
