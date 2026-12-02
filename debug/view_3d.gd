@@ -67,10 +67,10 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 	_terrain.show_island(meshes, island)
 
 
-## Marks the whole island surveyed.
+## Marks the whole island seen.
 func reveal_all() -> void:
 	if _terrain.knowledge != null:
-		_terrain.knowledge.mark_all(Knowledge.Level.SURVEYED)
+		_terrain.knowledge.mark_all(Knowledge.Level.SEEN)
 
 
 ## The sliders, for the debug view to place in its UI.
