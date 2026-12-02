@@ -35,7 +35,7 @@ static func radius(height: float) -> float:
 ## unknown sea too. It only reads island, so it can run on a worker thread, and on the summit it
 ## takes about 35 ms natively. Each ray walks out STEP cells at a time and keeps the steepest slope
 ## from the eye so far, and a cell shows when its ground rises to that slope, or lies within
-## NEAR_RADIUS of the player. reach_scale multiplies the view radius, 2 for a survey from a peak.
+## NEAR_RADIUS of the player. reach_scale multiplies the view radius.
 static func visible_cells(island: IslandData, cell: int, reach_scale: float = 1.0) -> PackedInt32Array:
 	var size: int = IslandData.SIZE
 	var heights: PackedFloat32Array = island.height

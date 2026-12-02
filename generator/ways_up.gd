@@ -2,7 +2,7 @@ class_name WaysUp
 ## Part of generator step 5, after the start: makes sure the player can walk from the start up to
 ## every peak. Erosion leaves a walkable side on most massifs by itself, down the soft ridge Massifs
 ## gives each one, but a band of cliff cells can still cut a peak off. This finds the path from a
-## peak's top to the land the start reaches that crosses the fewest cliff cells, and raises
+## peak's top to the land the start reaches through the lowest cliff walls, and raises
 ## each of them and its lower neighbors until no step around it is too steep. It only raises cells,
 ## and never to the height of the cell above, so no top moves and none appears.
 ## Carving a whole way up made straight pathways, so this mends single steps and leaves the rest of
@@ -12,8 +12,8 @@ class_name WaysUp
 ## and the mended cell off the cliffs.
 const FILL: float = 0.95
 ## Times a peak's path is searched and mended. Each mend can turn the next cell on the path into
-## cliff, so a peak may take several. On seeds 0 to 9 WaysUp raises 136 to 1,325 cells per island,
-## the most on seed 1.
+## cliff, so a peak may take several. On seeds 0 to 9 WaysUp raises 9 to 424 cells per island,
+## the most on seed 3.
 const ROUNDS: int = 100
 ## Passes over all the peaks at most. On seed 4 the second pass opened a peak that a mend for a later
 ## peak had cut off in the first. Raising it only matters if a warning shows up.
@@ -23,6 +23,12 @@ const PASSES: int = 4
 ## east of it, so the player could survey but never climb the peak. Raising it lets the way stop
 ## further from the top.
 const TOP_REACH: int = 1
+## Cost a cliff cell adds per walk limit its worst step goes past the limit, so the way up crosses
+## more cells of a low wall before one cell of a sheer one. 0 counts every cliff cell the same, which
+## cut straight corridors through the walls. Raising it makes the way wind more to find low walls.
+const STEEP_COST: float = 4.0
+## Most a cliff cell's steepness adds to its cost, so a sheer wall still costs a bounded detour.
+const STEEP_CAP: int = 16
 ## What _cliffs_on_path returns, as its only element, when no path reaches the start's land.
 const NO_PATH: int = -1
 
@@ -126,33 +132,37 @@ static func _flood(data: IslandData, start: int) -> PackedByteArray:
 	return reached
 
 
-## The cliff cells on the edge-step path from within TOP_REACH of peak's top to a reached cell that crosses the
-## fewest of them. Empty when the path is open, and [NO_PATH] when no path reaches the start's land.
-## The path never crosses the sea, a lake, or a cliff on or next to a river, since mending it would
-## raise the river and make the water run uphill. It searches by the number of cliff cells,
-## spreading through open cells first, so it stops at the first reached cell it finds with the least
-## of them. cost and came are scratch arrays the size of the grid, and cost is left all -1 again.
+## The cliff cells on the edge-step path from within TOP_REACH of peak's top to a reached cell that
+## costs least to open. Empty when the path is open, and [NO_PATH] when no path reaches the start's
+## land. Each cliff cell costs more the steeper its worst step is (_cost), so the path follows spurs
+## and gullies where the walls are lowest. Counting every cliff cell as 1 cut straight corridors,
+## first along one axis and then the other, through the walls round a peak. The path never crosses
+## the sea, a lake, or a cliff on or next to a river, since mending it would raise the river and make
+## the water run uphill. It searches the costs in buckets, open cells first, so it stops at the first
+## reached cell it finds at the least cost. cost and came are scratch arrays the size of the grid,
+## and cost is left all -1 again.
 static func _cliffs_on_path(data: IslandData, peak: int, reached: PackedByteArray, cost: PackedInt32Array, came: PackedInt32Array) -> PackedInt32Array:
 	var size: int = IslandData.SIZE
 	var reach: int = TOP_REACH
 	var touched := PackedInt32Array()
-	# The cells at the level being searched, and those one cliff cell more.
-	var front := PackedInt32Array()
-	var later := PackedInt32Array()
+	# buckets[c] holds the cells reached at cost c. Arrays, not packed arrays, so a bucket grows in
+	# place while the loop below reads it.
+	var buckets: Array[Array] = []
 	for dy: int in range(-reach, reach + 1):
 		for dx: int in range(-reach, reach + 1):
 			var cell: int = peak + dy * size + dx
 			if dx * dx + dy * dy <= reach * reach and _passable(data, cell):
-				cost[cell] = data.cliff[cell]
+				cost[cell] = _cost(data, cell)
 				came[cell] = cell
-				(later if data.cliff[cell] == 1 else front).append(cell)
+				_push(buckets, cost[cell], cell)
 				touched.append(cell)
 	var found: int = -1
 	var level: int = 0
-	while found < 0 and not (front.is_empty() and later.is_empty()):
+	while found < 0 and level < buckets.size():
+		var bucket: Array = buckets[level]
 		var head: int = 0
-		while head < front.size():
-			var cell: int = front[head]
+		while head < bucket.size():
+			var cell: int = bucket[head]
 			head += 1
 			if cost[cell] != level:
 				continue
@@ -162,16 +172,14 @@ static func _cliffs_on_path(data: IslandData, peak: int, reached: PackedByteArra
 			for next: int in [cell - 1, cell + 1, cell - size, cell + size]:
 				if not _passable(data, next):
 					continue
-				var through: int = level + data.cliff[next]
+				var through: int = level + _cost(data, next)
 				if cost[next] >= 0 and cost[next] <= through:
 					continue
 				if cost[next] < 0:
 					touched.append(next)
 				cost[next] = through
 				came[next] = cell
-				(later if data.cliff[next] == 1 else front).append(next)
-		front = later
-		later = PackedInt32Array()
+				_push(buckets, through, next)
 		level += 1
 	var steep := PackedInt32Array()
 	var cell: int = found
@@ -184,6 +192,21 @@ static func _cliffs_on_path(data: IslandData, peak: int, reached: PackedByteArra
 	for t: int in touched:
 		cost[t] = -1
 	return steep if found >= 0 else PackedInt32Array([NO_PATH])
+
+
+## Adds cell to the bucket for cost c, making the buckets up to it.
+static func _push(buckets: Array[Array], c: int, cell: int) -> void:
+	while buckets.size() <= c:
+		buckets.append([])
+	buckets[c].append(cell)
+
+
+## What crossing cell adds to a path's cost: 0 when it is open, and for a cliff 1 plus STEEP_COST for
+## each walk limit its worst step goes past the limit, up to STEEP_CAP more.
+static func _cost(data: IslandData, cell: int) -> int:
+	if data.cliff[cell] == 0:
+		return 0
+	return 1 + mini(int(Walkability.excess(data, cell) * STEEP_COST), STEEP_CAP)
 
 
 ## True when the way up may cross cell: on land, off lakes, and off a cliff that _mend() can't open

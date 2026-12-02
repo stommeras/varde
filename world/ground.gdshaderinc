@@ -45,7 +45,7 @@ uniform float fog_edge_dither = 0.3;
 // Ramps.RAMPS. Not source_color, because the Compatibility renderer skips that decode in texelFetch.
 uniform sampler2D ramps : filter_nearest, repeat_disable;
 // How many steps each ramp in `ramps` has, indexed by Ramps.Terrain.
-uniform int ramp_sizes[9];
+uniform int ramp_sizes[10];
 // Seamless FastNoiseLite noise from 0 to 1, tiled across the world.
 uniform sampler2D noise : filter_linear, repeat_enable;
 

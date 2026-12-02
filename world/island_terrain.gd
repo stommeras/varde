@@ -8,6 +8,8 @@ extends Node3D
 ## value, because the slope the player can climb depends on it and the generator can't read a node.
 const SUMMIT_HEIGHT: float = Walkability.SUMMIT_UNITS
 const SHADOW_SHADER: Shader = preload("res://world/terrain_shadow.gdshader")
+## Draws the dark line along each ridge that stands in front of farther land.
+const RIDGE_LINES: Shader = preload("res://world/ridge_lines.gdshader")
 
 ## What the player knows about the island. A new island starts with all of it unknown.
 var knowledge: Knowledge
@@ -54,6 +56,7 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 		details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		details.position = Vector3(i % TerrainMesh.CHUNKS, 0, i / TerrainMesh.CHUNKS) * TerrainMesh.CHUNK
 		add_child(details)
+	add_child(_ridge_lines())
 	_apply_lod_bias()
 
 
@@ -97,3 +100,20 @@ func set_summit_height(height: float) -> void:
 func _apply_lod_bias() -> void:
 	for chunk: MeshInstance3D in get_children():
 		chunk.lod_bias = 1.0 / maxf(scale.y, 1.0)
+
+
+# A quad whose shader covers the screen and draws the ridge lines on known land. Its own size and
+# place don't matter, only that it is never culled.
+func _ridge_lines() -> MeshInstance3D:
+	var material := ShaderMaterial.new()
+	material.shader = RIDGE_LINES
+	material.set_shader_parameter("line_color", Ramps.RAMPS[Ramps.Terrain.CLIFF][0])
+	material.set_shader_parameter("knowledge_map", knowledge.texture)
+	# Before the other transparent things, the ground details among them, so they draw over the lines.
+	material.render_priority = -1
+	var lines := MeshInstance3D.new()
+	lines.mesh = QuadMesh.new()
+	lines.material_override = material
+	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lines.extra_cull_margin = 16384.0
+	return lines

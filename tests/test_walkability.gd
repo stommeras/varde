@@ -120,3 +120,21 @@ func test_specks_and_pockets_clear() -> void:
 	expect(data.cliff[middle + 4] == 1, "a big cliff patch clears")
 	data.cliff = cliff
 	data.lake = lake
+
+
+## No two open cells touch only at a corner between two cliff cells, where the shader draws a gap
+## the player can't pass.
+func test_no_cliff_pinches() -> void:
+	var data: IslandData = island(0)
+	var size: int = IslandData.SIZE
+	var pinches: int = 0
+	for top: int in data.cliff.size() - size - 1:
+		var cells: Array[int] = [top, top + 1, top + size, top + size + 1]
+		var open: Array[bool] = []
+		var cliff: Array[bool] = []
+		for c: int in cells:
+			open.append(not Walkability.blocked(data, c))
+			cliff.append(Walkability._bare_cliff(data, c))
+		if (open[0] and open[3] and cliff[1] and cliff[2]) or (open[1] and open[2] and cliff[0] and cliff[3]):
+			pinches += 1
+	expect(pinches == 0, "seed 0 has %d pinches" % pinches)

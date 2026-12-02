@@ -17,7 +17,7 @@ func test_a_survey_reaches_twice_the_walking_radius() -> void:
 	expect(rings.size() == Survey.RINGS, "the survey has %d bands" % rings.size())
 	expect(total == seen.size(), "a cell lies in two bands")
 	var far: int = int(LineOfSight.SEA_RADIUS * Survey.REACH_SCALE) - 2
-	expect(seen.has(IslandData.index(CENTER + far, CENTER)), "a cell near twice the walking radius is not surveyed")
+	expect(seen.has(IslandData.index(CENTER + far, CENTER)), "a cell near the edge of the survey is not surveyed")
 	expect(rings[0].has(cell) and not rings[Survey.RINGS - 1].is_empty() and not rings[Survey.RINGS - 1].has(cell), "the bands don't run from the peak outward")
 
 

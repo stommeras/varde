@@ -21,6 +21,10 @@ const NESTLE: float = 0.15
 ## Share of a stone's size and place that varies, so the stack looks laid by hand. Raising it makes
 ## the stack more crooked.
 const WOBBLE: float = 0.2
+## How much larger the varde the player builds on the true summit stands than the ones on other
+## peaks, so finishing the climb leaves the biggest varde on the island. Raising it makes it taller
+## and broader.
+const SUMMIT_SCALE: float = 2.0
 
 var _stones: Array[MeshInstance3D] = []
 

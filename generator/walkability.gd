@@ -19,6 +19,19 @@ const MAX_SLOPE: float = tan(deg_to_rad(WALK_DEGREES)) / SUMMIT_UNITS
 ## steps just past the limit, and the player can walk it. Raising it opens more of the steep
 ## mountainsides, lowering it leaves more dark specks.
 const CLIFF_SPECK_CELLS: int = 24
+## Slope that makes a cliff cell a wall. A cliff cell stays only within WALL_FRINGE cells of a wall,
+## and the rest are crags just past WALK_DEGREES that the player can walk. About two thirds of the
+## cliff cells on seeds 0, 2 and 699467 stood under 69°, along ridges and on lesser tops, and walled
+## the high ground into dead ends the player only found by walking into them. Keeping every cliff
+## patch with a wall somewhere in it cleared almost nothing, since the patches join at their corners
+## across whole mountainsides. Raising it opens more of the mountains, and at WALK_DEGREES it clears
+## nothing.
+const WALL_DEGREES: float = 70.0
+## Cliff cells, counted through cliff cells, that a wall's foot and edges reach past its steepest
+## cells, so a wall stays whole where it eases toward the limit. Raising it keeps more of the crags.
+const WALL_FRINGE: int = 2
+## WALL_DEGREES as an excess(), how far past the walk limit the step goes.
+const WALL_EXCESS: float = tan(deg_to_rad(WALL_DEGREES)) / tan(deg_to_rad(WALK_DEGREES)) - 1.0
 ## Fewest cells a pocket of open land walled in by cliffs needs. A smaller one turns to cliff, since
 ## nothing can walk into it. Raising it fills bigger pockets, which are all out of reach anyway, and
 ## lowering it leaves more open specks inside the walls.
@@ -80,11 +93,12 @@ static func _mark_steep(data: IslandData) -> void:
 
 ## Mountainsides near WALK_DEGREES cross the limit back and forth with the crag noise, which marked
 ## hundreds of small cliff patches and walled-in pockets per island. The shader drew them as dark
-## blotches. This clears every cliff patch smaller than CLIFF_SPECK_CELLS, so the player can walk
-## over a few steps a little steeper than the limit. Then it turns every pocket of open land smaller
+## blotches. This clears the crags away from the walls (_clear_crags), then every cliff patch smaller
+## than CLIFF_SPECK_CELLS, so the player can walk over steps a little steeper than the limit. Then it turns every pocket of open land smaller
 ## than POCKET_CELLS that cliffs wall in on all sides to cliff. Nothing can walk into a pocket, so
 ## filling it changes no route.
 static func _clear_specks(data: IslandData) -> void:
+	_clear_crags(data)
 	var size: int = IslandData.SIZE
 	var seen := PackedByteArray()
 	seen.resize(data.cliff.size())
@@ -96,6 +110,7 @@ static func _clear_specks(data: IslandData) -> void:
 			if patch.size() < CLIFF_SPECK_CELLS:
 				for i: int in patch:
 					data.cliff[i] = 0
+	_open_pinches(data)
 	seen.fill(0)
 	# Open land joins only through edges, since a corner step needs both cells beside it open too.
 	var edges := PackedInt32Array([-size, -1, 1, size])
@@ -105,6 +120,91 @@ static func _clear_specks(data: IslandData) -> void:
 			if pocket.size() < POCKET_CELLS and _walled_in(data, pocket, edges):
 				for i: int in pocket:
 					data.cliff[i] = 1
+
+
+## Clears every cliff cell further than WALL_FRINGE cliff cells from a cell with a step of
+## WALL_DEGREES or steeper.
+static func _clear_crags(data: IslandData) -> void:
+	var size: int = IslandData.SIZE
+	# Steps from the nearest wall cell, or -1 for a cliff cell no wall reaches yet.
+	var reach := PackedInt32Array()
+	reach.resize(data.cliff.size())
+	reach.fill(-1)
+	var queue := PackedInt32Array()
+	for cell: int in data.cliff.size():
+		if data.cliff[cell] == 1 and excess(data, cell) >= WALL_EXCESS:
+			reach[cell] = 0
+			queue.append(cell)
+	var head: int = 0
+	while head < queue.size():
+		var cell: int = queue[head]
+		head += 1
+		if reach[cell] == WALL_FRINGE:
+			continue
+		for offset: int in [-size - 1, -size, -size + 1, -1, 1, size - 1, size, size + 1]:
+			var next: int = cell + offset
+			if data.cliff[next] == 1 and reach[next] < 0:
+				reach[next] = reach[cell] + 1
+				queue.append(next)
+	for cell: int in data.cliff.size():
+		if data.cliff[cell] == 1 and reach[cell] < 0 and data.lake[cell] == 0:
+			data.cliff[cell] = 0
+
+
+## Opens every pinch, where two open cells touch only at a corner between two cliff cells. A corner
+## step needs both cells beside it open, so the player couldn't pass, but the shader blends the cliff
+## grid between cells and drew the corner as a narrow open gap. This clears the side cell with the
+## gentler worst step, so the player walks over one step a little steeper than the limit, as over a
+## cleared speck. Clearing a cell can pinch another corner, so it checks the blocks around each
+## cell it clears again. Runs before
+## the pockets are filled, so a pocket the pinch joined to open land stays open.
+static func _open_pinches(data: IslandData) -> void:
+	var size: int = IslandData.SIZE
+	# Top-left cells of the 2×2 blocks to check. A pinch has a cliff cell in its top row, so the first
+	# pass looks only at those.
+	var blocks := PackedInt32Array()
+	for top: int in data.cliff.size() - size - 1:
+		if data.cliff[top] == 1 or data.cliff[top + 1] == 1:
+			blocks.append(top)
+	var head: int = 0
+	while head < blocks.size():
+		var top: int = blocks[head]
+		head += 1
+		var opened: int = _pinch(data, top, top + 1, top + size, top + size + 1)
+		if opened < 0:
+			opened = _pinch(data, top + 1, top, top + size + 1, top + size)
+		if opened < 0:
+			continue
+		data.cliff[opened] = 0
+		# The four blocks that hold the opened cell may pinch now.
+		for offset: int in [-size - 1, -size, -1, 0]:
+			blocks.append(opened + offset)
+
+
+# For the 2×2 block with open1 and open2 on one diagonal and side1 and side2 on the other, the side
+# cell to open when it is a pinch, or -1.
+static func _pinch(data: IslandData, open1: int, side1: int, side2: int, open2: int) -> int:
+	if blocked(data, open1) or blocked(data, open2) or not _bare_cliff(data, side1) or not _bare_cliff(data, side2):
+		return -1
+	return side1 if excess(data, side1) <= excess(data, side2) else side2
+
+
+# True on a cliff cell that only its steepness blocks, so clearing it opens it.
+static func _bare_cliff(data: IslandData, cell: int) -> bool:
+	return data.cliff[cell] == 1 and data.lake[cell] == 0 and data.height[cell] > 0.0
+
+
+## How far the steepest step from cell goes past the walk limit, in walk limits: 0 for a cell off the
+## cliffs, 1 for a step twice as steep as the limit allows.
+static func excess(data: IslandData, cell: int) -> float:
+	var h: PackedFloat32Array = data.height
+	var size: int = IslandData.SIZE
+	var worst: float = 0.0
+	for dy: int in [-1, 0, 1]:
+		for dx: int in [-1, 0, 1]:
+			var limit: float = MAX_SLOPE * (1.0 if dx == 0 or dy == 0 else sqrt(2.0))
+			worst = maxf(worst, absf(maxf(h[cell + dy * size + dx], 0.0) - h[cell]) - limit)
+	return worst / MAX_SLOPE
 
 
 ## The cells joined to start through offsets that have the same cliff value as start, on land off the
