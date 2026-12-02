@@ -71,9 +71,16 @@ static var GOLD := PackedColorArray([Color("7a5a1e"), Color("c89a32"), Color("f2
 
 ## The light's tint for each Sun.Phase: warm dawn, white day, orange dusk and blue night. The shaders
 ## multiply a pixel's ramp step by it, so the ramps above keep their look at noon. Darkening a tint
-## darkens every material together. Night stands about one ramp step below day, so each material
-## still reads apart from the others.
-static var LIGHT := PackedColorArray([Color("f2dcc4"), Color("ffffff"), Color("ecc4a4"), Color("a4b2dc")])
+## darkens every material together. Night is a dark blue, dark enough that the lamp's pool reads as
+## the light around the player, and light enough that grass, forest, rock, sand, snow, water and cliffs
+## still read apart without it.
+static var LIGHT := PackedColorArray([Color("f2dcc4"), Color("ffffff"), Color("ecc4a4"), Color("6474a8")])
+
+## The oil lamp's light, dimmest first, for the three rings of its pool from the edge in. The shaders
+## light a pixel by the lamp in its own ramp and multiply it by one of these, on top of the moonlight,
+## so they add warm light to the blue night. Brightening a step brightens its ring. The brightest also
+## colors the lamp's glass and its embers.
+static var LAMP := PackedColorArray([Color("4a3020"), Color("8a5c34"), Color("c89058")])
 
 ## The parts of the map screen that each have a ramp in MAP, all ink on aged paper.
 enum MapPart { PAPER, INK, WATER, MARKER }

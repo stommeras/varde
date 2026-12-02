@@ -51,6 +51,7 @@ func _ready() -> void:
 	_camera.place()
 	_player.camera = _camera
 	_player.terrain = _terrain
+	_player.sun = _sun
 	add_child(_player)
 	_survey.player = _player
 	_survey.camera = _camera

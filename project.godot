@@ -104,3 +104,19 @@ light_energy={
 "type": "float",
 "value": 1.0
 }
+light_direction={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+lamp_tint_dim={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lamp_tint_mid={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lamp_tint_bright={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

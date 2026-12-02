@@ -9,6 +9,10 @@ const SEA_RADIUS: float = 40.0
 ## with the ground's height, so every metre climbed widens the view by the same amount and a low hill
 ## already pays off. Raising it makes climbing a peak reveal more of the island.
 const SUMMIT_RADIUS: float = 120.0
+## The share of the view radius the player sees walking at night, by the light of the lamp. At 0.5,
+## 20 cells at sea level and 60 on the summit, so climbing still pays off at night. Raising it to 1
+## makes night only darker. Surveys keep their full radius at night.
+const NIGHT_SCALE: float = 0.5
 ## World units from the ground to the eye. Raising it lets the player see over low bumps close by
 ## and down past an edge from further back. At the figure's height, 1.5, the player had to stand at
 ## the very edge of a cliff to clear the fog below it, which felt wrong from a camera that looks
@@ -29,6 +33,12 @@ const NEAR_RADIUS: float = 10.0
 ## The view radius in cells for an eye over ground of height, the generator's 0 to 1.
 static func radius(height: float) -> float:
 	return lerpf(SEA_RADIUS, SUMMIT_RADIUS, clampf(height, 0.0, 1.0))
+
+
+## The share of the view radius the player sees walking when it is night by the share night, from
+## Sun.night().
+static func night_scale(night: float) -> float:
+	return lerpf(1.0, NIGHT_SCALE, night)
 
 
 ## The cells seen from the center of cell, each once, sea included, so the fog can cover the

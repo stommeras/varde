@@ -165,10 +165,23 @@ void fragment() {
 }
 
 void light() {
-	// ATTENUATION is the sun's shadow, 0 in full shadow. The albedo is white, so this is the pixel's
-	// final color, tinted for the hour.
-	// Fog takes no cast shadows, so fogged land shows only its slopes, and its shadows fall on known land.
-	float attenuation = int(terrain) == 8 ? 1.0 : ATTENUATION;
 	float threshold = dither(world_pixel);
-	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), attenuation, int(terrain), ramp_reach, step_offset, threshold) * light_tint(threshold);
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	// Each light adds its own share, the sun or moon first and then the lamp. The web build's
+	// Compatibility renderer can draw a shadowed lamp in a pass of its own, which can only add to what
+	// the sun's pass drew, so neither share may depend on the other.
+	if (LIGHT_IS_DIRECTIONAL) {
+		// ATTENUATION is the sun's shadow, 0 in full shadow. The albedo is white, so this is the pixel's
+		// color in sun or moonlight, tinted for the hour.
+		// Fog takes no cast shadows, so fogged land shows only its slopes, and its shadows fall on known land.
+		float attenuation = int(terrain) == 8 ? 1.0 : ATTENUATION;
+		DIFFUSE_LIGHT += ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy) * light_tint(threshold);
+	} else if (int(terrain) != 8) {
+		// ATTENUATION is the lamp's falloff with distance times its shadows, and Godot passes
+		// LIGHT_COLOR as color times energy times π, so the two give the share of its full light here.
+		vec3 lamp = lamp_color(int(terrain), ramp_reach, step_offset, threshold, ATTENUATION * LIGHT_COLOR.r / PI);
+		float sun_facing = clamp(dot(NORMAL, normalize((VIEW_MATRIX * vec4(light_direction, 0.0)).xyz)), 0.0, 1.0);
+		vec3 base = ramp_color(sun_facing, 1.0, int(terrain), ramp_reach, step_offset, threshold, light_energy) * light_tint(threshold);
+		DIFFUSE_LIGHT += lamp_share(base, lamp);
+	}
 }

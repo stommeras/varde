@@ -164,17 +164,25 @@ bool is_fresh_water(vec2 cell, vec2 warp) {
 // The color of a pixel of ramp kind lit by light(). facing is the dot of the normal and the light,
 // attenuation the sun's shadow, 0 in full shadow. reach is the share of the ramp full sun reaches,
 // offset the ramp steps added to the light, and threshold the dither threshold that picks between
-// the two nearest steps. As light_energy falls, faces and shadows level out to the shade step.
-vec3 ramp_color(float facing, float attenuation, int kind, float reach, float offset, float threshold) {
+// the two nearest steps. energy is the light's strength, light_energy for the sun and moon and 1 for
+// the lamp. As it falls, faces and shadows level out to the shade step.
+vec3 ramp_color(float facing, float attenuation, int kind, float reach, float offset, float threshold, float energy) {
 	// A shadowed face shades like one turned away from the sun, and then shadow_steps darker, so a
 	// shadow on flat ground still shows under a low sun.
-	float lit = facing * attenuation * light_energy;
+	float lit = facing * attenuation * energy;
 	// Faces turned away from the sun always fall in the shadow map's shadow, because the sun's ray to
 	// them passes through the hill. Only faces turned toward it take the extra steps, so the shade side
 	// keeps the shade step. The short ramp in from the terminator hides shadow acne at grazing angles.
-	float cast = (1.0 - attenuation) * smoothstep(0.0, 0.05, facing) * light_energy;
+	float cast = (1.0 - attenuation) * smoothstep(0.0, 0.05, facing) * energy;
 	int steps = ramp_sizes[kind];
 	float position = mix(shade, 1.0, lit) * reach * float(steps - 1) + offset - shadow_steps * cast;
 	int ramp_step = clamp(int(floor(position + threshold)), 0, steps - 1);
 	return texelFetch(ramps, ivec2(ramp_step, kind), 0).rgb;
+}
+
+// The lamp's light on a pixel of ramp kind, where level is the share of the lamp's full light that
+// reaches it. Every face takes its ramp's lit step, whichever way it faces. The lamp is held at the
+// waist and reaches flat ground at a grazing angle, which lit by that angle left a pool a cell across.
+vec3 lamp_color(int kind, float reach, float offset, float threshold, float level) {
+	return ramp_color(1.0, 1.0, kind, reach, offset, threshold, 1.0) * lamp_tint(level, threshold);
 }

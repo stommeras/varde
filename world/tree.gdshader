@@ -57,5 +57,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT = figure_light(NORMAL, LIGHT, ATTENUATION, figure_ramps, int(row), steps, shade, shadow_steps, 0.0, dither_band, world_pixel);
+	// Each light adds its share, the sun or moon and then the lamp.
+	DIFFUSE_LIGHT += figure_light(NORMAL, LIGHT, ATTENUATION, LIGHT_IS_DIRECTIONAL, ATTENUATION * LIGHT_COLOR.r / PI, VIEW_MATRIX, figure_ramps, int(row), steps, shade, shadow_steps, 0.0, dither_band, world_pixel);
 }

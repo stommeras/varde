@@ -36,6 +36,10 @@ const SET_ANGLE: float = 165.0
 ## Hours the light takes to fade out or in on each side of the swap. Between the fades it stays dark
 ## for an hour minus twice this. At 0.25 nothing casts a shadow for half a real minute.
 const FADE_HOURS: float = 0.25
+## Hours, centered on the swaps at dusk and dawn, over which night comes and goes: the lamp's light
+## fades in or out and the line of sight shrinks or grows. Raising it makes the change slower. At
+## 0.25 it takes a quarter of a real minute, inside the dark between the fades of the sun and moon.
+const NIGHT_EASE_HOURS: float = 0.25
 ## The sun's height above the southern horizon at noon. Raising it shortens the midday shadows. 45° is
 ## about midsummer in southern Norway.
 const NOON_ELEVATION: float = deg_to_rad(45.0)
@@ -78,7 +82,9 @@ func _process(delta: float) -> void:
 ## Sets the clock to time, wrapped into one day, and moves the light and its tint to match.
 func set_hour(time: float) -> void:
 	hour = fposmod(time, 24.0)
-	basis = Basis.looking_at(-direction(deg_to_rad(angle(hour))))
+	var toward: Vector3 = direction(deg_to_rad(angle(hour)))
+	basis = Basis.looking_at(-toward)
+	RenderingServer.global_shader_parameter_set("light_direction", toward)
 	var tinted: Vector3 = tint_step(hour)
 	RenderingServer.global_shader_parameter_set("light_tint_from", _linear(int(tinted.x)))
 	RenderingServer.global_shader_parameter_set("light_tint_to", _linear(int(tinted.y)))
@@ -129,6 +135,16 @@ static func energy(time: float) -> float:
 	var dawn: float = absf(wrapf(time - DAWN_SWAP, -12.0, 12.0))
 	var dark: float = NIGHT_START - DUSK_SWAP - FADE_HOURS
 	return clampf((minf(dusk, dawn) - dark) / FADE_HOURS, 0.0, 1.0)
+
+
+## How far into night it is at time, from 0 by day to 1 by night. It eases across NIGHT_EASE_HOURS
+## around the swaps at dusk and dawn. The lamp shines by it, and the line of sight shrinks by it.
+static func night(time: float) -> float:
+	var dusk: float = wrapf(time - DUSK_SWAP, -12.0, 12.0)
+	var dawn: float = wrapf(DAWN_SWAP - time, -12.0, 12.0)
+	# Each is positive on the night side of its swap. Between the swaps, the nearer one decides.
+	var nearer: float = dusk if absf(dusk) < absf(dawn) else dawn
+	return clampf(nearer / NIGHT_EASE_HOURS + 0.5, 0.0, 1.0)
 
 
 ## Where the tint stands at time, between the tints of two phases. x is the Phase it steps from, y

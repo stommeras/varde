@@ -153,5 +153,14 @@ void fragment() {
 void light() {
 	// Rounded instead of dithered, so a sprite a few pixels across keeps clean steps. The tint still
 	// dithers, so a detail steps between tints with the ground around it.
-	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), ATTENUATION, int(pixel_kind), 1.0, pixel_offset, 0.5) * light_tint(dither(world_pixel));
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	float threshold = dither(world_pixel);
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += ramp_color(facing, ATTENUATION, int(pixel_kind), 1.0, pixel_offset, 0.5, light_energy) * light_tint(threshold);
+	} else {
+		vec3 lamp = lamp_color(int(pixel_kind), 1.0, pixel_offset, 0.5, ATTENUATION * LIGHT_COLOR.r / PI);
+		float sun_facing = clamp(dot(NORMAL, normalize((VIEW_MATRIX * vec4(light_direction, 0.0)).xyz)), 0.0, 1.0);
+		vec3 base = ramp_color(sun_facing, 1.0, int(pixel_kind), 1.0, pixel_offset, 0.5, light_energy) * light_tint(threshold);
+		DIFFUSE_LIGHT += lamp_share(base, lamp);
+	}
 }

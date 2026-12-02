@@ -45,3 +45,10 @@ func test_a_day_wraps_around() -> void:
 		expect(is_equal_approx(Sun.angle(hour), Sun.angle(next)) and Sun.energy(hour) == Sun.energy(next)
 				and Sun.tint_step(hour) == Sun.tint_step(next) and Sun.is_moon(hour) == Sun.is_moon(next),
 				"%f differs a day later" % hour)
+
+
+func test_night_comes_at_the_swaps() -> void:
+	expect(Sun.night(12.0) == 0.0 and Sun.night(21.0) == 0.0 and Sun.night(6.0) == 0.0, "night falls by day")
+	expect(Sun.night(1.0) == 1.0 and Sun.night(22.0) == 1.0 and Sun.night(5.0) == 1.0, "night lifts at night")
+	expect(is_equal_approx(Sun.night(Sun.DUSK_SWAP), 0.5) and is_equal_approx(Sun.night(Sun.DAWN_SWAP), 0.5), "night doesn't turn at the swaps")
+	expect(Sun.night(Sun.DUSK_SWAP + 0.05) > 0.5 and Sun.night(Sun.DAWN_SWAP + 0.05) < 0.5, "night eases the wrong way")
