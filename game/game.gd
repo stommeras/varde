@@ -4,7 +4,7 @@ extends Node3D
 ## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape
 ## pauses the run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
-## G toggles god mode in debug builds.
+## G toggles god mode in debug builds. Ending the run at the summit varde fades to the end screen.
 
 const TITLE_SCREEN: String = "res://game/title_screen.tscn"
 ## Seconds after the player first sees a cell at which a thing on it shows. The fog over a cell takes
@@ -171,4 +171,13 @@ func _on_summit_reached() -> void:
 func _on_ended() -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", 1.0, FADE_SECONDS)
-	tween.tween_callback(func() -> void: get_tree().change_scene_to_file(TITLE_SCREEN))
+	tween.tween_callback(_show_end)
+
+
+# Pauses the run under the end screen, so Escape, M and the player stop working behind it.
+func _show_end() -> void:
+	get_tree().paused = true
+	var end := EndScreen.new()
+	end.stats = stats
+	end.terrain = _terrain
+	add_child(end)

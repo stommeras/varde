@@ -134,6 +134,12 @@ func _build_list(at: Vector2, screen: Vector2) -> void:
 ## and knowledge rather than building its own copies, which would be another 6 MB.
 func start(terrain: IslandTerrain) -> void:
 	_knowledge = terrain.knowledge
+	_sheet.material = map_material(terrain)
+
+
+## The material that draws the map of the island terrain shows, as the player knows it, onto a
+## 1024×1024 sheet. The end screen draws its maps with it too.
+static func map_material(terrain: IslandTerrain) -> ShaderMaterial:
 	var ground: ShaderMaterial = terrain.ground_material()
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
@@ -156,7 +162,7 @@ func start(terrain: IslandTerrain) -> void:
 		colors.append(Ramps.base(kind))
 	material.set_shader_parameter("ground", colors)
 	material.set_shader_parameter("land_tint", LAND_TINT)
-	_sheet.material = material
+	return material
 
 
 ## Shows the map around the player.

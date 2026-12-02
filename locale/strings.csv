@@ -71,3 +71,12 @@ CONTROL_PAUSE,Pause
 CONTROL_OR,eller
 KEY_ESCAPE,Esc
 QUIT_GAME,Avslutt
+END_SEEN,Sett: %d %% av øya
+END_VARDES_BUILT,Varder bygd: %d
+END_VARDES_FOUND,Gamle varder funnet: %d
+END_YOUR_MAP,Ditt kart
+END_ISLAND,Øya
+END_SAVE_MAP,Lagre kartet
+END_MAP_SAVED,Lagret i %s
+END_MAP_NOT_SAVED,Kunne ikke lagre kartet
+END_TO_TITLE,Til startskjermen
