@@ -28,6 +28,7 @@ const TOP_REACH: int = 1
 ## cut straight corridors through the walls. Raising it makes the way wind more to find low walls.
 const STEEP_COST: float = 4.0
 ## Most a cliff cell's steepness adds to its cost, so a sheer wall still costs a bounded detour.
+## Raising it sends the way further round the sheerest walls, lowering it lets it cut through them.
 const STEEP_CAP: int = 16
 ## What _cliffs_on_path returns, as its only element, when no path reaches the start's land.
 const NO_PATH: int = -1

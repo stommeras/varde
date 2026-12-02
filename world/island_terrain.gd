@@ -15,6 +15,7 @@ const RIDGE_LINES: Shader = preload("res://world/ridge_lines.gdshader")
 var knowledge: Knowledge
 var _material: ShaderMaterial
 var _details: ShaderMaterial
+var _ridges: ShaderMaterial
 
 
 func _init() -> void:
@@ -56,6 +57,7 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 		details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		details.position = Vector3(i % TerrainMesh.CHUNKS, 0, i / TerrainMesh.CHUNKS) * TerrainMesh.CHUNK
 		add_child(details)
+	_ridges = _ridge_material()
 	add_child(_ridge_lines())
 	_apply_lod_bias()
 
@@ -65,21 +67,21 @@ func _process(delta: float) -> void:
 		return
 	knowledge.now += delta
 	knowledge.upload()
-	for material: ShaderMaterial in [_material, _details]:
+	for material: ShaderMaterial in [_material, _details, _ridges]:
 		material.set_shader_parameter("reveal_now", knowledge.now)
 
 
 ## Hides the fog everywhere while on is true, as god mode does, without marking any cell known.
 ## Call it after show_island(), which makes a new material with the fog shown.
 func show_all(on: bool) -> void:
-	for material: ShaderMaterial in [_material, _details]:
+	for material: ShaderMaterial in [_material, _details, _ridges]:
 		material.set_shader_parameter("show_all", on)
 
 
 ## Hides the fog within radius cells of center, as show_all() does everywhere, without marking any cell
 ## known. A radius below 0 hides nothing.
 func show_within(center: Vector2, radius: float) -> void:
-	for material: ShaderMaterial in [_material, _details]:
+	for material: ShaderMaterial in [_material, _details, _ridges]:
 		material.set_shader_parameter("show_from", center)
 		material.set_shader_parameter("show_within", radius)
 
@@ -102,18 +104,24 @@ func _apply_lod_bias() -> void:
 		chunk.lod_bias = 1.0 / maxf(scale.y, 1.0)
 
 
-# A quad whose shader covers the screen and draws the ridge lines on known land. Its own size and
-# place don't matter, only that it is never culled.
-func _ridge_lines() -> MeshInstance3D:
+# The ridge lines' material, with the terrain's grids, so it draws no line where the terrain draws fog.
+func _ridge_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = RIDGE_LINES
+	for parameter: String in GroundDetails.SHARED:
+		material.set_shader_parameter(parameter, _material.get_shader_parameter(parameter))
 	material.set_shader_parameter("line_color", Ramps.RAMPS[Ramps.Terrain.CLIFF][0])
-	material.set_shader_parameter("knowledge_map", knowledge.texture)
 	# Before the other transparent things, the ground details among them, so they draw over the lines.
 	material.render_priority = -1
+	return material
+
+
+# A quad whose shader covers the screen and draws the ridge lines where the fog has cleared. Its own
+# size and place don't matter, only that it is never culled.
+func _ridge_lines() -> MeshInstance3D:
 	var lines := MeshInstance3D.new()
 	lines.mesh = QuadMesh.new()
-	lines.material_override = material
+	lines.material_override = _ridges
 	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lines.extra_cull_margin = 16384.0
 	return lines

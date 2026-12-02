@@ -197,7 +197,7 @@ func _place_varde(cell: int, scale: float) -> void:
 	# When the only open cell is the top itself, the stones would go up around the figure's feet, so
 	# the varde goes up VARDE_GAP away instead, to the north if the figure stands right on the center.
 	var away: Vector2 = top - stand
-	if away.length() < VARDE_GAP * scale:
+	if away.length() < VARDE_GAP:
 		top = stand + (away.normalized() if away != Vector2.ZERO else Vector2.UP) * VARDE_GAP * scale
 	_varde.position = Vector3(top.x, Player.height_at(_island, top), top.y)
 	terrain.get_parent().add_child(_varde)
@@ -227,6 +227,8 @@ func _process(delta: float) -> void:
 		if _time < SUMMIT_BUILD_SECONDS:
 			_build(_time / SUMMIT_BUILD_SECONDS)
 		else:
+			# A long last frame of the build can leave its top stones unlaid, so the reveal lays them all.
+			_varde.build(1.0)
 			_end_reveal(_time - SUMMIT_BUILD_SECONDS)
 		return
 	if _time < LOOK_SECONDS:

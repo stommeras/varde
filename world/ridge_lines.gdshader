@@ -11,9 +11,10 @@ uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform float jump = 3.0;
 // The line's color, from the ramps.
 uniform vec3 line_color : source_color;
-// One byte per cell, 0 where the player doesn't know the land (Knowledge.texture). The fog hides
-// unknown land's shape, so no line is drawn over it.
-uniform sampler2D knowledge_map : filter_nearest, repeat_disable;
+
+// For is_fogged(). The fog hides the land's shape, so no line is drawn where the terrain draws fog,
+// and lines show where god mode or the end of a run clears the fog for show.
+#include "res://world/ground.gdshaderinc"
 
 void vertex() {
 	// Covers the screen whatever the camera. 0.5 lies inside the clip range of both depth conventions.
@@ -50,7 +51,7 @@ void fragment() {
 	}
 	// The terrain's cell under this pixel. A cell's center sits at (column + 0.5, row + 0.5).
 	vec2 cell = (INV_VIEW_MATRIX * vec4(view, 1.0)).xz;
-	if (texture(knowledge_map, cell / vec2(textureSize(knowledge_map, 0))).r == 0.0) {
+	if (is_fogged(cell, warp_at(cell), 0.0)) {
 		discard;
 	}
 	ALBEDO = line_color;
