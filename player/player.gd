@@ -4,7 +4,7 @@ extends Node3D
 ## with Walkability, stands on the terrain mesh's surface, and keeps the game camera on it, trailing
 ## its height by CAMERA_LAG.
 
-## Cells per second on any ground. Raising it crosses the island faster. At 5, walking across the
+## Cells per second on open ground. Walkability.speed() slows it in rivers. Raising it crosses the island faster. At 5, walking across the
 ## 50 cells of a 960×540 screen at zoom 40 takes about 10 s. At 3.5 the walks between massifs, often
 ## 100 to 200 cells, felt slow, and at 6 the figure, about 1.5 units tall, crossed four of its own
 ## heights a second and looked like it was sprinting.
@@ -102,7 +102,9 @@ func _process(delta: float) -> void:
 		return
 	var step: float = minf(delta, MAX_DELTA)
 	var direction: Vector2 = steer if frozen else walk_direction(Input.get_vector("move_left", "move_right", "move_up", "move_down"), camera.heading)
-	_velocity = _velocity.move_toward(direction * SPEED, SPEED / maxf(EASE_SECONDS, 0.001) * step)
+	# God mode flies over the water, so it ignores the ground's speed.
+	var ground: float = 1.0 if god else Walkability.speed(_island, _cell(grid_position))
+	_velocity = _velocity.move_toward(direction * SPEED * ground, SPEED / maxf(EASE_SECONDS, 0.001) * step)
 	if _velocity != Vector2.ZERO and (not frozen or steer != Vector2.ZERO):
 		# The way it moves, not the keys, so a turn doesn't slide the figure backward while it eases.
 		face(Vector2.from_angle(facing(_velocity) * PI / 4.0))

@@ -36,6 +36,16 @@ const WALL_EXCESS: float = tan(deg_to_rad(WALL_DEGREES)) / tan(deg_to_rad(WALK_D
 ## nothing can walk into it. Raising it fills bigger pockets, which are all out of reach anyway, and
 ## lowering it leaves more open specks inside the walls.
 const POCKET_CELLS: int = 24
+## Walking speed while wading a river, as a share of full speed. A crossing is a few cells, so it
+## costs about a second and reads as stepping through water. Forest and marsh walk at full speed,
+## since they cover large areas and slowing them only stretched the run. Lowering it makes rivers
+## more of a detour, and at 1.0 they are no obstacle.
+const WADE_SPEED: float = 0.7
+
+
+## Walking speed on cell, as a share of full speed.
+static func speed(data: IslandData, cell: int) -> float:
+	return WADE_SPEED if data.fresh_water[cell] == 1 else 1.0
 
 
 ## True when the player can't stand on cell: in the sea, in a lake or on a cliff. Rivers can be
