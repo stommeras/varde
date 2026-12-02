@@ -1,11 +1,11 @@
 class_name WalkedPath
 extends RefCounted
 ## The way the player has walked this run, as points SPACING cells apart along it. The map screen
-## draws the last RECENT_CELLS of it as a dotted line, and the end screen draws all of it.
+## draws the last RECENT_CELLS of it as a dashed line, and the end screen draws all of it.
 
-## Cells between points. Each point is one dot on the map, so raising it spaces the dots wider
-## apart. At 4 they sit 4 pixels apart at 1 screen pixel per cell and blend into a line at the zoom
-## that fits the whole island.
+## Cells between points. Each gap between two points is one dash and its gap on the map, so raising
+## it draws longer dashes. At 4 a dash and its gap are 2 pixels each at 1 screen pixel per cell, and
+## they blend into a line at the zoom that fits the whole island.
 const SPACING: float = 4.0
 ## Cells of the path the map screen shows. A cap on distance keeps the line as long whether the
 ## player hurried or stood still to read a note. Raising it shows more of the way back.
@@ -16,7 +16,7 @@ var points := PackedVector2Array()
 
 
 ## Adds a point for every SPACING cells between the last point and at, along the straight line
-## between them, so a jump such as god mode's fast travel draws as evenly spaced dots too.
+## between them, so a jump such as god mode's fast travel draws as even dashes too.
 func record(at: Vector2) -> void:
 	if points.is_empty():
 		points.append(at)
