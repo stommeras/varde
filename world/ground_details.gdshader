@@ -10,8 +10,10 @@ shader_type spatial;
 // ramp, so a detail takes the sun, the shade side and cast shadows as the terrain does.
 //
 // skip_vertex_transform, because vertex() builds the quad in view space, where it lines the sprite
-// up with the screen's pixels.
-render_mode ambient_light_disabled, skip_vertex_transform, cull_disabled;
+// up with the screen's pixels. Writing ALPHA moves the details to the transparent pass, after the
+// depth buffer that the ridge lines read is copied, so a tuft on a crest doesn't count as a ridge.
+// depth_draw_always keeps them hiding each other and the land behind them as before.
+render_mode ambient_light_disabled, skip_vertex_transform, cull_disabled, depth_draw_always;
 
 #include "res://world/ground.gdshaderinc"
 
@@ -142,6 +144,7 @@ void fragment() {
 	pixel_offset = round(pixel.g * 255.0) - 8.0;
 	NORMAL = ground;
 	ALBEDO = vec3(1.0);
+	ALPHA = 1.0;
 }
 
 void light() {
