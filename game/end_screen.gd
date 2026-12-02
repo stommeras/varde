@@ -25,7 +25,6 @@ var _title_button := Button.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Drawn over the game's fade, in the same dark sea.
 	layer = Game.FADE_LAYER + 1
 	var sea := ColorRect.new()
 	sea.color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
@@ -107,8 +106,6 @@ func _label(text: String) -> Label:
 	return label
 
 
-# The web build hands the PNG to the browser as a download. The desktop builds write it to the
-# pictures folder, or the user data folder where there is none.
 func _save_map() -> void:
 	var png: PackedByteArray = _my_map.get_texture().get_image().save_png_to_buffer()
 	var file_name: String = "varde-%d.png" % stats.island_seed
