@@ -13,6 +13,22 @@ func test_gusts_come_and_go() -> void:
 	expect(strong, "the wind never gusts in 10 minutes")
 
 
+func test_the_time_between_gusts_varies() -> void:
+	var gaps: Array[float] = []
+	var calm_since: float = -1.0
+	for second: int in 7200:
+		var gust: float = Wind.gust(second)
+		if gust < 0.1 and calm_since < 0.0:
+			calm_since = second
+		elif gust > 0.5 and calm_since >= 0.0:
+			gaps.append(second - calm_since)
+			calm_since = -1.0
+	gaps.sort()
+	expect(gaps.size() >= 10, "only %d gusts in two hours" % gaps.size())
+	expect(not gaps.is_empty() and gaps[0] <= 10.0, "the shortest calm between gusts is %s s" % str(gaps.front()))
+	expect(not gaps.is_empty() and gaps[-1] >= 120.0, "the longest calm between gusts is %s s" % str(gaps.back()))
+
+
 func test_the_wind_turns_slowly() -> void:
 	var widest: float = 0.0
 	for second: int in 1200:
