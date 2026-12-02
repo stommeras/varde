@@ -4,7 +4,7 @@ extends Node3D
 ## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape
 ## pauses the run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
-## G toggles god mode in debug builds. Ending the run at the summit varde fades to the end screen.
+## G toggles god mode in debug builds. Ending the run on the summit fades to the end screen.
 
 const TITLE_SCREEN: String = "res://game/title_screen.tscn"
 ## Seconds after the player first sees a cell at which a thing on it shows. The fog over a cell takes
@@ -34,7 +34,7 @@ var _loaded: bool = false
 ## The wreck and the old vardes that still wait for the fog over them to clear, and their cells.
 var _fogged: Array[Node3D] = []
 var _fogged_cells := PackedInt32Array()
-## The run's stats, recorded when the player ends the run at the summit varde, or null before.
+## The run's stats, recorded when the player ends the run on the summit, or null before.
 var stats: RunStats
 var _fade := ColorRect.new()
 
@@ -152,10 +152,6 @@ func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _mse
 		var varde := OldVarde.new(loaded_island.varde_kinds[i], loaded_island.island_seed + i)
 		varde.place(loaded_island, loaded_island.vardes[i])
 		_hide_in_fog(varde, loaded_island.vardes[i])
-	var summit := OldVarde.new(Trail.Kind.STANDING, loaded_island.island_seed - 1)
-	summit.place(loaded_island, loaded_island.peaks[Survey.SUMMIT].cell)
-	summit.scale = Vector3.ONE * OldVarde.SUMMIT_SCALE
-	_hide_in_fog(summit, loaded_island.peaks[Survey.SUMMIT].cell)
 	_reading.start(loaded_island)
 	_menu.show_seed(loaded_island.island_seed)
 	_survey.start(loaded_island)
@@ -165,7 +161,8 @@ func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _mse
 
 
 func _on_summit_reached() -> void:
-	stats = RunStats.record(island, _terrain.knowledge, _survey.varde_cells().size(), _reading.found_vardes.size())
+	# One more for the varde the player is about to build on the summit.
+	stats = RunStats.record(island, _terrain.knowledge, _survey.varde_cells().size() + 1, _reading.found_vardes.size())
 
 
 func _on_ended() -> void:

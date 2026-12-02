@@ -1,6 +1,6 @@
 class_name RunStats
 extends RefCounted
-## What a run achieved, recorded when the player ends it at the summit varde, before the final survey
+## What a run achieved, recorded when the player ends it on the summit, before the final survey
 ## and reveal add anything. The end screen shows it.
 
 ## Share of the main island's cells the player saw, walking or surveying, from 0 to 1.

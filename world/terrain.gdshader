@@ -20,11 +20,6 @@ uniform float grain_scale = 6.0;
 // How many ramp steps the grain shifts the light up or down. 0 gives flat dithering, above about
 // 1 the grain drowns out the shape of the land.
 uniform float grain_steps = 0.6;
-// Ramp steps a cliff sits below rock the player can walk on, so a wall reads apart from rock they
-// can climb. 0 draws cliffs in the light of plain rock. Every other band of 5 world units was one
-// step darker too, but on the mountainsides near the walk limit the bands broke into dark blotches.
-uniform float cliff_darken = 1.0;
-
 // Depth below sea level, in height-map units, where the sea reaches its darkest step. The summit is
 // 1.0, and the sea floor drops about 0.012 per cell from the coast. Raising it widens the light
 // shallows, lowering it makes the sea dark close to land.
@@ -102,9 +97,12 @@ void fragment() {
 
 	float grain = texture(noise, cell / grain_scale + vec2(0.17, 0.73)).r - 0.5;
 	step_offset = grain * 2.0 * grain_steps;
+	// Cliffs draw in their own ramp, darker and bluer than rock, so a wall reads apart from walkable rock
+	// in a cast shadow. Rock one step darker matched the shadow step. Strata every 5 world units, every
+	// other one a step darker, broke into dark blotches on mountainsides near the walk limit, and streaks
+	// down the fall line didn't show in the cliff's dark steps.
 	if (kind != 0 && is_cliff(cell, warp)) {
-		kind = 5;  // Ramps.Terrain.ROCK
-		step_offset -= cliff_darken;
+		kind = 9;  // Ramps.Terrain.CLIFF
 	}
 	ramp_reach = 1.0;
 	if (kind == 0) {

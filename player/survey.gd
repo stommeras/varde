@@ -6,7 +6,8 @@ extends Node
 ## varde on the peak as the camera comes back. Each peak can be surveyed once.
 ##
 ## The true summit, peaks[0], ends the run instead. Its ring is gold, its prompt says the run ends, and
-## it takes a second press to confirm. Then the survey plays from the top while the camera pulls out
+## it takes a second press to confirm. Then the figure builds a varde Varde.SUMMIT_SCALE times the
+## usual size, and the survey plays from the top while the camera pulls out
 ## to god mode's furthest zoom, and the fog clears for show as it pulls out, marking nothing
 ## past what the survey reached. ended fires once the reveal has held.
 
@@ -24,8 +25,11 @@ const ZONE_RADIUS: float = Peak.ZONE_RADIUS
 const MARKER_REACH: float = 10.0
 ## Seconds the zone ring takes to dither in or out.
 const MARKER_FADE_SECONDS: float = 0.5
-## How many times the walking view radius a survey reaches.
-const REACH_SCALE: float = 2.0
+## How many times the walking view radius a survey reaches. The survey marks every cell in it, so even
+## at 1 it adds the valleys and slopes that ridges hide from the top. At 2 one survey marked 47 to 60%
+## of the main island on seeds 0 to 4, so the first peak gave most of the map away. At 1 it marks 15
+## to 21%, and surveying every peak marks 70 to 92%.
+const REACH_SCALE: float = 1.0
 ## Seconds the figure and the camera take to turn once around, looking out. Raising it slows the
 ## whole reveal. At 3 s a smooth turn of the figure looked hurried.
 const LOOK_SECONDS: float = 5.0
@@ -39,10 +43,13 @@ const RING_SECONDS: float = 4.5
 const LOOK_TURNS: int = 4
 ## Seconds the stones take to go up, while the camera eases back in.
 const BUILD_SECONDS: float = 1.5
+## Seconds the stones of the summit's larger varde take to go up, before the camera pulls out. Longer
+## than BUILD_SECONDS, so the last varde of the run reads as the biggest. Raising it slows the end.
+const SUMMIT_BUILD_SECONDS: float = 3.0
 ## Seconds the camera takes to pull out at the start.
 const ZOOM_SECONDS: float = 2.0
 ## Cells from the top to the bottom of the screen at the furthest pull-out. At 120 it shows three
-## times the walking view, half the survey's radius from the summit. At 80 the pull-out was too tame,
+## times the walking view, and from the summit the survey's radius. At 80 the pull-out was too tame,
 ## and at 160 the figure and the varde shrank to a few pixels.
 const SURVEY_ZOOM: float = 120.0
 ## Cells between the player and the varde at the least. The varde's base is about 0.6 units wide,
@@ -177,21 +184,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	_path = path_to_top(island, IslandData.index(int(player.grid_position.x), int(player.grid_position.y)), cell)
 	_step = 0
 	_walk_time = 0.0
-	if peak != SUMMIT:
-		_place_varde(cell)
+	_place_varde(cell, Varde.SUMMIT_SCALE if peak == SUMMIT else 1.0)
 
 
-# Stands the player's varde, still unbuilt, on the top of the peak at cell, or beside the figure's
-# last step if the top is the only cell it can stand on.
-func _place_varde(cell: int) -> void:
+# Stands the player's varde, still unbuilt and scale times the usual size, on the top of the peak at
+# cell, or beside the figure's last step if the top is the only cell it can stand on.
+func _place_varde(cell: int, scale: float) -> void:
 	_varde = Varde.new(cell)
+	_varde.scale = Vector3.ONE * scale
 	var top: Vector2 = _center(cell)
 	var stand: Vector2 = player.grid_position if _path.is_empty() else _center(_path[-1])
 	# When the only open cell is the top itself, the stones would go up around the figure's feet, so
 	# the varde goes up VARDE_GAP away instead, to the north if the figure stands right on the center.
 	var away: Vector2 = top - stand
-	if away.length() < VARDE_GAP:
-		top = stand + (away.normalized() if away != Vector2.ZERO else Vector2.UP) * VARDE_GAP
+	if away.length() < VARDE_GAP * scale:
+		top = stand + (away.normalized() if away != Vector2.ZERO else Vector2.UP) * VARDE_GAP * scale
 	_varde.position = Vector3(top.x, Player.height_at(_island, top), top.y)
 	terrain.get_parent().add_child(_varde)
 
@@ -217,7 +224,10 @@ func _process(delta: float) -> void:
 		terrain.knowledge.mark_cells(_rings[_marked], Knowledge.Level.SEEN)
 		_marked += 1
 	if _peak == SUMMIT:
-		_end_reveal()
+		if _time < SUMMIT_BUILD_SECONDS:
+			_build(_time / SUMMIT_BUILD_SECONDS)
+		else:
+			_end_reveal(_time - SUMMIT_BUILD_SECONDS)
 		return
 	if _time < LOOK_SECONDS:
 		camera.zoom = lerpf(_base_zoom, SURVEY_ZOOM, smoothstep(0.0, ZOOM_SECONDS, _time))
@@ -231,17 +241,23 @@ func _process(delta: float) -> void:
 		return
 	var build: float = (_time - LOOK_SECONDS) / BUILD_SECONDS
 	camera.zoom = lerpf(SURVEY_ZOOM, _base_zoom, smoothstep(0.0, 1.0, build))
-	var top := Vector2(_varde.position.x, _varde.position.z)
-	if top != player.grid_position:
-		player.face(top - player.grid_position)
-	_varde.build(build)
+	_build(build)
 	if build >= 1.0 and _marked == RINGS:
 		_peak = -1
 		player.frozen = false
 
 
-func _end_reveal() -> void:
-	var pull: float = smoothstep(0.0, END_PULL_SECONDS, _time)
+# Turns the figure to the varde and lays its stones up to amount, from 0 to 1.
+func _build(amount: float) -> void:
+	var top := Vector2(_varde.position.x, _varde.position.z)
+	if top != player.grid_position:
+		player.face(top - player.grid_position)
+	_varde.build(amount)
+
+
+# Pulls the camera out from the summit over the whole island, time seconds after the pull-out began.
+func _end_reveal(time: float) -> void:
+	var pull: float = smoothstep(0.0, END_PULL_SECONDS, time)
 	# Each second scales the view by the same factor, so the pull-out keeps one pace from 40 cells to
 	# END_ZOOM. A lerp would cover most of the change in the zoom's first second.
 	camera.zoom = _base_zoom * pow(END_ZOOM / _base_zoom, pull)
@@ -259,9 +275,9 @@ func _end_reveal() -> void:
 	# Past the grid corner farthest from the summit, since far out the screen shows sea beyond the grid,
 	# where the shader reads the edge cells' fog.
 	var far: float = Vector2(maxf(top.x, IslandData.SIZE - top.x), maxf(top.y, IslandData.SIZE - top.y)).length() + IslandData.SIZE / 2.0
-	var rest: float = smoothstep(END_PULL_SECONDS, END_PULL_SECONDS + END_CLEAR_SECONDS, _time)
+	var rest: float = smoothstep(END_PULL_SECONDS, END_PULL_SECONDS + END_CLEAR_SECONDS, time)
 	terrain.show_within(top, lerpf(near, far, rest))
-	if not _ended and _time >= END_PULL_SECONDS + END_CLEAR_SECONDS + END_HOLD_SECONDS and _marked == RINGS:
+	if not _ended and time >= END_PULL_SECONDS + END_CLEAR_SECONDS + END_HOLD_SECONDS and _marked == RINGS:
 		_ended = true
 		ended.emit()
 
