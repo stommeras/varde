@@ -70,7 +70,11 @@ static func generate(island_seed: int, on_step: Callable = Callable()) -> Island
 	var notes_rng := RandomNumberGenerator.new()
 	notes_rng.seed = rng.randi()
 	Notes.write(data, notes_rng)
-	_record(data, "notes", started, on_step)
+	started = _record(data, "notes", started, on_step)
+	var tree_rng := RandomNumberGenerator.new()
+	tree_rng.seed = rng.randi()
+	Trees.place(data, tree_rng)
+	_record(data, "trees", started, on_step)
 	return data
 
 

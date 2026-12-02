@@ -32,6 +32,7 @@ STEP_WAYS_UP,Leter etter veien opp
 STEP_FEATURES,"Finner vann, viker og skoger"
 STEP_ROUTE,Finner veien fra stranda til toppen
 STEP_NOTES,Skriver lappene i vardene
+STEP_TREES,Planter trærne
 STEP_START,Finner en strand å gå i land på
 STEP_MESH,Tegner kartet
 SURVEY_PEAK,[F] Kartlegg toppen

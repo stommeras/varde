@@ -1,0 +1,54 @@
+extends "res://tests/test_case.gd"
+
+
+func test_trees_grow_only_where_they_may() -> void:
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		expect(data.tree_kinds.size() == data.trees.size(), "seed %d: a kind per tree" % island_seed)
+		var counts: Dictionary[int, int] = {}
+		for t: int in data.trees.size():
+			var cell: int = data.trees[t]
+			var kind: int = data.tree_kinds[t]
+			counts[kind] = counts.get(kind, 0) + 1
+			expect(data.material[cell] in [Ramps.Terrain.FOREST, Ramps.Terrain.GRASS, Ramps.Terrain.MARSH, Ramps.Terrain.ROCK], "seed %d: a tree on ground %d" % [island_seed, data.material[cell]])
+			expect(data.cliff[cell] == 0 and data.fresh_water[cell] == 0, "seed %d: a tree on a cliff or in water" % island_seed)
+			var meters: float = IslandData.meters(data.height[cell])
+			expect(meters < Trees.TREE_LINE_M + Trees.TREE_LINE_WOBBLE_M * 2.0, "seed %d: a tree at %.0f m" % [island_seed, meters])
+			expect(kind == Trees.Kind.MOUNTAIN_BIRCH or meters < Trees.MOUNTAIN_M, "seed %d: kind %d at %.0f m" % [island_seed, kind, meters])
+		print("seed %d: %d trees, by kind %s, in %d ms" % [island_seed, data.trees.size(), counts, data.step_msec["trees"]])
+
+
+func test_vardes_landing_and_tops_stay_open() -> void:
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		var grown: Dictionary[int, bool] = {}
+		for cell: int in data.trees:
+			grown[cell] = true
+		for cell: int in data.vardes:
+			expect(not grown.has(cell), "seed %d: a tree on varde cell %d" % [island_seed, cell])
+		expect(not grown.has(data.start) and not grown.has(data.wreck), "seed %d: a tree on the landing" % island_seed)
+		for peak: Peak in data.peaks:
+			for cell: int in grown:
+				if IslandData.center(cell).distance_to(IslandData.center(peak.cell)) <= Peak.ZONE_RADIUS:
+					expect(false, "seed %d: a tree in the zone of the peak at %d" % [island_seed, peak.cell])
+
+
+func test_hidden_vardes_stand_among_trees() -> void:
+	var hidden: int = 0
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		var grown: Dictionary[int, bool] = {}
+		for cell: int in data.trees:
+			grown[cell] = true
+		var size: int = IslandData.SIZE
+		for i: int in data.vardes.size():
+			if data.varde_kinds[i] != Trail.Kind.HIDDEN:
+				continue
+			hidden += 1
+			var cell: int = data.vardes[i]
+			var around: int = 0
+			for n: int in [cell - size - 1, cell - size, cell - size + 1, cell - 1, cell + 1, cell + size - 1, cell + size, cell + size + 1]:
+				around += int(grown.has(n))
+			# A neighbor on a cliff, in a river or above the forest grows no spruce, so not all 8 do.
+			expect(around >= 3, "seed %d: hidden varde %d has %d trees around it" % [island_seed, i, around])
+	expect(hidden > 0, "no hidden varde on seeds 0 to 9")

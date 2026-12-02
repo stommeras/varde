@@ -63,6 +63,10 @@ var river_forks := PackedInt32Array()
 var coves := PackedInt32Array()
 ## The cells of the largest connected forest on the main island.
 var forest := PackedInt32Array()
+## The cells that grow a tree, row by row. See Trees.
+var trees := PackedInt32Array()
+## A Trees.Kind per tree, in the order of trees.
+var tree_kinds := PackedByteArray()
 ## The text of each note by the cell it lies on, the wreck's first, then the top varde of each line
 ## in the order of vardes. See Notes.
 var notes: Dictionary[int, String] = {}
