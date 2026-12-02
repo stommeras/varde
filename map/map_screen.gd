@@ -134,6 +134,12 @@ func _build_list(at: Vector2, screen: Vector2) -> void:
 ## and knowledge rather than building its own copies, which would be another 6 MB.
 func start(terrain: IslandTerrain) -> void:
 	_knowledge = terrain.knowledge
+	_sheet.material = map_material(terrain)
+
+
+## The material that draws the map of the island terrain shows, as the player knows it, onto a
+## 1024×1024 sheet. The end screen draws its maps with it too.
+static func map_material(terrain: IslandTerrain) -> ShaderMaterial:
 	var ground: ShaderMaterial = terrain.ground_material()
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
@@ -156,7 +162,7 @@ func start(terrain: IslandTerrain) -> void:
 		colors.append(Ramps.base(kind))
 	material.set_shader_parameter("ground", colors)
 	material.set_shader_parameter("land_tint", LAND_TINT)
-	_sheet.material = material
+	return material
 
 
 ## Shows the map around the player.
@@ -287,20 +293,11 @@ func _to_screen(point: Vector2) -> Vector2:
 func _draw_map() -> void:
 	var corner: Vector2 = _to_screen(Vector2.ZERO)
 	_view.draw_texture_rect(_viewport.get_texture(), Rect2(corner, Vector2(IslandData.SIZE, IslandData.SIZE) * _zooms[_zoom]), false)
-	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
-	var paper: Color = Ramps.MAP[Ramps.MapPart.PAPER][2]
 	for cell: int in survey.varde_cells():
-		var top: Vector2 = _to_screen(Vector2(cell % IslandData.SIZE + 0.5, cell / IslandData.SIZE + 0.5))
-		var cairn: PackedVector2Array = _cairn(top, VARDE_SIZE)
-		# A rim of light paper, so the cairn stands apart from the dense contours of a peak.
-		_view.draw_polyline(cairn + PackedVector2Array([cairn[0]]), paper, 3.0)
-		_view.draw_colored_polygon(cairn, ink)
+		draw_varde(_view, _to_screen(IslandData.center(cell)), 1.0, Ramps.MAP[Ramps.MapPart.INK][0])
 	# God mode shows the whole island, so it shows every old varde too.
 	for cell: int in reading.vardes if player.god else reading.found_vardes:
-		var cairn: PackedVector2Array = _cairn(_to_screen(IslandData.center(cell)), OLD_VARDE_SIZE)
-		cairn.append(cairn[0])
-		_view.draw_polyline(cairn, paper, 3.0)
-		_view.draw_polyline(cairn, ink, 1.0)
+		draw_old_varde(_view, _to_screen(IslandData.center(cell)), 1.0)
 	var marker: PackedColorArray = Ramps.MAP[Ramps.MapPart.MARKER]
 	if _shown_note >= 0:
 		_view.draw_arc(_to_screen(IslandData.center(_shown_note)), NOTE_RING, 0.0, TAU, 24, marker[1], 2.0)
@@ -324,5 +321,23 @@ func _draw_map() -> void:
 	_view.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), marker[1])
 
 
-func _cairn(top: Vector2, half_width: float) -> PackedVector2Array:
+## Draws one of the player's vardes on canvas as a cairn in color with its top at top, scale times
+## the size the map screen draws it.
+static func draw_varde(canvas: CanvasItem, top: Vector2, scale: float, color: Color) -> void:
+	var cairn: PackedVector2Array = _cairn(top, VARDE_SIZE * scale)
+	# A rim of light paper, so the cairn stands apart from the dense contours of a peak.
+	canvas.draw_polyline(cairn + PackedVector2Array([cairn[0]]), Ramps.MAP[Ramps.MapPart.PAPER][2], 3.0 * scale)
+	canvas.draw_colored_polygon(cairn, color)
+
+
+## Draws a found old varde on canvas as a hollow cairn with its top at top, scale times the size the
+## map screen draws it.
+static func draw_old_varde(canvas: CanvasItem, top: Vector2, scale: float) -> void:
+	var cairn: PackedVector2Array = _cairn(top, OLD_VARDE_SIZE * scale)
+	cairn.append(cairn[0])
+	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.PAPER][2], 3.0 * scale)
+	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.INK][0], scale)
+
+
+static func _cairn(top: Vector2, half_width: float) -> PackedVector2Array:
 	return PackedVector2Array([top + Vector2(-half_width, half_width), top + Vector2(half_width, half_width), top + Vector2(0.0, -half_width)])
