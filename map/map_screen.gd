@@ -307,7 +307,7 @@ func _draw_map() -> void:
 	var marker: PackedColorArray = Ramps.MAP[Ramps.MapPart.MARKER]
 	if _shown_note >= 0:
 		_view.draw_arc(_to_screen(IslandData.center(_shown_note)), NOTE_RING, 0.0, TAU, 24, marker[1], 2.0)
-	var recent: PackedVector2Array = player.walked.recent()
+	var recent: PackedVector2Array = player.walked_path.recent()
 	for i: int in recent.size():
 		recent[i] = _to_screen(recent[i])
 	draw_path(_view, recent, 1.0, PATH_FADE)
@@ -332,8 +332,8 @@ func _draw_map() -> void:
 
 
 ## Draws the walked path on canvas as dots in the marker's red, scale times the size the map screen
-## draws them. The oldest dot has opacity fade, and they grow to full opacity toward the newest.
-static func draw_path(canvas: CanvasItem, points: PackedVector2Array, scale: float, fade: float) -> void:
+## draws them. The oldest dot has opacity fade, by default 1, and they grow to full opacity toward the newest.
+static func draw_path(canvas: CanvasItem, points: PackedVector2Array, scale: float, fade: float = 1.0) -> void:
 	var red: Color = Ramps.MAP[Ramps.MapPart.MARKER][1]
 	for i: int in points.size():
 		var age: float = float(i) / maxi(points.size() - 1, 1)

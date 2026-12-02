@@ -149,7 +149,7 @@ func _draw_my_vardes(marks: Control) -> void:
 	var path := PackedVector2Array()
 	for point: Vector2 in walked:
 		path.append(point - Vector2(_crop.position))
-	MapScreen.draw_path(marks, path, _cairn_scale(), 1.0)
+	MapScreen.draw_path(marks, path, _cairn_scale())
 	for cell: int in my_vardes:
 		MapScreen.draw_varde(marks, _on_map(cell), _cairn_scale(), Ramps.MAP[Ramps.MapPart.INK][0])
 	for cell: int in found_vardes:
