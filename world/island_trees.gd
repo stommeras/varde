@@ -40,13 +40,18 @@ static var _meshes: Dictionary[int, Array] = {}
 var _material: ShaderMaterial
 
 
+func _init() -> void:
+	# The terrain node stretches heights by the summit, and a tree keeps its own shape. Set before the
+	# node enters the tree, because turning top_level on inside it keeps the global transform, and with
+	# it the stretch, which drew every tree 100 times as tall.
+	top_level = true
+
+
 ## Fills the node with island's trees. terrain is the terrain's material, whose fog the trees follow.
 func show_island(island: IslandData, terrain: ShaderMaterial) -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
-	# The terrain node stretches heights by the summit, and a tree should keep its own shape.
-	top_level = true
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
 	_material.set_shader_parameter("reveal_map", terrain.get_shader_parameter("reveal_map"))
