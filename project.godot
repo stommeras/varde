@@ -120,3 +120,11 @@ lamp_tint_bright={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+wind_direction={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+wind_gust={
+"type": "float",
+"value": 0.0
+}

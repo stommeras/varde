@@ -69,6 +69,15 @@ static var FIGURE: Dictionary[FigurePart, PackedColorArray] = {
 ## ring tells the true summit from the other contenders, and it shows only within Survey.MARKER_REACH.
 static var GOLD := PackedColorArray([Color("7a5a1e"), Color("c89a32"), Color("f2d26a")])
 
+## Fireflies over the marsh at dusk and night, a cool yellow-green, darkest step first. Ambient draws
+## them without the light's tint, so they glow against the blue night.
+static var GLOW := PackedColorArray([Color("5e7a2a"), Color("a8d04a"), Color("e4f59a")])
+
+## Birch leaves the wind tears off, yellowed, darkest step first. In the birches' own LEAVES ramp a
+## falling leaf vanished against grass and forest, and paler than GOLD, so it doesn't pass for the
+## summit's ring.
+static var FALLEN_LEAF := PackedColorArray([Color("7a7a2e"), Color("bfc256"), Color("e2e594")])
+
 ## The light's tint for each Sun.Phase: warm dawn, white day, orange dusk and blue night. The shaders
 ## multiply a pixel's ramp step by it, so the ramps above keep their look at noon. Darkening a tint
 ## darkens every material together. Night is a dark blue, dark enough that the lamp's pool reads as

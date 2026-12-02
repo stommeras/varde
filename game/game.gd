@@ -47,6 +47,7 @@ func _ready() -> void:
 	add_child(_terrain)
 	add_child(_camera)
 	add_child(_sun)
+	_terrain.ambient.sun = _sun
 	# The middle of the island while it generates. The player moves the camera once it stands on it.
 	_camera.place()
 	_player.camera = _camera

@@ -29,6 +29,10 @@ const FLICKER_SPEED: float = 6.0
 const EMBERS: int = 5
 ## World units across an ember, about one screen pixel at zoom 40.
 const EMBER_SIZE: float = 0.05
+## World units per second squared the wind pushes an ember in calm air and in a full gust. At 1.5 an
+## ember drifts about a cell downwind before it dies.
+const EMBER_WIND_CALM: float = 0.2
+const EMBER_WIND_GUST: float = 1.5
 
 ## How far out the lamp is, from 0 put away to 1 fully lit. The lantern shows above 0.
 var lit: float = 0.0:
@@ -93,6 +97,8 @@ func _process(delta: float) -> void:
 	_light.light_energy = ENERGY * lit * (1.0 - FLICKER * flicker)
 	_light.position.x = WANDER * _noise.get_noise_1d(_time + 100.0)
 	_light.position.z = WANDER * _noise.get_noise_1d(_time + 200.0)
+	var push: Vector2 = Wind.direction(Wind.now) * lerpf(EMBER_WIND_CALM, EMBER_WIND_GUST, Wind.gust(Wind.now))
+	(_embers.process_material as ParticleProcessMaterial).gravity = Vector3(push.x, 0.2, push.y)
 
 
 ## Takes the lamp out as share rises from 0 toward 1, and puts it away at 0.
