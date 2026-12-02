@@ -12,7 +12,7 @@ If the tests fail, nothing is published. A release build leaves out debug-only c
 
 ## Versions
 
-Versions are `v0.<milestone>.<patch>`. The release that closes milestone 4 is `v0.4.0`, and a fix to it is `v0.4.1`. Milestone 6 done is `v1.0.0`. AGENTS.md says when a release is due.
+Versions are `v0.<milestone>.<patch>`. The release that closes milestone 4 is `v0.4.0`, and a fix to it is `v0.4.1`. Milestone 6 done is `v0.6.0`. The version reaches `v1.0.0` once people other than the developer can play a run through without help, in a milestone still to plan. AGENTS.md says when a release is due.
 
 The site and the download buttons follow the release GitHub marks as latest. The workflow marks a new release latest only when its version is higher than the current latest, so a patch to an older version, such as `v0.3.1` after `v0.4.0`, is published without moving the site or the downloads back.
 
