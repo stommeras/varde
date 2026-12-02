@@ -77,7 +77,7 @@ The style is detailed pixel art: individual pixels everywhere, textured material
   - Fireflies: specks of `Ramps.GLOW` that glow for a moment every few seconds over marsh and fresh water at dusk and night. They skip the light's tint, so they glow against the blue night.
   - Seed fluff: white specks drifting over grass by day.
   - Birds and mist were left out. From the camera's 45°, birds would read as specks among the other specks, and mist would read as fog that hasn't cleared, as the clouds in #139 did.
-  - About 1,000 particles cost no more than the noise between runs, about 1 ms a frame, on an RTX 3060 Ti in Compatibility.
+  - The six emitters hold 904 particles. Most slots stay empty, since a spawn with no fitting ground in view draws nothing. With them on, a frame took 0.9 to 1.6 ms of GPU time on an RTX 3060 Ti in Compatibility, against 0.8 ms with them hidden, within the noise between runs. The web build itself is untested.
 - Glow in the `WorldEnvironment` gives bloom.
 - Unexplored land and sea lie under a dithered fog, and when you see them, the fog clears over about a second.
   - The fog is a solid layer over the land, at the land's real height and depth. It hides what lies behind it, and a fogged peak shows its outline. The camera looks down, so a peak's outline gives little away. At first the land under the fog lay flat at sea level and rose when seen, but the rising land looked like a strange dream. Later the fog drew at the far end of the depth buffer, so known land always drew in front of it. Known land behind a fogged mountain then showed through it, and its edge against the fog traced the mountain's ridge. Objects behind the mountain drew through it too.

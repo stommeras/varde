@@ -1,6 +1,6 @@
 class_name Ambient
 extends Node3D
-## The air over the island: the wind, and the particles that show it. Each Kind is one
+## The air over the island, which means the wind and the particles that show it. Each Kind is one
 ## GPUParticles3D that follows the camera. ambient.gdshader spawns its particles only on clear cells
 ## of the right ground, and ambient_draw.gdshader draws them in ramp steps under the light's tint.
 ## The node keeps the wind's clock and hands the wind to every shader through Wind.apply().
@@ -34,13 +34,17 @@ const CALM_SPRAY: float = 0.4
 ## view height. At the 45° tilt, the ground on screen reaches about 0.7 of it up and down and 0.9
 ## to the sides, so 1.0 also covers the edges a turn brings into view.
 const REACH: float = 1.0
+## Hours of wind clock the island's seed can move the start by. Any number of hours works, since the
+## wind's noise doesn't repeat.
+const SEED_HOURS: int = 1000
 ## Tenths of a world unit from the foot to the middle of the crown, where a tree drops its leaves.
 ## IslandTrees builds a birch's crown at 1.5 to 2.6 units and a mountain birch's at 0.8 to 1.3.
 const CROWNS: Dictionary[Trees.Kind, int] = { Trees.Kind.BIRCH: 20, Trees.Kind.MOUNTAIN_BIRCH: 9 }
 
 ## The sun, whose clock picks the kinds that show by day and by night. Without one it is always noon.
 var sun: Sun
-## Seconds on the wind's clock.
+## Seconds on the wind's clock. show_island() starts it from the island's seed, so runs open in
+## different winds.
 var time: float = 0.0
 var _materials: Dictionary[Kind, ShaderMaterial] = {}
 
@@ -77,6 +81,7 @@ func show_island(island: IslandData, terrain: ShaderMaterial, summit: float) -> 
 		remove_child(child)
 		child.queue_free()
 	_materials.clear()
+	time = float(island.island_seed % SEED_HOURS) * 3600.0
 	var crowns := PackedByteArray()
 	crowns.resize(IslandData.SIZE * IslandData.SIZE)
 	for t: int in island.trees.size():

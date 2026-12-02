@@ -29,10 +29,44 @@ uniform int color_count = 1;
 // Random cells a spawn tries. Raising it fills sparse ground, such as lone birches, more fully.
 const int TRIES = 24;
 // World units of a wind line at the middle of its life. It grows from nothing and shrinks back.
+// Raising it draws longer streaks, which at 3 read as scratches on the screen.
 const float LINE_LENGTH = 1.6;
-// Seconds of fade in and out at the ends of a particle's life, on the dither.
+// Seconds a particle takes to dither in at the start of its life and out at the end. Raising them
+// makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
 const float FADE_OUT = 0.4;
+
+// Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
+// carries that kind further downwind.
+const float LINE_SPEED = 4.0;
+const float LINE_GUST = 6.0;
+const float LEAF_DRIFT = 0.3;
+const float LEAF_GUST = 3.0;
+const float SNOW_SPEED = 2.0;
+const float SNOW_GUST = 5.0;
+const float FLUFF_SPEED = 0.4;
+const float FLUFF_GUST = 1.5;
+// How fast a leaf falls, and how far across the wind it flutters each way. Raising the fall shortens
+// its flight, raising the flutter widens its zigzag.
+const float LEAF_FALL = 0.45;
+const float LEAF_FLUTTER = 0.5;
+// The upward speed snow lifts with at the start of its life, slowing to 0 at the end. Raising it
+// lifts the plume higher off the peak.
+const float SNOW_LIFT = 0.4;
+// Spray's upward speed at its start, plus up to 1 more at random, the share of the wind it leaves
+// with, and the gravity that pulls it back. With 1.8 and 5 it jumps 0.3 to 0.6 units, 4 to 8 pixels.
+const float SPRAY_JUMP = 1.8;
+const float SPRAY_WIND = 0.5;
+const float SPRAY_GRAVITY = 5.0;
+// How fast a firefly wanders, and the share of the wind that carries it. Raising the wander spreads
+// a firefly's path over more ground.
+const float FIREFLY_WANDER = 0.3;
+const float FIREFLY_WIND = 0.1;
+// How far fluff bobs up and down. Raising it makes fluff rise and sink more.
+const float FLUFF_BOB = 0.1;
+// The lowest ramp position a particle can take. Particles pick a position between this and the
+// lightest step, so most show the ramp's light end. Raising it brightens them all.
+const float RAMP_LOW = 0.4;
 
 const int WIND_LINE = 0;
 const int LEAF = 1;
@@ -112,7 +146,7 @@ void start() {
 		}
 	}
 	if (kind == SPRAY) {
-		VELOCITY = vec3(wind_direction.x, 0.0, wind_direction.y) * (0.5 + wind_gust) + vec3(0.0, 1.8 + CUSTOM.z, 0.0);
+		VELOCITY = vec3(wind_direction.x, 0.0, wind_direction.y) * (SPRAY_WIND + wind_gust) + vec3(0.0, SPRAY_JUMP + CUSTOM.z, 0.0);
 	}
 }
 
@@ -125,20 +159,20 @@ void process() {
 	vec3 position = TRANSFORM[3].xyz;
 	float ground = ground_at(position.xz);
 	if (kind == WIND_LINE) {
-		VELOCITY = wind * (4.0 + 6.0 * wind_gust);
+		VELOCITY = wind * (LINE_SPEED + LINE_GUST * wind_gust);
 	} else if (kind == LEAF) {
 		// A leaf flutters across the wind as it falls, and lies still once it lands.
 		VELOCITY = position.y > ground + 0.02
-			? wind * (0.3 + 3.0 * wind_gust) + across * sin(age * 3.0 + phase) * 0.5 + vec3(0.0, -0.45, 0.0)
+			? wind * (LEAF_DRIFT + LEAF_GUST * wind_gust) + across * sin(age * 3.0 + phase) * LEAF_FLUTTER + vec3(0.0, -LEAF_FALL, 0.0)
 			: vec3(0.0);
 	} else if (kind == SPINDRIFT) {
-		VELOCITY = wind * (2.0 + 5.0 * wind_gust) + vec3(0.0, 0.4 * (1.0 - age / LIFETIME), 0.0);
+		VELOCITY = wind * (SNOW_SPEED + SNOW_GUST * wind_gust) + vec3(0.0, SNOW_LIFT * (1.0 - age / LIFETIME), 0.0);
 	} else if (kind == SPRAY) {
-		VELOCITY.y -= 5.0 * DELTA;
+		VELOCITY.y -= SPRAY_GRAVITY * DELTA;
 	} else if (kind == FIREFLY) {
-		VELOCITY = vec3(sin(age * 0.7 + phase), sin(age * 1.3 + phase) * 0.3, cos(age * 0.9 + phase)) * 0.3 + wind * 0.1;
+		VELOCITY = vec3(sin(age * 0.7 + phase), sin(age * 1.3 + phase) * 0.3, cos(age * 0.9 + phase)) * FIREFLY_WANDER + wind * FIREFLY_WIND;
 	} else if (kind == FLUFF) {
-		VELOCITY = wind * (0.4 + 1.5 * wind_gust) + vec3(0.0, sin(age * 1.1 + phase) * 0.1, 0.0);
+		VELOCITY = wind * (FLUFF_SPEED + FLUFF_GUST * wind_gust) + vec3(0.0, sin(age * 1.1 + phase) * FLUFF_BOB, 0.0);
 	}
 	// Nothing sinks into the ground, and nothing stays over land the fog still hides.
 	TRANSFORM[3].y = max(position.y, ground + 0.01);
@@ -147,9 +181,9 @@ void process() {
 	}
 
 	float shown = clamp(min(age / FADE_IN, (LIFETIME - age) / FADE_OUT), 0.0, 1.0);
-	float position_on_ramp = mix(0.4, 1.0, CUSTOM.z);
+	float position_on_ramp = mix(RAMP_LOW, 1.0, CUSTOM.z);
 	if (kind == WIND_LINE) {
-		// Faint: at most half the line's pixels draw, in the ramp's lightest steps.
+		// At most half the line's pixels draw, in the ramp's lightest steps, so the line stays faint.
 		shown *= 0.5;
 		float stretch = LINE_LENGTH * sin(3.14159 * clamp(age / LIFETIME, 0.0, 1.0));
 		TRANSFORM[0].xyz = wind * stretch;
@@ -161,7 +195,7 @@ void process() {
 		position_on_ramp = 1.0;
 	} else if (kind == LEAF) {
 		// A turning leaf shows its light and dark side in turn.
-		position_on_ramp = sin(age * 6.0 + phase) > 0.0 ? 1.0 : 0.4;
+		position_on_ramp = sin(age * 6.0 + phase) > 0.0 ? 1.0 : RAMP_LOW;
 	} else if (kind == FIREFLY) {
 		// A firefly glows for a moment every few seconds.
 		float glow = smoothstep(0.6, 1.0, sin(age * 1.6 + phase));
@@ -170,7 +204,7 @@ void process() {
 	}
 	// The ramp step dims toward the darkest as the light fades at the swap between sun and moon, as
 	// the terrain falls to its shade step. Fireflies glow on their own.
-	float light = kind == FIREFLY ? 1.0 : mix(0.4, 1.0, light_energy);
+	float light = kind == FIREFLY ? 1.0 : mix(RAMP_LOW, 1.0, light_energy);
 	int ramp_step = clamp(int(position_on_ramp * light * float(color_count - 1) + 0.5), 0, color_count - 1);
 	COLOR = vec4(colors[ramp_step], shown);
 }

@@ -6,7 +6,9 @@ class_name Wind
 ## Seconds of wind clock per unit of the direction's noise. Raising it turns the wind more slowly. At
 ## 600 the wind turns well under a degree a second and swings 30° or more over 20 minutes.
 const TURN_SECONDS: float = 600.0
-## Radians the direction swings each way of WEST_WIND at the noise's extremes.
+## Radians the direction swings each way of WEST_WIND at the noise's extremes. Raising it lets the
+## wind come from any side, lowering it holds it near the west. At PI it turned more than a degree a
+## second.
 const TURN_RANGE: float = PI / 2.0
 ## The wind's heading when the noise sits at 0, toward +x, so it blows in from the sea to the west on
 ## average, as on the Norwegian coast.

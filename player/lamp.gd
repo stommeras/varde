@@ -29,10 +29,15 @@ const FLICKER_SPEED: float = 6.0
 const EMBERS: int = 5
 ## World units across an ember, about one screen pixel at zoom 40.
 const EMBER_SIZE: float = 0.05
-## World units per second squared the wind pushes an ember in calm air and in a full gust. At 1.5 an
-## ember drifts about a cell downwind before it dies.
+## World units per second squared the wind pushes an ember in calm air. Raising it bends the embers'
+## rise downwind even when the air is still.
 const EMBER_WIND_CALM: float = 0.2
+## The same push in a full gust. At 1.5 an ember drifts about a cell downwind before it dies. Raising
+## it blows the embers flat.
 const EMBER_WIND_GUST: float = 1.5
+## The lift hot air gives an ember, in world units per second squared. Raising it speeds them up as
+## they rise.
+const EMBER_LIFT: float = 0.2
 
 ## How far out the lamp is, from 0 put away to 1 fully lit. The lantern shows above 0.
 var lit: float = 0.0:
@@ -73,8 +78,8 @@ func _init() -> void:
 	# World units per second an ember starts at. The spread between them keeps embers from rising in step.
 	process.initial_velocity_min = 0.3
 	process.initial_velocity_max = 0.6
-	# A slight lift instead of a fall, as hot air carries them. Raising it speeds them up as they rise.
-	process.gravity = Vector3(0, 0.2, 0)
+	# A slight lift instead of a fall, as hot air carries them.
+	process.gravity = Vector3(0, EMBER_LIFT, 0)
 	_embers.process_material = process
 	var quad := QuadMesh.new()
 	quad.size = Vector2(EMBER_SIZE, EMBER_SIZE)
@@ -98,7 +103,7 @@ func _process(delta: float) -> void:
 	_light.position.x = WANDER * _noise.get_noise_1d(_time + 100.0)
 	_light.position.z = WANDER * _noise.get_noise_1d(_time + 200.0)
 	var push: Vector2 = Wind.direction(Wind.now) * lerpf(EMBER_WIND_CALM, EMBER_WIND_GUST, Wind.gust(Wind.now))
-	(_embers.process_material as ParticleProcessMaterial).gravity = Vector3(push.x, 0.2, push.y)
+	(_embers.process_material as ParticleProcessMaterial).gravity = Vector3(push.x, EMBER_LIFT, push.y)
 
 
 ## Takes the lamp out as share rises from 0 toward 1, and puts it away at 0.
