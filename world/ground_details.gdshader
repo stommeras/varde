@@ -48,6 +48,8 @@ varying flat vec3 ground;
 // The pixel's ramp and step offset, which fragment() reads from the atlas for light().
 varying float pixel_kind;
 varying float pixel_offset;
+// This pixel's position in screen pixels, for the tint's dither.
+varying vec2 world_pixel;
 
 // A 32-bit integer hash with good mixing, from Chris Wellons' hash prospector.
 uint hash(uint x) {
@@ -142,12 +144,14 @@ void fragment() {
 	}
 	pixel_kind = round(pixel.r * 255.0);
 	pixel_offset = round(pixel.g * 255.0) - 8.0;
+	world_pixel = screen_pixel((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	NORMAL = ground;
 	ALBEDO = vec3(1.0);
 	ALPHA = 1.0;
 }
 
 void light() {
-	// Rounded instead of dithered, so a sprite a few pixels across keeps clean steps.
-	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), ATTENUATION, int(pixel_kind), 1.0, pixel_offset, 0.5);
+	// Rounded instead of dithered, so a sprite a few pixels across keeps clean steps. The tint still
+	// dithers, so a detail steps between tints with the ground around it.
+	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), ATTENUATION, int(pixel_kind), 1.0, pixel_offset, 0.5) * light_tint(dither(world_pixel));
 }

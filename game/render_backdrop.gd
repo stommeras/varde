@@ -22,7 +22,9 @@ func _initialize() -> void:
 	root.add_child(terrain)
 	terrain.show_island(TerrainMesh.build(island), island)
 	terrain.knowledge.mark_all(Knowledge.Level.SEEN, Knowledge.LONG_AGO)
-	root.add_child(Sun.new())
+	var sun := Sun.new()
+	sun.hour = Backdrop.HOUR
+	root.add_child(sun)
 
 	# The image is a grid of screens, each from its own camera. All of them render in the same frame,
 	# so the moving foam and ripples meet at the seams. Past the grid's edge there is no sea, only the

@@ -9,7 +9,7 @@ uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 // ridge's edge. On flat ground a pixel's neighbor lies about a twentieth of a unit farther at zoom 40,
 // so this only catches real jumps. Lowering it outlines smaller steps, raising it only the tall ridges.
 uniform float jump = 3.0;
-// The line's color, from the ramps.
+// The line's color, from the ramps, before the light's tint.
 uniform vec3 line_color : source_color;
 
 // For is_fogged(). The fog hides the land's shape, so no line is drawn where the terrain draws fog,
@@ -54,5 +54,6 @@ void fragment() {
 	if (is_fogged(cell, warp_at(cell), 0.0)) {
 		discard;
 	}
-	ALBEDO = line_color;
+	vec3 world_position = (INV_VIEW_MATRIX * vec4(view, 1.0)).xyz;
+	ALBEDO = line_color * light_tint(dither(screen_pixel(world_position, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE)));
 }

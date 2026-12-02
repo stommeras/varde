@@ -4,6 +4,7 @@ extends Node3D
 ## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape
 ## pauses the run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
+## The clock runs from Sun.START_HOUR once the island shows and stops at the second F on the summit.
 ## G toggles god mode in debug builds. Ending the run on the summit fades to the end screen.
 
 const TITLE_SCREEN: String = "res://game/title_screen.tscn"
@@ -28,6 +29,7 @@ var _survey := Survey.new()
 var _map := MapScreen.new()
 var _god := GodMode.new()
 var _reading := Reading.new()
+var _sun := Sun.new()
 ## False while the island generates. Leaving then would join the generator thread on the main thread
 ## and freeze the window for the rest of the load, about 3 s, so the menu waits for the island.
 var _loaded: bool = false
@@ -44,7 +46,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	add_child(_terrain)
 	add_child(_camera)
-	add_child(Sun.new())
+	add_child(_sun)
 	# The middle of the island while it generates. The player moves the camera once it stands on it.
 	_camera.place()
 	_player.camera = _camera
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_god.camera = _camera
 	_god.survey = _survey
 	_god.terrain = _terrain
+	_god.sun = _sun
 	add_child(_god)
 	_map.player = _player
 	_map.camera = _camera
@@ -158,9 +161,13 @@ func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _mse
 	_god.start(loaded_island)
 	_map.start(_terrain)
 	_loaded = true
+	_sun.hour = Sun.START_HOUR
+	_sun.running = true
 
 
 func _on_summit_reached() -> void:
+	# The build, the pull-out and the reveal play in the light the run ended in.
+	_sun.running = false
 	# One more for the varde the player is about to build on the summit.
 	stats = RunStats.record(island, _terrain.knowledge, _survey.varde_cells().size() + 1, _reading.found_vardes.size())
 

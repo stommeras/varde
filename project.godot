@@ -85,3 +85,22 @@ locale/fallback="nb"
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
 2d/snap/snap_2d_transforms_to_pixel=true
+
+[shader_globals]
+
+light_tint_from={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+light_tint_to={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+light_tint_weight={
+"type": "float",
+"value": 0.0
+}
+light_energy={
+"type": "float",
+"value": 1.0
+}

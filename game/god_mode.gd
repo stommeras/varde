@@ -3,13 +3,16 @@ extends CanvasLayer
 ## Tools for checking an island while tuning, in debug builds only. G turns god mode on and off. In
 ## god mode the player walks through anything, the whole map shows, every unsurveyed peak shows its
 ## zone ring, and a panel in the top left corner shows what lies under the player. Keys 1 to 5 set
-## the speed, the mouse wheel zooms, and T jumps to the nearest peak not yet surveyed.
+## the speed, the mouse wheel zooms, T jumps to the nearest peak not yet surveyed, and N runs time
+## FAST_TIME times as fast until pressed again.
 
 ## Speed multipliers for keys 1 to 5. ×1 walks at Player.SPEED, which shows how a walk feels. At
 ## ×16 the player crosses the 1024-cell grid in about 18 s.
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0, 8.0, 16.0]
 ## The index in SPEEDS god mode starts at, ×8.
 const START_SPEED: int = 3
+## How many times as fast N runs the clock. At 60 a game hour passes each second, and a day in 24 s.
+const FAST_TIME: float = 60.0
 ## Zoom factor per notch of the mouse wheel.
 const ZOOM_STEP: float = 1.25
 ## Closest and furthest zoom, in cells from the top to the bottom of the screen. At 400 most of the
@@ -24,6 +27,7 @@ var player: Player
 var camera: GameCamera
 var survey: Survey
 var terrain: IslandTerrain
+var sun: Sun
 var _island: IslandData
 var _speed: int = START_SPEED
 var _panel := Label.new()
@@ -77,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if peak >= 0:
 			var cell: int = _island.peaks[peak].cell
 			player.grid_position = Vector2(cell % IslandData.SIZE + 0.5, cell / IslandData.SIZE + 0.5)
+	elif key.physical_keycode == KEY_N:
+		sun.speed = 1.0 if sun.speed > 1.0 else FAST_TIME
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -89,6 +95,7 @@ func _toggle() -> void:
 	terrain.show_all(player.god)
 	if not player.god:
 		camera.zoom = GameCamera.STEPS[camera.step]
+		sun.speed = 1.0
 
 
 func _process(_delta: float) -> void:
@@ -132,6 +139,7 @@ func info() -> String:
 			tr("GOD_BLOCKED") if Walkability.blocked(_island, cell) else tr("GOD_OPEN"),
 		],
 		tr("ZOOM_CELLS") % camera.zoom,
+		clock(sun.hour),
 	]
 	var left: int = survey.surveyed.count(0)
 	lines.append(tr("GOD_PEAKS") % [survey.surveyed.size() - left, survey.surveyed.size()])
@@ -157,6 +165,14 @@ static func slope(island: IslandData, cell: int) -> float:
 	var dx: float = h[IslandData.index(mini(x + 1, last), y)] - h[IslandData.index(maxi(x - 1, 0), y)]
 	var dy: float = h[IslandData.index(x, mini(y + 1, last))] - h[IslandData.index(x, maxi(y - 1, 0))]
 	return rad_to_deg(atan(Vector2(dx, dy).length() / 2.0 * Walkability.SUMMIT_UNITS))
+
+
+## The time at hour with its phase and the light's angle, such as "kl. 21:30 skumring (måne 12°)".
+static func clock(hour: float) -> String:
+	var minutes: int = int(hour * 60.0)
+	return TranslationServer.translate("GOD_TIME") % [minutes / 60, minutes % 60,
+			TranslationServer.translate("PHASE_" + Sun.Phase.keys()[Sun.phase(hour)]),
+			TranslationServer.translate("GOD_MOON" if Sun.is_moon(hour) else "GOD_SUN"), Sun.angle(hour)]
 
 
 ## cells as a distance on the map, in meters under 1 km and in km with a decimal comma above.

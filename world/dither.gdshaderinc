@@ -1,5 +1,5 @@
-// Ordered dithering shared by the terrain, the ground details and the figure, so they all snap light
-// to their ramps with the same pattern.
+// Ordered dithering and the light's tint, shared by the terrain, the ground details and the figure, so
+// they all snap light to their ramps with the same pattern.
 
 // A 4×4 Bayer matrix. Each pixel in a 4×4 block gets a different threshold, so a light level between
 // two steps shows as an even pattern of both.
@@ -24,4 +24,18 @@ float dither(vec2 pixel) {
 vec2 screen_pixel(vec3 world_position, mat4 inv_view, mat4 projection, vec2 viewport_size) {
 	float pixel_size = 2.0 / (projection[1][1] * viewport_size.y);
 	return vec2(dot(world_position, inv_view[0].xyz), dot(world_position, inv_view[1].xyz)) / pixel_size;
+}
+
+// The light's tint and strength, which Sun sets for the hour. The tint steps from light_tint_from to
+// light_tint_to on the share light_tint_weight of pixels, in the same ordered pattern, instead of
+// blending, so every pixel stays a ramp step times one tint from Ramps.LIGHT.
+global uniform vec3 light_tint_from;
+global uniform vec3 light_tint_to;
+global uniform float light_tint_weight;
+// 1 in full sun or moonlight, 0 at the swap between them, where nothing is lit or casts a shadow.
+global uniform float light_energy;
+
+// The tint of a pixel with the dither threshold threshold.
+vec3 light_tint(float threshold) {
+	return threshold < light_tint_weight ? light_tint_to : light_tint_from;
 }

@@ -164,15 +164,15 @@ bool is_fresh_water(vec2 cell, vec2 warp) {
 // The color of a pixel of ramp kind lit by light(). facing is the dot of the normal and the light,
 // attenuation the sun's shadow, 0 in full shadow. reach is the share of the ramp full sun reaches,
 // offset the ramp steps added to the light, and threshold the dither threshold that picks between
-// the two nearest steps.
+// the two nearest steps. As light_energy falls, faces and shadows level out to the shade step.
 vec3 ramp_color(float facing, float attenuation, int kind, float reach, float offset, float threshold) {
 	// A shadowed face shades like one turned away from the sun, and then shadow_steps darker, so a
 	// shadow on flat ground still shows under a low sun.
-	float lit = facing * attenuation;
+	float lit = facing * attenuation * light_energy;
 	// Faces turned away from the sun always fall in the shadow map's shadow, because the sun's ray to
 	// them passes through the hill. Only faces turned toward it take the extra steps, so the shade side
 	// keeps the shade step. The short ramp in from the terminator hides shadow acne at grazing angles.
-	float cast = (1.0 - attenuation) * smoothstep(0.0, 0.05, facing);
+	float cast = (1.0 - attenuation) * smoothstep(0.0, 0.05, facing) * light_energy;
 	int steps = ramp_sizes[kind];
 	float position = mix(shade, 1.0, lit) * reach * float(steps - 1) + offset - shadow_steps * cast;
 	int ramp_step = clamp(int(floor(position + threshold)), 0, steps - 1);
