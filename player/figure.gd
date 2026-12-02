@@ -112,6 +112,12 @@ func walk(walked: float, pace: float = 1.0) -> void:
 		_elbows[side].rotation.x = ELBOW_BEND * (1.0 + maxf(0.0, -swing))
 
 
+## Hides the silhouette below the world height waterline, where the figure stands in water. A
+## waterline of -INF shows all of it, as on dry land.
+func wade(waterline: float) -> void:
+	silhouette().set_shader_parameter("waterline", waterline)
+
+
 # Rotating about the body's x axis by a negative angle tips its top toward -z, its front. The feet
 # stand on the origin, so the body pivots on them.
 func _turn() -> void:

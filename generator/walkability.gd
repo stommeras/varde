@@ -49,10 +49,15 @@ const SHALLOW_CELLS: int = 2
 const DEEP_CELLS: int = 4
 
 
+## How deep the player wades on cell, from 0 at SHALLOW_CELLS or less from the bank to 1 at
+## DEEP_CELLS or more. It sets both the speed and how far the figure sinks.
+static func wading(data: IslandData, cell: int) -> float:
+	return smoothstep(0.0, 1.0, inverse_lerp(SHALLOW_CELLS, DEEP_CELLS, data.water_depth[cell]))
+
+
 ## Walking speed on cell, as a share of full speed.
 static func speed(data: IslandData, cell: int) -> float:
-	var deep: float = inverse_lerp(SHALLOW_CELLS, DEEP_CELLS, data.water_depth[cell])
-	return lerpf(1.0, WADE_SPEED, smoothstep(0.0, 1.0, deep))
+	return lerpf(1.0, WADE_SPEED, wading(data, cell))
 
 
 ## True when the player can't stand on cell: in the sea, in a lake or on a cliff. Rivers can be

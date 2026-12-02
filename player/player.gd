@@ -19,6 +19,14 @@ const EASE_SECONDS: float = 0.15
 ## With the camera locked on the feet, walking up a slope only slid the ground diagonally past a
 ## figure that never moved on screen.
 const CAMERA_LAG: float = 0.8
+## World units the figure sinks into the deepest water, Walkability.wading() of 1. The river is
+## drawn on the ground, so the part below it hides behind the terrain. Raising it sinks the figure
+## further, and at about 0.8 the water reaches its waist. It has to be more than DEPTH_PUSH for any
+## of the figure to hide.
+const WADE_SINK: float = 0.7
+## Seconds the figure takes to sink about two thirds of the way to a new depth, so it wades in and
+## out instead of dropping a step at each cell.
+const SINK_SECONDS: float = 0.2
 ## Longest frame the movement takes in one go. A longer one, such as a hitch while loading, moves
 ## the player by less than it lasted. It keeps a step under one cell, which _can_move() relies on.
 const MAX_DELTA: float = 0.1
@@ -46,6 +54,8 @@ var _figure := Figure.new()
 var _walked: float = 0.0
 ## Cells per second, x east and y south. It eases toward SPEED in the direction held.
 var _velocity: Vector2 = Vector2.ZERO
+## World units the figure stands below the ground, easing toward WADE_SINK times the water's depth.
+var _sink: float = 0.0
 ## World height the camera centers on, which trails the feet by CAMERA_LAG.
 var _camera_height: float = 0.0
 ## True in god mode, which GodMode toggles. The player walks god_speed times faster and through
@@ -88,6 +98,7 @@ func place(island: IslandData, cell: int) -> void:
 	walked_path = WalkedPath.new()
 	walked_path.record(grid_position)
 	_velocity = Vector2.ZERO
+	_sink = 0.0
 	visible = true
 	# The first cast runs here instead of on a worker, and its fog counts as already cleared, so the
 	# run doesn't open in fog. At the start beach it takes about 4 ms.
@@ -102,8 +113,10 @@ func _process(delta: float) -> void:
 		return
 	var step: float = minf(delta, MAX_DELTA)
 	var direction: Vector2 = steer if frozen else walk_direction(Input.get_vector("move_left", "move_right", "move_up", "move_down"), camera.heading)
-	# God mode flies over the water, so it ignores the ground's speed.
-	var ground: float = 1.0 if god else Walkability.speed(_island, _cell(grid_position))
+	# God mode flies over the water, so it ignores the ground's speed and doesn't sink.
+	var wading: float = 0.0 if god else Walkability.wading(_island, _cell(grid_position))
+	var ground: float = lerpf(1.0, Walkability.WADE_SPEED, wading)
+	_sink = lerpf(_sink, wading * WADE_SINK, 1.0 - exp(-delta / SINK_SECONDS))
 	_velocity = _velocity.move_toward(direction * SPEED * ground, SPEED / maxf(EASE_SECONDS, 0.001) * step)
 	if _velocity != Vector2.ZERO and (not frozen or steer != Vector2.ZERO):
 		# The way it moves, not the keys, so a turn doesn't slide the figure backward while it eases.
@@ -138,7 +151,10 @@ func _update_position(follow: float) -> void:
 	camera.place()
 	# The same snap as the camera's, so the figure moves on screen only in whole pixels, and only
 	# while the camera catches up on its height.
-	position = camera.snap(point) + camera.basis.z * DEPTH_PUSH
+	# The camera follows the ground, not the sunken feet, so wading doesn't move the view.
+	position = camera.snap(point - Vector3(0.0, _sink, 0.0)) + camera.basis.z * DEPTH_PUSH
+	# The ground is the water's surface, so the sunken feet draw no silhouette below it.
+	_figure.wade(position.y + _sink if _sink > 0.01 else -INF)
 
 
 # Marks what the finished cast saw, and casts again once the player stands in a new cell. One cast

@@ -9,7 +9,19 @@ stencil_mode read, compare_not_equal, 1;
 
 // Figure sets it from Ramps.FIGURE.
 uniform vec3 color : source_color;
+// World height of the water's surface while the figure wades, set by Figure.wade(). The part below
+// it is under the water, not behind a hill, so it draws no silhouette.
+uniform float waterline = -1e9;
+
+varying float world_y;
+
+void vertex() {
+	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+}
 
 void fragment() {
+	if (world_y < waterline) {
+		discard;
+	}
 	ALBEDO = color;
 }
