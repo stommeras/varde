@@ -26,8 +26,8 @@ const LIFETIMES: Dictionary[Kind, float] = {
 const SIZES: Dictionary[Kind, float] = {
 	Kind.WIND_LINE: 0.075, Kind.LEAF: 0.15, Kind.SPINDRIFT: 0.11, Kind.SPRAY: 0.11, Kind.FIREFLY: 0.15, Kind.FLUFF: 0.11,
 }
-## World units a wind line waves to each side. See ambient_draw.gdshader's wave_amplitude.
-const WAVE: float = 0.12
+## World units a wind line strays to each side of its path. See ambient_draw.gdshader's wave_amplitude.
+const WAVE: float = 0.15
 ## Spawns a calm wind still gives leaves and spray, as a share of a full gust's. Raising one makes
 ## that kind busier in calm air.
 const CALM_LEAVES: float = 0.4

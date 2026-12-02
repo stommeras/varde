@@ -32,8 +32,8 @@ uniform int grass_ground = 2;
 // Random cells a spawn tries. Raising it fills sparse ground, such as lone birches, more fully.
 const int TRIES = 24;
 // World units of a wind line at the middle of its life. It grows from nothing and shrinks back.
-// Raising it draws longer streaks, which at 3 read as scratches on the screen.
-const float LINE_LENGTH = 1.6;
+// At 2.4 a line holds most of one S bend of its path. Raising it draws longer streaks.
+const float LINE_LENGTH = 2.4;
 // Seconds a particle takes to dither in at the start of its life and out at the end. Raising them
 // makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
