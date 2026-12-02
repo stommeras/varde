@@ -130,7 +130,7 @@ static func _build(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
 			var bottom: float = 0.4
 			var tier_height: float = (height - bottom) / (tiers * 0.7 + 0.3)
 			for tier: int in tiers:
-				var radius: float = lerpf(rng.randf_range(0.7, 0.85), 0.35, float(tier) / tiers)
+				var radius: float = lerpf(rng.randf_range(0.6, 0.72), 0.32, float(tier) / tiers)
 				var y: float = bottom + tier * tier_height * 0.7
 				_add(st, _cylinder(0.0, radius, tier_height, 7), Vector3(0, y + tier_height / 2.0, 0), Ramps.FigurePart.NEEDLES, rng.randf() * TAU)
 		Trees.Kind.BIRCH:

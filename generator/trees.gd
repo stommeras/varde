@@ -16,12 +16,17 @@ const TREE_LINE_WOBBLE_M: float = 30.0
 ## Meters above sea level from which only mountain birch grows. Forest ground ends at 500 m too
 ## (MaterialLookup.HEIGHT_BANDS), so spruce never meets the tree line.
 const MOUNTAIN_M: float = 500.0
-## Share of forest cells with a spruce where the clearing noise is at its middle. Raising it closes
-## the gaps between trunks where the ground details show.
-const FOREST_SHARE: float = 0.6
+## Share of forest cells with a spruce where the clearing noise is at its middle. Raising it widens
+## the stands and shrinks the glades. At 0.6 the stands covered most of the forest in a closed canopy
+## at zoom 40 to 60, and at 0.35 the forest read as grass with groves on it.
+const FOREST_SHARE: float = 0.45
 ## How far the clearing noise moves the forest's share up or down. Raising it gives thicker stands
 ## and wider clearings, and above about 1 the clearings become bare.
 const CLEARING: float = 0.9
+## Highest share of forest cells with a spruce, however thick the stand. Without it the noise pushed
+## stands to nearly every cell, and the canopy closed over the ground and the figure. Raising it
+## thickens the densest stands.
+const STAND_MAX: float = 0.75
 ## Cycles per cell of the clearing noise and the tree line's. Raising it gives smaller clearings.
 const NOISE_FREQUENCY: float = 0.04
 ## Share of grass cells with a lone birch. Raising it turns open land into parkland.
@@ -69,7 +74,7 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 			chance = HIDDEN_COVER
 		elif ground == Ramps.Terrain.FOREST:
 			kind = Kind.SPRUCE
-			chance = FOREST_SHARE + CLEARING * noise.get_noise_2d(x, y)
+			chance = minf(FOREST_SHARE + CLEARING * noise.get_noise_2d(x, y), STAND_MAX)
 		elif ground == Ramps.Terrain.GRASS:
 			kind = Kind.BIRCH
 			chance = GRASS_SHARE
