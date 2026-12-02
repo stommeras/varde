@@ -38,6 +38,29 @@ uniform float ripple_speed = 0.016666667;
 uniform float ripple_width = 0.04;
 // Ramp steps a crest lifts the water. Raising it makes crests brighter, 0 hides them.
 uniform float ripple_steps = 1.0;
+// Cells from each fresh water cell to dry land, 1 along the banks. See IslandData.water_depth.
+uniform sampler2D water_depth_map : filter_linear, repeat_disable;
+// The way each river cell's water runs, x east and y south, from -1 at 0 to +1 at 254. See
+// IslandData.river_flow.
+uniform sampler2D river_flow_map : filter_linear, repeat_disable;
+// Cells from the bank where a river or lake reaches its darkest step. Raising it keeps wide rivers
+// light for longer, lowering it darkens the middle of narrow ones.
+uniform float river_deep = 5.0;
+// The share of the ramp the deepest fresh water loses, as the sea's depth takes it. 0 shades every
+// river like a shallow stream.
+uniform float river_dark = 0.5;
+// Cells a river's ripple moves downstream each second. Raising it makes the rivers run faster.
+uniform float river_speed = 1.5;
+// Cells along the flow that a river's noise averages over. Raising it draws longer streaks, at 0
+// the crests are round blobs like the sea's.
+uniform float river_streak = 8.0;
+// How close the averaged noise must be to its middle to draw a river crest. Averaging flattens the
+// noise, so the sea's ripple_width drew wide patches. Raising it gives thicker crests.
+uniform float river_ripple_width = 0.012;
+// Times a second each of the two ripple layers starts over upstream. A layer stretches as it moves
+// through a bend, and starting over undoes that. Raising it shortens the stretch but makes the
+// crests pulse. Keep 3600 * cycles a whole number, so the hourly wrap of TIME doesn't jump.
+uniform float river_cycles = 0.5;
 // Cells from the coast out to which foam reaches. Raising it carries the bands farther out to sea.
 uniform float foam_reach = 6.0;
 // Cells between two bands of foam rolling in. Lower gives more, closer bands.
@@ -76,6 +99,27 @@ float ripple(vec2 cell) {
 	float a = texture(noise, ripple_uv + TIME * ripple_speed * vec2(0.6, 0.8)).r;
 	float b = texture(noise, ripple_uv * 1.3 + vec2(0.41, 0.07) - TIME * ripple_speed * vec2(0.8, -0.3)).r;
 	return ripple_steps * (1.0 - smoothstep(0.0, ripple_width, abs(a - b)));
+}
+
+// Ramp steps that a river's ripple crests lift the water at cell, where it runs along flow, a unit
+// vector in cells. Averaging the noise along the flow smears it into streaks that lie along the
+// river, and the crests are lines through those streaks, moved downstream. A noise layer moved by a
+// direction that changes from cell to cell tears apart over time, so two layers half a cycle apart
+// each start over in turn, and the one nearer its start shows more.
+float river_ripple(vec2 cell, vec2 flow) {
+	float crest = 0.0;
+	for (int layer = 0; layer < 2; layer++) {
+		float phase = fract(TIME * river_cycles + float(layer) * 0.5);
+		vec2 moved = cell - flow * phase * river_speed / river_cycles + float(layer) * vec2(7.3, 12.1);
+		float n = 0.0;
+		for (int k = 0; k < 4; k++) {
+			n += texture(noise, (moved - flow * (float(k) - 1.5) * river_streak / 3.0) / ripple_scale).r;
+		}
+		n *= 0.25;
+		float line = 1.0 - smoothstep(0.0, river_ripple_width, abs(n - 0.5));
+		crest += line * (1.0 - abs(2.0 * phase - 1.0));
+	}
+	return ripple_steps * crest;
 }
 
 void vertex() {
@@ -140,7 +184,13 @@ void fragment() {
 	// reach, so it shades like shallow water on the slope, and a lake is flat.
 	if (height > 0.0 && is_fresh_water(cell, warp)) {
 		kind = 0;  // Ramps.Terrain.WATER
-		step_offset = ripple(cell);
+		float cells_in = texture(water_depth_map, uv).r * 255.0;
+		ramp_reach = 1.0 - river_dark * smoothstep(1.0, river_deep, cells_in);
+		vec2 flow = texture(river_flow_map, uv).rg * (255.0 / 127.0) - 1.0;
+		// Lakes are still and keep the sea's ripple. The flow fades to still where a river meets a
+		// lake, so the two ripples blend there.
+		float running = smoothstep(0.2, 0.6, length(flow));
+		step_offset = mix(ripple(cell), river_ripple(cell, normalize(flow + vec2(1e-6))), running);
 	}
 	world_pixel = screen_pixel(world_position, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 

@@ -24,9 +24,12 @@ const SPRING_SPACING: float = 60.0
 const SPRING_TRIES: int = 20000
 ## River cells upstream of a cell that widen it by one cell on each side. The width grows with the
 ## square root, so radius 1 at this flow, 2 at 4 times it. Lowering it widens the rivers sooner.
-const WIDEN_FLOW: float = 600.0
+const WIDEN_FLOW: float = 20.0
 ## Widest a river gets, in cells on each side of its middle.
-const MAX_RADIUS: int = 2
+const MAX_RADIUS: int = 5
+## Cells on each side that the flow direction averages over. Raising it smooths the bends more,
+## and at 0 the ripple turns in 45° steps where the river does.
+const FLOW_SMOOTHING: int = 2
 ## Most cells a pit below sea level can have and still turn into a lake when a river runs into it.
 ## Erosion leaves pits of tens to a few hundred cells on the flat lowland by the coast, where the sea
 ## shader drew them as pale pools of surf. Below sea level, a larger area is a basin of its own. Each
@@ -49,6 +52,8 @@ var _owner := PackedInt32Array()
 ## and check n marks the sea cells it reached with 2n.
 var _flood_mark := PackedInt32Array()
 var _floods: int = 0
+## The sum of the downstream steps of the river cells whose water covers each cell. See _paint.
+var _flow := PackedVector2Array()
 ## 1 on every cell a lake covers. _paint adds the rivers to it.
 var _fresh_water := PackedByteArray()
 ## The cells below sea level that a lake raised above it, which turn from sea to land.
@@ -64,7 +69,7 @@ func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
 
 
 ## Traces the rivers of data from its height and main island, fills data.height flat where they made
-## lakes, and stores data.rivers, data.fresh_water and data.lake. Spring places and river bends come from rng.
+## lakes, and stores data.rivers, data.fresh_water, data.lake, data.water_depth and data.river_flow. Spring places and river bends come from rng.
 static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	var tracer := Rivers.new(data.height, rng)
 	var rivers: Array[PackedInt32Array] = []
@@ -86,6 +91,8 @@ static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	# Before _paint adds the rivers, the fresh water is the lakes alone.
 	data.lake = tracer._fresh_water.duplicate()
 	data.fresh_water = tracer._paint(rivers)
+	data.water_depth = depth(data.fresh_water)
+	data.river_flow = tracer._flow_bytes(data.lake)
 
 
 ## Picks spring cells on the main island's high ground, at least SPRING_SPACING apart.
@@ -261,15 +268,19 @@ func _cross(entry: int, outlet: int, lake: int) -> PackedInt32Array:
 
 ## 1 on every lake cell and every cell a river's water covers. Each river cell counts the river
 ## cells upstream of it, its own river's and every tributary's, and widens with the square root of
-## that count.
+## that count. Fills _flow with the sum of the downstream steps of every river cell whose disc covers
+## a cell, so a wide river's cells point the way its middle runs.
 func _paint(rivers: Array[PackedInt32Array]) -> PackedByteArray:
 	var size: int = IslandData.SIZE
+	_flow.resize(_height.size())
 	# Flow that tributaries bring into each cell. A river only joins an earlier one, so going from
 	# the last river to the first adds every tributary before its river is painted.
 	var inflow: Dictionary[int, int] = {}
 	for r: int in range(rivers.size() - 1, -1, -1):
+		var path: PackedInt32Array = rivers[r]
 		var flow: int = 0
-		for i: int in rivers[r]:
+		for k: int in path.size():
+			var i: int = path[k]
 			if _owner[i] != r + 1:
 				# The cell where this river joins an earlier one.
 				inflow[i] = inflow.get(i, 0) + flow
@@ -278,12 +289,79 @@ func _paint(rivers: Array[PackedInt32Array]) -> PackedByteArray:
 			var radius: int = mini(int(sqrt(flow / WIDEN_FLOW)), MAX_RADIUS)
 			var x: int = i % size
 			var y: int = i / size
+			# The way from this cell to the next, the last cell's from the one before it.
+			var next: int = path[mini(k + 1, path.size() - 1)]
+			var previous: int = path[maxi(k - 1, 0)] if next == i else i
+			var step := Vector2(next % size - previous % size, next / size - previous / size).normalized()
 			for dy: int in range(-radius, radius + 1):
 				for dx: int in range(-radius, radius + 1):
 					# The extra radius rounds the disc, so radius 1 is a plus instead of a lone cell.
 					if dx * dx + dy * dy <= radius * radius + radius:
-						_fresh_water[IslandData.index(x + dx, y + dy)] = 1
+						var cell: int = IslandData.index(x + dx, y + dy)
+						_fresh_water[cell] = 1
+						_flow[cell] += step
 	return _fresh_water
+
+
+## Cells from each fresh water cell to the nearest cell that isn't fresh water, counting corner
+## steps as one, so the cells along a bank are 1. 0 off the water, and at most 255.
+static func depth(fresh_water: PackedByteArray) -> PackedByteArray:
+	var size: int = IslandData.SIZE
+	var depths := PackedByteArray()
+	depths.resize(fresh_water.size())
+	var queue := PackedInt32Array()
+	for i: int in fresh_water.size():
+		if fresh_water[i] == 1 and _on_bank(fresh_water, i):
+			depths[i] = 1
+			queue.append(i)
+	var head: int = 0
+	while head < queue.size():
+		var i: int = queue[head]
+		head += 1
+		if depths[i] == 255:
+			continue
+		var x: int = i % size
+		var y: int = i / size
+		for n: int in 8:
+			var near: int = IslandData.index(x + NEIGHBOR_X[n], y + NEIGHBOR_Y[n])
+			if fresh_water[near] == 1 and depths[near] == 0:
+				depths[near] = depths[i] + 1
+				queue.append(near)
+	return depths
+
+
+# True when cell touches a cell that isn't fresh water, edge or corner. Water never reaches the
+# grid's edge, so its neighbors are on the grid.
+static func _on_bank(fresh_water: PackedByteArray, cell: int) -> bool:
+	var size: int = IslandData.SIZE
+	for n: int in 8:
+		if fresh_water[IslandData.index(cell % size + NEIGHBOR_X[n], cell / size + NEIGHBOR_Y[n])] == 0:
+			return true
+	return false
+
+
+## The way the water runs on each river cell, two bytes per cell for an RG8 texture: x east and y
+## south, each from -1 at 0 to +1 at 254, so 127 is still. Lakes and dry land are still. Each cell
+## takes the mean of the steps around it within FLOW_SMOOTHING cells, so the direction turns
+## smoothly instead of in 45° steps.
+func _flow_bytes(lake: PackedByteArray) -> PackedByteArray:
+	var size: int = IslandData.SIZE
+	var bytes := PackedByteArray()
+	bytes.resize(_flow.size() * 2)
+	bytes.fill(127)
+	for i: int in _flow.size():
+		if _fresh_water[i] == 0 or lake[i] == 1:
+			continue
+		var x: int = i % size
+		var y: int = i / size
+		var sum := Vector2.ZERO
+		for dy: int in range(-FLOW_SMOOTHING, FLOW_SMOOTHING + 1):
+			for dx: int in range(-FLOW_SMOOTHING, FLOW_SMOOTHING + 1):
+				sum += _flow[IslandData.index(x + dx, y + dy)]
+		var way: Vector2 = sum.normalized()
+		bytes[i * 2] = roundi(way.x * 127.0) + 127
+		bytes[i * 2 + 1] = roundi(way.y * 127.0) + 127
+	return bytes
 
 
 ## Adds key to the min-heap.

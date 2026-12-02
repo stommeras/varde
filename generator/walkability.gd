@@ -36,16 +36,23 @@ const WALL_EXCESS: float = tan(deg_to_rad(WALL_DEGREES)) / tan(deg_to_rad(WALK_D
 ## nothing can walk into it. Raising it fills bigger pockets, which are all out of reach anyway, and
 ## lowering it leaves more open specks inside the walls.
 const POCKET_CELLS: int = 24
-## Walking speed while wading a river, as a share of full speed. A crossing is a few cells, so it
-## costs about a second and reads as stepping through water. Forest and marsh walk at full speed,
-## since they cover large areas and slowing them only stretched the run. Lowering it makes rivers
-## more of a detour, and at 1.0 they are no obstacle.
-const WADE_SPEED: float = 0.7
+## Walking speed in the deepest water, as a share of full speed. Lowering it makes wide rivers
+## more of a detour, and at 1.0 they are no obstacle. Forest and marsh walk at full speed, since they
+## cover large areas, and slowing them only stretched the run.
+const WADE_SPEED: float = 0.6
+## Cells from the bank, IslandData.water_depth, that still walk at full speed. A stream this narrow
+## never slows the player. At 1, crossing a one-cell stream was a short tick of slowdown that felt
+## like lag. Raising it keeps more of each river at full speed.
+const SHALLOW_CELLS: int = 2
+## Cells from the bank where the water is deepest and the player walks at WADE_SPEED. The speed
+## eases down from SHALLOW_CELLS to here, so a wide river slows the player gradually.
+const DEEP_CELLS: int = 4
 
 
 ## Walking speed on cell, as a share of full speed.
 static func speed(data: IslandData, cell: int) -> float:
-	return WADE_SPEED if data.fresh_water[cell] == 1 else 1.0
+	var deep: float = inverse_lerp(SHALLOW_CELLS, DEEP_CELLS, data.water_depth[cell])
+	return lerpf(1.0, WADE_SPEED, smoothstep(0.0, 1.0, deep))
 
 
 ## True when the player can't stand on cell: in the sea, in a lake or on a cliff. Rivers can be

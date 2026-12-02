@@ -13,6 +13,7 @@ func test_thread_gives_same_island() -> void:
 	expect(threaded.main_island == data.main_island, "seed 7 gave a different main island on a thread")
 	expect(threaded.rivers == data.rivers, "seed 7 gave different rivers on a thread")
 	expect(threaded.fresh_water == data.fresh_water, "seed 7 gave different fresh water on a thread")
+	expect(threaded.river_flow == data.river_flow and threaded.water_depth == data.water_depth, "seed 7 gave different river depth or flow on a thread")
 	expect(threaded.lake == data.lake, "seed 7 gave different lakes on a thread")
 	expect(threaded.cliff == data.cliff, "seed 7 gave different cliffs on a thread")
 	expect(peaks_text(threaded.peaks) == peaks_text(data.peaks), "seed 7 gave different peaks on a thread")

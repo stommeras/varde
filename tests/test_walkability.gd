@@ -70,8 +70,6 @@ func test_steps_block_water_lakes_and_cliffs() -> void:
 	data.cliff[east] = 0
 	data.fresh_water[east] = 1
 	expect(Walkability.can_step(data, a, east), "a river blocks")
-	expect(Walkability.speed(data, east) == Walkability.WADE_SPEED, "wading a river is not slowed")
-	expect(Walkability.speed(data, a) == 1.0, "dry ground is slowed")
 	data.lake[east] = 1
 	expect(not Walkability.can_step(data, a, east), "a lake is open")
 	expect(not Walkability.can_step(data, a, corner), "a corner step slips past a lake")
@@ -140,3 +138,15 @@ func test_no_cliff_pinches() -> void:
 		if (open[0] and open[3] and cliff[1] and cliff[2]) or (open[1] and open[2] and cliff[0] and cliff[3]):
 			pinches += 1
 	expect(pinches == 0, "seed 0 has %d pinches" % pinches)
+
+
+## Narrow water walks at full speed, and wide water slows the player toward WADE_SPEED in the middle.
+func test_deep_water_slows_the_player() -> void:
+	var data := IslandData.new()
+	data.water_depth = PackedByteArray([0, 1, Walkability.SHALLOW_CELLS, Walkability.SHALLOW_CELLS + 1, Walkability.DEEP_CELLS, 20])
+	expect(Walkability.speed(data, 0) == 1.0, "dry ground is slowed")
+	expect(Walkability.speed(data, 2) == 1.0, "shallow water by the bank is slowed")
+	var middle: float = Walkability.speed(data, 3)
+	expect(middle < 1.0 and middle > Walkability.WADE_SPEED, "the speed doesn't ease between shallow and deep: %f" % middle)
+	expect(is_equal_approx(Walkability.speed(data, 4), Walkability.WADE_SPEED), "deep water isn't at WADE_SPEED")
+	expect(is_equal_approx(Walkability.speed(data, 5), Walkability.WADE_SPEED), "deeper water goes past WADE_SPEED")

@@ -22,6 +22,10 @@ static func create(island: IslandData, knowledge: Knowledge) -> ShaderMaterial:
 	material.set_shader_parameter("material_map", ImageTexture.create_from_image(terrain))
 	var fresh_water := Image.create_from_data(IslandData.SIZE, IslandData.SIZE, false, Image.FORMAT_R8, island.fresh_water)
 	material.set_shader_parameter("fresh_water_map", ImageTexture.create_from_image(fresh_water))
+	var depth := Image.create_from_data(IslandData.SIZE, IslandData.SIZE, false, Image.FORMAT_R8, island.water_depth)
+	material.set_shader_parameter("water_depth_map", ImageTexture.create_from_image(depth))
+	var flow := Image.create_from_data(IslandData.SIZE, IslandData.SIZE, false, Image.FORMAT_RG8, island.river_flow)
+	material.set_shader_parameter("river_flow_map", ImageTexture.create_from_image(flow))
 	# The cells Walkability blocks as cliff, so the rock the shader draws marks exactly the walls.
 	var cliff := Image.create_from_data(IslandData.SIZE, IslandData.SIZE, false, Image.FORMAT_R8, island.cliff)
 	material.set_shader_parameter("cliff_map", ImageTexture.create_from_image(cliff))
