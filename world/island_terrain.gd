@@ -101,7 +101,6 @@ func show_within(center: Vector2, radius: float) -> void:
 		material.set_shader_parameter("show_within", radius)
 
 
-# Every material that draws the fog or hides things under it.
 func _fog_materials() -> Array[ShaderMaterial]:
 	var list: Array[ShaderMaterial] = [_material, _details, _ridges, _trees.material()]
 	list.append_array(ambient.materials())

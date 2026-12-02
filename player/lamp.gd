@@ -78,7 +78,6 @@ func _init() -> void:
 	# World units per second an ember starts at. The spread between them keeps embers from rising in step.
 	process.initial_velocity_min = 0.3
 	process.initial_velocity_max = 0.6
-	# A slight lift instead of a fall, as hot air carries them.
 	process.gravity = Vector3(0, EMBER_LIFT, 0)
 	_embers.process_material = process
 	var quad := QuadMesh.new()

@@ -11,7 +11,6 @@ shader_type particles;
 global uniform vec2 wind_direction;
 global uniform float wind_gust;
 
-// The Ambient.Kind this material spawns.
 uniform int kind = 0;
 // The share of spawns that try to find a cell at all, from Ambient.rate().
 uniform float rate = 1.0;
@@ -25,6 +24,10 @@ uniform sampler2D crown_map : filter_nearest, repeat_disable;
 // The kind's ramp as linear colors, darkest first, color_count of them.
 uniform vec3 colors[5];
 uniform int color_count = 1;
+// The Ramps.Terrain values of the grounds that snow, fireflies and fluff spawn on, set from the enum.
+uniform int snow_ground = 6;
+uniform int marsh_ground = 4;
+uniform int grass_ground = 2;
 
 // Random cells a spawn tries. Raising it fills sparse ground, such as lone birches, more fully.
 const int TRIES = 24;
@@ -116,14 +119,14 @@ float spawn_height(vec2 point, float random) {
 		float crown = texelFetch(crown_map, cell, 0).r * 25.5;
 		return crown > 0.0 ? crown + random * 0.4 - 0.2 : -1.0;
 	} else if (kind == SPINDRIFT) {
-		return height > 0.0 && ground == 6 ? 0.05 : -1.0;  // Ramps.Terrain.SNOW
+		return height > 0.0 && ground == snow_ground ? 0.05 : -1.0;
 	} else if (kind == SPRAY) {
 		return height <= 0.0 && near_land(point) ? 0.05 : -1.0;
 	} else if (kind == FIREFLY) {
-		bool wet = ground == 4 || texelFetch(fresh_water_map, cell, 0).r > 0.0;  // Ramps.Terrain.MARSH
+		bool wet = ground == marsh_ground || texelFetch(fresh_water_map, cell, 0).r > 0.0;
 		return height > 0.0 && wet ? 0.3 + random * 0.8 : -1.0;
 	} else if (kind == FLUFF) {
-		return height > 0.0 && ground == 2 ? 0.2 + random * 0.4 : -1.0;  // Ramps.Terrain.GRASS
+		return height > 0.0 && ground == grass_ground ? 0.2 + random * 0.4 : -1.0;
 	}
 	return -1.0;
 }
@@ -161,7 +164,6 @@ void process() {
 	if (kind == WIND_LINE) {
 		VELOCITY = wind * (LINE_SPEED + LINE_GUST * wind_gust);
 	} else if (kind == LEAF) {
-		// A leaf flutters across the wind as it falls, and lies still once it lands.
 		VELOCITY = position.y > ground + 0.02
 			? wind * (LEAF_DRIFT + LEAF_GUST * wind_gust) + across * sin(age * 3.0 + phase) * LEAF_FLUTTER + vec3(0.0, -LEAF_FALL, 0.0)
 			: vec3(0.0);
@@ -174,7 +176,6 @@ void process() {
 	} else if (kind == FLUFF) {
 		VELOCITY = wind * (FLUFF_SPEED + FLUFF_GUST * wind_gust) + vec3(0.0, sin(age * 1.1 + phase) * FLUFF_BOB, 0.0);
 	}
-	// Nothing sinks into the ground, and nothing stays over land the fog still hides.
 	TRANSFORM[3].y = max(position.y, ground + 0.01);
 	if (clear_of(ivec2(floor(position.xz))) < 1.0) {
 		ACTIVE = false;
@@ -197,7 +198,6 @@ void process() {
 		// A turning leaf shows its light and dark side in turn.
 		position_on_ramp = sin(age * 6.0 + phase) > 0.0 ? 1.0 : RAMP_LOW;
 	} else if (kind == FIREFLY) {
-		// A firefly glows for a moment every few seconds.
 		float glow = smoothstep(0.6, 1.0, sin(age * 1.6 + phase));
 		shown *= glow;
 		position_on_ramp = glow;

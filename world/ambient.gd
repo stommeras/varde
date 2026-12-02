@@ -103,6 +103,9 @@ func show_island(island: IslandData, terrain: ShaderMaterial, summit: float) -> 
 		material.set_shader_parameter("crown_map", crown_map)
 		material.set_shader_parameter("kind", kind)
 		material.set_shader_parameter("summit", summit)
+		material.set_shader_parameter("snow_ground", Ramps.Terrain.SNOW)
+		material.set_shader_parameter("marsh_ground", Ramps.Terrain.MARSH)
+		material.set_shader_parameter("grass_ground", Ramps.Terrain.GRASS)
 		var colors := PackedVector3Array()
 		for color: Color in ramps[kind]:
 			var linear: Color = color.srgb_to_linear()
@@ -149,7 +152,6 @@ func _particles(kind: Kind, material: ShaderMaterial) -> GPUParticles3D:
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var draw := ShaderMaterial.new()
 	draw.shader = DRAW_SHADER
-	# A wind line lies flat along the wind, every other kind faces the camera.
 	draw.set_shader_parameter("billboard", kind != Kind.WIND_LINE)
 	draw.set_shader_parameter("glows", kind == Kind.FIREFLY)
 	var mesh: PrimitiveMesh
