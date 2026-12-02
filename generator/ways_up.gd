@@ -206,14 +206,7 @@ static func _push(buckets: Array[Array], c: int, cell: int) -> void:
 static func _cost(data: IslandData, cell: int) -> int:
 	if data.cliff[cell] == 0:
 		return 0
-	var h: PackedFloat32Array = data.height
-	var size: int = IslandData.SIZE
-	var excess: float = 0.0
-	for dy: int in [-1, 0, 1]:
-		for dx: int in [-1, 0, 1]:
-			var limit: float = Walkability.MAX_SLOPE * (1.0 if dx == 0 or dy == 0 else sqrt(2.0))
-			excess = maxf(excess, absf(maxf(h[cell + dy * size + dx], 0.0) - h[cell]) - limit)
-	return 1 + mini(int(excess / Walkability.MAX_SLOPE * STEEP_COST), STEEP_CAP)
+	return 1 + mini(int(Walkability.excess(data, cell) * STEEP_COST), STEEP_CAP)
 
 
 ## True when the way up may cross cell: on land, off lakes, and off a cliff that _mend() can't open
