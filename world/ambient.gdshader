@@ -32,8 +32,9 @@ uniform int grass_ground = 2;
 // Random cells a spawn tries. Raising it fills sparse ground, such as lone birches, more fully.
 const int TRIES = 24;
 // World units of a wind line at the middle of its life. It grows from nothing and shrinks back.
-// At 2.4 a line holds most of one S bend of its path. Raising it draws longer streaks.
-const float LINE_LENGTH = 2.4;
+// At 8 a line holds more than one S bend of its path and reaches across a sixth of the screen.
+// Raising it draws longer ribbons.
+const float LINE_LENGTH = 8.0;
 // Seconds a particle takes to dither in at the start of its life and out at the end. Raising them
 // makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
@@ -41,8 +42,8 @@ const float FADE_OUT = 0.4;
 
 // Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
 // carries that kind further downwind.
-const float LINE_SPEED = 4.0;
-const float LINE_GUST = 6.0;
+const float LINE_SPEED = 1.5;
+const float LINE_GUST = 2.0;
 const float LEAF_DRIFT = 0.3;
 const float LEAF_GUST = 3.0;
 const float SNOW_SPEED = 2.0;
@@ -184,8 +185,8 @@ void process() {
 	float shown = clamp(min(age / FADE_IN, (LIFETIME - age) / FADE_OUT), 0.0, 1.0);
 	float position_on_ramp = mix(RAMP_LOW, 1.0, CUSTOM.z);
 	if (kind == WIND_LINE) {
-		// At most half the line's pixels draw, in the ramp's lightest steps, so the line stays faint.
-		shown *= 0.5;
+		// Most of the line's pixels draw, in the ramp's lightest steps, so the line stays faint.
+		shown *= 0.8;
 		float stretch = LINE_LENGTH * sin(3.14159 * clamp(age / LIFETIME, 0.0, 1.0));
 		TRANSFORM[0].xyz = wind * stretch;
 		TRANSFORM[1].xyz = vec3(0.0, 1.0, 0.0);

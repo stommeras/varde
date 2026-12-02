@@ -14,11 +14,11 @@ enum Kind { WIND_LINE, LEAF, SPINDRIFT, SPRAY, FIREFLY, FLUFF }
 ## Particles per kind. Each spawn that finds no fitting cell stays empty, so the count on screen
 ## follows how much of the view has the kind's ground. Raising one fills the view more densely.
 const AMOUNTS: Dictionary[Kind, int] = {
-	Kind.WIND_LINE: 48, Kind.LEAF: 240, Kind.SPINDRIFT: 300, Kind.SPRAY: 200, Kind.FIREFLY: 80, Kind.FLUFF: 60,
+	Kind.WIND_LINE: 16, Kind.LEAF: 240, Kind.SPINDRIFT: 300, Kind.SPRAY: 200, Kind.FIREFLY: 80, Kind.FLUFF: 60,
 }
 ## Seconds each kind of particle lives. Raising one lets it travel further and stay longer.
 const LIFETIMES: Dictionary[Kind, float] = {
-	Kind.WIND_LINE: 2.0, Kind.LEAF: 6.0, Kind.SPINDRIFT: 1.5, Kind.SPRAY: 0.8, Kind.FIREFLY: 5.0, Kind.FLUFF: 8.0,
+	Kind.WIND_LINE: 5.0, Kind.LEAF: 6.0, Kind.SPINDRIFT: 1.5, Kind.SPRAY: 0.8, Kind.FIREFLY: 5.0, Kind.FLUFF: 8.0,
 }
 ## World units across each kind's quad. A pixel at the walking zoom of 40 is about 0.075 units, so
 ## 0.15 draws a 2-pixel speck. A wind line is this wide and Kind.WIND_LINE's length in
@@ -27,7 +27,7 @@ const SIZES: Dictionary[Kind, float] = {
 	Kind.WIND_LINE: 0.075, Kind.LEAF: 0.15, Kind.SPINDRIFT: 0.11, Kind.SPRAY: 0.11, Kind.FIREFLY: 0.15, Kind.FLUFF: 0.11,
 }
 ## World units a wind line strays to each side of its path. See ambient_draw.gdshader's wave_amplitude.
-const WAVE: float = 0.15
+const WAVE: float = 0.45
 ## Spawns a calm wind still gives leaves and spray, as a share of a full gust's. Raising one makes
 ## that kind busier in calm air.
 const CALM_LEAVES: float = 0.4
@@ -161,7 +161,7 @@ func _particles(kind: Kind, material: ShaderMaterial) -> GPUParticles3D:
 		var plane := PlaneMesh.new()
 		plane.size = Vector2(1.0, SIZES[kind])
 		# Enough segments that the wave bends smoothly, a few pixels each at the longest.
-		plane.subdivide_width = 24
+		plane.subdivide_width = 64
 		draw.set_shader_parameter("wave_amplitude", WAVE)
 		mesh = plane
 	else:
