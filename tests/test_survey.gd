@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 const CENTER: int = 512
 
 
-func test_a_survey_reaches_twice_the_walking_radius() -> void:
+func test_a_survey_reaches_its_radius() -> void:
 	var island := IslandData.new()
 	island.height.resize(IslandData.SIZE * IslandData.SIZE)
 	var cell: int = IslandData.index(CENTER, CENTER)
