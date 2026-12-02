@@ -46,6 +46,15 @@ const VARDE_SIZE: float = 4.0
 ## Half the width of a found old varde's hollow cairn in screen pixels. Smaller than VARDE_SIZE, so
 ## the player's own vardes stand out among a line of old ones.
 const OLD_VARDE_SIZE: float = 3.0
+## Width in screen pixels of the walked path's dashes. At 1 the line vanishes among the contours at
+## the zoom that fits the island, and at 3 it covers the contours it runs along.
+const PATH_WIDTH: float = 2.0
+## Share of the gap between two points of the walked path that its dash covers. Raising it shortens
+## the gaps until the line reads as solid.
+const PATH_DASH: float = 0.5
+## Opacity of the oldest dash of the walked path on the map screen. Lowering it fades the old end out
+## further.
+const PATH_FADE: float = 0.15
 ## Radius in screen pixels of the ring around the cell of the note shown under the list.
 const NOTE_RING: float = 8.0
 ## Pixels between the sheet and the list of notes, and between the list and the screen's edge.
@@ -301,6 +310,10 @@ func _draw_map() -> void:
 	var marker: PackedColorArray = Ramps.MAP[Ramps.MapPart.MARKER]
 	if _shown_note >= 0:
 		_view.draw_arc(_to_screen(IslandData.center(_shown_note)), NOTE_RING, 0.0, TAU, 24, marker[1], 2.0)
+	var recent: PackedVector2Array = player.walked_path.recent()
+	for i: int in recent.size():
+		recent[i] = _to_screen(recent[i])
+	draw_path(_view, recent, 1.0, PATH_FADE)
 	var at: Vector2 = _to_screen(player.grid_position)
 	# The camera's forward on the ground, in map axes with y south. At heading 0 it points north.
 	var view := Vector2(-sin(camera.heading), -cos(camera.heading))
@@ -319,6 +332,15 @@ func _draw_map() -> void:
 	_view.draw_colored_polygon(PackedVector2Array([tip + ahead, base + side * 1.4, base - side * 1.4]), marker[0])
 	_view.draw_circle(at, MARKER_RADIUS, marker[1])
 	_view.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), marker[1])
+
+
+## Draws the walked path on canvas as dashes in the marker's red, scale times the width the map
+## screen draws them. The oldest dash has opacity fade and the dashes grow opaque toward the newest.
+static func draw_path(canvas: CanvasItem, points: PackedVector2Array, scale: float, fade: float = 1.0) -> void:
+	var red: Color = Ramps.MAP[Ramps.MapPart.MARKER][1]
+	for i: int in points.size() - 1:
+		var age: float = float(i) / maxi(points.size() - 2, 1)
+		canvas.draw_line(points[i], points[i].lerp(points[i + 1], PATH_DASH), Color(red, lerpf(fade, 1.0, age)), PATH_WIDTH * scale)
 
 
 ## Draws one of the player's vardes on canvas as a cairn in color with its top at top, scale times

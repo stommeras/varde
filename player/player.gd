@@ -62,6 +62,9 @@ var _sight_task: int = -1
 var _sight_cells := PackedInt32Array()
 ## The way the figure faces, x east and y south, for the map's arrow.
 var facing_direction: Vector2 = Vector2.DOWN
+## The way the player has walked this run, for the map. Walks the game makes, such as up to a top
+## before a survey, and god mode's fast travel count too.
+var walked_path := WalkedPath.new()
 
 
 func _ready() -> void:
@@ -82,6 +85,8 @@ func place(island: IslandData, cell: int) -> void:
 	_sight_cell = -1
 	_island = island
 	grid_position = Vector2(cell % IslandData.SIZE + 0.5, cell / IslandData.SIZE + 0.5)
+	walked_path = WalkedPath.new()
+	walked_path.record(grid_position)
 	_velocity = Vector2.ZERO
 	visible = true
 	# The first cast runs here instead of on a worker, and its fog counts as already cleared, so the
@@ -116,6 +121,7 @@ func _process(delta: float) -> void:
 	else:
 		_walked += moved.distance_to(grid_position)
 	grid_position = moved
+	walked_path.record(grid_position)
 	# The camera keeps catching up on height after the player stops, so this runs every frame.
 	_update_position(1.0 - exp(-delta / CAMERA_LAG))
 	_update_sight()
