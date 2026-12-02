@@ -57,6 +57,22 @@ uniform float fog_scale = 90.0;
 uniform float fog_speed = 0.008333333;
 // How many ramp steps the patches move the fog's light up or down. 0 gives an even, dithered grey.
 uniform float fog_steps = 1.5;
+// The normal's y under which a face counts as a wall and takes its grain, layers and cracks from
+// its own plane, across the face and up it, instead of from the cells under it. Sampled by cell, a
+// wall dozens of units tall stretched each cell's grain down its whole face in streaks. Walkable
+// ground stops at 60°, a normal's y of about 0.5, and the scarps stand near 88°, about 0.05.
+uniform float wall_normal_y = 0.25;
+// World units between two layers of rock on a wall. Raising it gives fewer, thicker layers.
+uniform float wall_layer_units = 4.0;
+// Share of a layer that draws a ramp step darker, as the seam between two layers.
+uniform float wall_seam = 0.18;
+// How far noise moves the layers up and down, in layers, so they don't run level like a ruler.
+uniform float wall_layer_wobble = 0.6;
+// World units across and up that one tile of `noise` covers for the cracks down a wall. A tall,
+// narrow tile gives cracks that run down the face.
+uniform vec2 wall_crack_scale = vec2(5.0, 60.0);
+// How close to the noise's middle a crack runs, in noise values. Raising it widens the cracks.
+uniform float wall_crack_width = 0.035;
 
 varying vec3 world_position;
 // The Ramps.Terrain value whose ramp this pixel uses. Floats, because light() reads it.
@@ -110,6 +126,22 @@ void fragment() {
 	// down the fall line didn't show in the cliff's dark steps.
 	if (kind != 0 && is_cliff(cell, warp)) {
 		kind = 9;  // Ramps.Terrain.CLIFF
+	}
+	// A wall's face is a quad between two cells that rises dozens of units, so its texture comes from
+	// its own plane: across the face and up it by world height. Every steep face takes its grain from
+	// there, and a cliff's face adds layers of rock and cracks down it, which show its height and that
+	// it stands upright.
+	if (height > 0.0 && world_normal.y < wall_normal_y) {
+		vec2 across = normalize(vec2(-world_normal.z, world_normal.x));
+		vec2 face = vec2(dot(cell, across), world_position.y);
+		grain = texture(noise, face / grain_scale + vec2(0.17, 0.73)).r - 0.5;
+		step_offset = grain * 2.0 * grain_steps + (min(height, 1.0) - 0.5) * height_steps;
+		float wobble = texture(noise, face / vec2(40.0, 25.0)).r - 0.5;
+		float layer = fract(face.y / wall_layer_units + wobble * wall_layer_wobble);
+		float crack = abs(texture(noise, face / wall_crack_scale + vec2(0.37, 0.11)).r - 0.5);
+		if (kind == 9 && (layer < wall_seam || crack < wall_crack_width)) {
+			step_offset -= 1.0;
+		}
 	}
 	ramp_reach = 1.0;
 	if (kind == 0) {

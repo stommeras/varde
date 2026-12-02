@@ -29,6 +29,7 @@ STEP_MAIN_ISLAND,Måler kystlinja
 STEP_RIVERS,Finner elvene
 STEP_PEAKS,Måler fjelltoppene
 STEP_CONTENDERS,Hever de høyeste toppene
+STEP_SCARPS,Bryter ut stupene
 STEP_WAYS_UP,Leter etter veien opp
 STEP_FEATURES,"Finner vann, viker og skoger"
 STEP_ROUTE,Finner veien fra stranda til toppen

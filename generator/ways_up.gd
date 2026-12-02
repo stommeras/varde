@@ -30,6 +30,10 @@ const STEEP_COST: float = 4.0
 ## Most a cliff cell's steepness adds to its cost, so a sheer wall still costs a bounded detour.
 ## Raising it sends the way further round the sheerest walls, lowering it lets it cut through them.
 const STEEP_CAP: int = 16
+## Cost of a cliff cell beside a scarp, one of the sheer walls Scarps cuts on purpose. Far above
+## any other cliff cell's cost, so the way up goes round a scarp, however long the detour, and opens
+## one only when nothing else leads up. Lowering it lets the way cut ramps through the walls.
+const SCARP_COST: int = 500
 ## What _cliffs_on_path returns, as its only element, when no path reaches the start's land.
 const NO_PATH: int = -1
 
@@ -203,10 +207,12 @@ static func _push(buckets: Array[Array], c: int, cell: int) -> void:
 
 
 ## What crossing cell adds to a path's cost: 0 when it is open, and for a cliff 1 plus STEEP_COST for
-## each walk limit its worst step goes past the limit, up to STEEP_CAP more.
+## each walk limit its worst step goes past the limit, up to STEEP_CAP more. SCARP_COST on a scarp.
 static func _cost(data: IslandData, cell: int) -> int:
 	if data.cliff[cell] == 0:
 		return 0
+	if not data.scarp.is_empty() and data.scarp[cell] == 1:
+		return SCARP_COST
 	return 1 + mini(int(Walkability.excess(data, cell) * STEEP_COST), STEEP_CAP)
 
 

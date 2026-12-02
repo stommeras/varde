@@ -32,6 +32,9 @@ var lake: PackedByteArray
 ## 1 on every land cell next to a step steeper than the walk limit and 0 elsewhere. The player can't
 ## stand on it, and the terrain shader draws it as cliff rock. Walkability.mark_cliffs() builds it.
 var cliff: PackedByteArray
+## 1 on the cells on both sides of a scarp's drop, the sheer walls Scarps cuts, and 0 elsewhere.
+## WaysUp opens a way through them only when no other way leads up.
+var scarp := PackedByteArray()
 ## Every peak of the main island that rises at least Peaks.MIN_PROMINENCE times the summit's height
 ## above its key saddle, highest first, so peaks[0] is the summit.
 var peaks: Array[Peak] = []
