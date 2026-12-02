@@ -27,6 +27,8 @@ var terrain: IslandTerrain
 var island: IslandData
 var my_vardes := PackedInt32Array()
 var found_vardes := PackedInt32Array()
+## The whole way the player walked, in grid cells.
+var walked := PackedVector2Array()
 var _crop: Rect2i
 var _my_map := SubViewport.new()
 var _saved: Label
@@ -141,8 +143,13 @@ func _column() -> VBoxContainer:
 	return column
 
 
-# The cairns of the player's vardes and the old vardes they found, as the map screen draws them.
+# The whole walked path at full opacity, and over it the cairns of the player's vardes and the old
+# vardes they found, as the map screen draws them.
 func _draw_my_vardes(marks: Control) -> void:
+	var path := PackedVector2Array()
+	for point: Vector2 in walked:
+		path.append(point - Vector2(_crop.position))
+	MapScreen.draw_path(marks, path, _cairn_scale(), 1.0)
 	for cell: int in my_vardes:
 		MapScreen.draw_varde(marks, _on_map(cell), _cairn_scale(), Ramps.MAP[Ramps.MapPart.INK][0])
 	for cell: int in found_vardes:

@@ -46,6 +46,12 @@ const VARDE_SIZE: float = 4.0
 ## Half the width of a found old varde's hollow cairn in screen pixels. Smaller than VARDE_SIZE, so
 ## the player's own vardes stand out among a line of old ones.
 const OLD_VARDE_SIZE: float = 3.0
+## Radius in screen pixels of each dot of the walked path. At 1 the dots vanish at the zoom that
+## fits the island, and at 2 they crowd the marker at 4 pixels per cell.
+const PATH_DOT: float = 1.5
+## Opacity of the oldest dot of the walked path on the map screen. The dots fade from 1 at the
+## player toward it, so the newest stretch stands out. Lowering it fades the old end out further.
+const PATH_FADE: float = 0.15
 ## Radius in screen pixels of the ring around the cell of the note shown under the list.
 const NOTE_RING: float = 8.0
 ## Pixels between the sheet and the list of notes, and between the list and the screen's edge.
@@ -301,6 +307,10 @@ func _draw_map() -> void:
 	var marker: PackedColorArray = Ramps.MAP[Ramps.MapPart.MARKER]
 	if _shown_note >= 0:
 		_view.draw_arc(_to_screen(IslandData.center(_shown_note)), NOTE_RING, 0.0, TAU, 24, marker[1], 2.0)
+	var recent: PackedVector2Array = player.walked.recent()
+	for i: int in recent.size():
+		recent[i] = _to_screen(recent[i])
+	draw_path(_view, recent, 1.0, PATH_FADE)
 	var at: Vector2 = _to_screen(player.grid_position)
 	# The camera's forward on the ground, in map axes with y south. At heading 0 it points north.
 	var view := Vector2(-sin(camera.heading), -cos(camera.heading))
@@ -319,6 +329,15 @@ func _draw_map() -> void:
 	_view.draw_colored_polygon(PackedVector2Array([tip + ahead, base + side * 1.4, base - side * 1.4]), marker[0])
 	_view.draw_circle(at, MARKER_RADIUS, marker[1])
 	_view.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), marker[1])
+
+
+## Draws the walked path on canvas as dots in the marker's red, scale times the size the map screen
+## draws them. The oldest dot has opacity fade, and they grow to full opacity toward the newest.
+static func draw_path(canvas: CanvasItem, points: PackedVector2Array, scale: float, fade: float) -> void:
+	var red: Color = Ramps.MAP[Ramps.MapPart.MARKER][1]
+	for i: int in points.size():
+		var age: float = float(i) / maxi(points.size() - 1, 1)
+		canvas.draw_circle(points[i], PATH_DOT * scale, Color(red, lerpf(fade, 1.0, age)))
 
 
 ## Draws one of the player's vardes on canvas as a cairn in color with its top at top, scale times
