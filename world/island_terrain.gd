@@ -22,6 +22,8 @@ var _material: ShaderMaterial
 var _details: ShaderMaterial
 var _ridges: ShaderMaterial
 var _trees := IslandTrees.new()
+## The wind and the particles in the air over the island.
+var ambient := Ambient.new()
 
 
 func _init() -> void:
@@ -31,12 +33,13 @@ func _init() -> void:
 	# island draws all of it as flat fog.
 	process_priority = 1
 	add_child(_trees)
+	add_child(ambient)
 
 
 ## Replaces the terrain with a new island's chunk meshes.
 func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 	for chunk: Node in get_children():
-		if chunk == _trees:
+		if chunk == _trees or chunk == ambient:
 			continue
 		# Removed now, so _apply_lod_bias doesn't also walk the chunks waiting to be freed.
 		remove_child(chunk)
@@ -70,6 +73,7 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 	_ridges = _ridge_material()
 	add_child(_ridge_lines())
 	_trees.show_island(island, _material)
+	ambient.show_island(island, _material, scale.y)
 	_apply_lod_bias()
 
 
@@ -78,23 +82,29 @@ func _process(delta: float) -> void:
 		return
 	knowledge.now += delta
 	knowledge.upload()
-	for material: ShaderMaterial in [_material, _details, _ridges, _trees.material()]:
+	for material: ShaderMaterial in _fog_materials():
 		material.set_shader_parameter("reveal_now", knowledge.now)
 
 
 ## Hides the fog everywhere while on is true, as god mode does, without marking any cell known.
 ## Call it after show_island(), which makes a new material with the fog shown.
 func show_all(on: bool) -> void:
-	for material: ShaderMaterial in [_material, _details, _ridges, _trees.material()]:
+	for material: ShaderMaterial in _fog_materials():
 		material.set_shader_parameter("show_all", on)
 
 
 ## Hides the fog within radius cells of center, as show_all() does everywhere, without marking any cell
 ## known. A radius below 0 hides nothing.
 func show_within(center: Vector2, radius: float) -> void:
-	for material: ShaderMaterial in [_material, _details, _ridges, _trees.material()]:
+	for material: ShaderMaterial in _fog_materials():
 		material.set_shader_parameter("show_from", center)
 		material.set_shader_parameter("show_within", radius)
+
+
+func _fog_materials() -> Array[ShaderMaterial]:
+	var list: Array[ShaderMaterial] = [_material, _details, _ridges, _trees.material()]
+	list.append_array(ambient.materials())
+	return list
 
 
 ## The terrain shader's material, whose grid textures the map screen draws from too.
