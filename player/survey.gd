@@ -247,8 +247,12 @@ func _end_reveal() -> void:
 	camera.zoom = _base_zoom * pow(END_ZOOM / _base_zoom, pull)
 	var top: Vector2 = _center(_island.peaks[SUMMIT].cell)
 	var middle := Vector2.ONE * IslandData.SIZE / 2.0
-	var at: Vector2 = top.lerp(middle, pull)
-	camera.focus = Vector3(at.x, lerpf(camera.focus.y, 0.0, pull), at.y)
+	# The pan follows the zoom, not the clock. Paced by the clock it ran ahead of the zoom, which grows
+	# most at the end, so the camera slid off the summit before it pulled out. Paced by the zoom, the
+	# summit stays on screen and drifts from the middle while the island's middle comes in.
+	var pan: float = (camera.zoom - _base_zoom) / (END_ZOOM - _base_zoom)
+	var at: Vector2 = top.lerp(middle, pan)
+	camera.focus = Vector3(at.x, lerpf(camera.focus.y, 0.0, pan), at.y)
 	camera.place()
 	# From the summit, out past the focus as it pans, so the circle only grows and no cell fogs over again.
 	var near: float = top.distance_to(at) + camera.zoom * END_CLEAR
