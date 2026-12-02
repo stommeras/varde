@@ -143,8 +143,7 @@ func _column() -> VBoxContainer:
 	return column
 
 
-# The whole walked path at full opacity, and over it the cairns of the player's vardes and the old
-# vardes they found, as the map screen draws them.
+# The cairns of the player's vardes and the old vardes they found, as the map screen draws them.
 func _draw_my_vardes(marks: Control) -> void:
 	var path := PackedVector2Array()
 	for point: Vector2 in walked:

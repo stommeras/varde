@@ -49,8 +49,8 @@ const OLD_VARDE_SIZE: float = 3.0
 ## Radius in screen pixels of each dot of the walked path. At 1 the dots vanish at the zoom that
 ## fits the island, and at 2 they crowd the marker at 4 pixels per cell.
 const PATH_DOT: float = 1.5
-## Opacity of the oldest dot of the walked path on the map screen. The dots fade from 1 at the
-## player toward it, so the newest stretch stands out. Lowering it fades the old end out further.
+## Opacity of the oldest dot of the walked path on the map screen. Lowering it fades the old end out
+## further.
 const PATH_FADE: float = 0.15
 ## Radius in screen pixels of the ring around the cell of the note shown under the list.
 const NOTE_RING: float = 8.0
@@ -332,7 +332,7 @@ func _draw_map() -> void:
 
 
 ## Draws the walked path on canvas as dots in the marker's red, scale times the size the map screen
-## draws them. The oldest dot has opacity fade, by default 1, and they grow to full opacity toward the newest.
+## draws them. The oldest dot has opacity fade and the dots grow opaque toward the newest.
 static func draw_path(canvas: CanvasItem, points: PackedVector2Array, scale: float, fade: float = 1.0) -> void:
 	var red: Color = Ramps.MAP[Ramps.MapPart.MARKER][1]
 	for i: int in points.size():
