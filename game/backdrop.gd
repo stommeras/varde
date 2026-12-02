@@ -13,6 +13,9 @@ const SEED_TEXT: String = "varde"
 ## Cells of ground from the top to the bottom of the screen. Far above the game's zoom, so the island
 ## reads as a whole. Raising it shows more island, smaller. Render the image again after changing it.
 const ZOOM: float = 256.0
+## The hour the backdrop's light stands still at. 16:30 puts the sun 120° along its path, in the
+## south-west, so the slopes that face the camera are lit. Render the image again after changing it.
+const HOUR: float = 16.5
 const IMAGE_PATH: String = "res://game/backdrop.png"
 ## Screen pixels the view moves per second. 10 is about 4 cells a second at zoom 256. Raising it makes
 ## the drift livelier, lowering it calmer.
@@ -67,7 +70,9 @@ func _ready() -> void:
 	_camera.zoom = ZOOM
 	add_child(_terrain)
 	add_child(_camera)
-	add_child(Sun.new())
+	var sun := Sun.new()
+	sun.hour = HOUR
+	add_child(sun)
 	var steer: Rect2 = _inside().grow(-TURN_MARGIN)
 	var middle: Vector2 = steer.get_center()
 	# A point far out in a random direction, pulled back onto the edge of the turning box.

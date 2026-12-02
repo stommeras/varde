@@ -71,11 +71,12 @@ void fragment() {
 void light() {
 	// The same lighting as the terrain shader's light(), which explains each step.
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	float lit = facing * ATTENUATION;
-	float cast = (1.0 - ATTENUATION) * smoothstep(0.0, 0.05, facing);
+	float lit = facing * ATTENUATION * light_energy;
+	float cast = (1.0 - ATTENUATION) * smoothstep(0.0, 0.05, facing) * light_energy;
 	float position = mix(shade, 1.0, lit) * float(steps - 1) - shadow_steps * cast - darken;
 	float lower = floor(position);
 	float between = clamp((position - lower - 0.5) / max(dither_band, 0.001) + 0.5, 0.0, 1.0);
-	int ramp_step = clamp(int(lower) + int(between > dither(world_pixel)), 0, steps - 1);
-	DIFFUSE_LIGHT = texelFetch(ramps, ivec2(ramp_step, int(row)), 0).rgb;
+	float threshold = dither(world_pixel);
+	int ramp_step = clamp(int(lower) + int(between > threshold), 0, steps - 1);
+	DIFFUSE_LIGHT = texelFetch(ramps, ivec2(ramp_step, int(row)), 0).rgb * light_tint(threshold);
 }

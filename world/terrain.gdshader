@@ -166,8 +166,9 @@ void fragment() {
 
 void light() {
 	// ATTENUATION is the sun's shadow, 0 in full shadow. The albedo is white, so this is the pixel's
-	// final color.
+	// final color, tinted for the hour.
 	// Fog takes no cast shadows, so fogged land shows only its slopes, and its shadows fall on known land.
 	float attenuation = int(terrain) == 8 ? 1.0 : ATTENUATION;
-	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), attenuation, int(terrain), ramp_reach, step_offset, dither(world_pixel));
+	float threshold = dither(world_pixel);
+	DIFFUSE_LIGHT = ramp_color(clamp(dot(NORMAL, LIGHT), 0.0, 1.0), attenuation, int(terrain), ramp_reach, step_offset, threshold) * light_tint(threshold);
 }

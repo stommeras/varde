@@ -2,8 +2,8 @@ class_name DebugView3D
 extends Node3D
 ## Shows the island as a 3D terrain mesh through the game's orthographic camera, which faces north.
 ## Arrow keys or dragging with the left mouse button pan, the scroll wheel zooms, and sliders set the base resolution, zoom, tilt and
-## summit height. Milestone 2 chose their starting values by eye. One more slider moves the sun, so its shadows can be
-## checked from morning to evening.
+## summit height. Milestone 2 chose their starting values by eye. One more slider sets the time of day, so the light can
+## be checked around the clock.
 
 ## The base resolutions to choose from. Each one scales to 1920×1080 by a whole number.
 const RESOLUTIONS: Array[Vector2i] = [Vector2i(480, 270), Vector2i(640, 360), Vector2i(960, 540)]
@@ -22,9 +22,7 @@ var _zoom := HSlider.new()
 var _tilt := HSlider.new()
 ## World units from sea level to the highest cell.
 var _summit_height := HSlider.new()
-## Degrees along the sun's path, from the eastern horizon at 0 through south at 90 to the western
-## horizon at 180.
-var _sun_angle := HSlider.new()
+var _hour := HSlider.new()
 
 
 func _ready() -> void:
@@ -81,8 +79,9 @@ func build_controls() -> Control:
 	_zoom.exp_edit = true
 	_add_slider(box, _tilt, 0, 80, 1, GameCamera.TILT_DEGREES)
 	_add_slider(box, _summit_height, 5, 300, 1, IslandTerrain.SUMMIT_HEIGHT)
-	_add_slider(box, _sun_angle, 5, 175, 1, Sun.START_ANGLE)
-	for slider: HSlider in [_resolution, _zoom, _tilt, _summit_height, _sun_angle]:
+	# Steps of 15 minutes, so the slider can stop in the dark half hour of dusk and dawn.
+	_add_slider(box, _hour, 0, 24, 0.25, Sun.START_HOUR)
+	for slider: HSlider in [_resolution, _zoom, _tilt, _summit_height, _hour]:
 		slider.value_changed.connect(_apply.unbind(1))
 	_apply()
 	return box
@@ -109,8 +108,8 @@ func _apply() -> void:
 	_label(_zoom).text = tr("ZOOM_CELLS") % _zoom.value
 	_label(_tilt).text = tr("TILT_DEGREES") % _tilt.value
 	_label(_summit_height).text = tr("SUMMIT_HEIGHT") % _summit_height.value
-	_label(_sun_angle).text = tr("SUN_ANGLE") % _sun_angle.value
-	_sun.set_angle(_sun_angle.value)
+	_label(_hour).text = Sun.clock(_hour.value)
+	_sun.hour = _hour.value
 	_camera.zoom = _zoom.value
 	_camera.tilt_degrees = _tilt.value
 	_camera.summit_height = _summit_height.value

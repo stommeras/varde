@@ -27,9 +27,10 @@ const VIEW_HEIGHT: float = 3.0
 ## World units above the varde's foot that the frame centers on. Raising it moves the varde down and
 ## shows more sea, lowering it shows more of the snowy ridge.
 const FOCUS_HEIGHT: float = 0.6
-## Degrees along the sun's path, as Sun.set_angle() takes them. Late afternoon, low in the west, so
-## the side of the varde facing the camera is lit. At the game's 120° that side fell half in shade.
-const SUN_ANGLE: float = 150.0
+## The hour of the light, as Sun.hour takes it. Evening, with the sun 150° along its path and low in
+## the west, so the side of the varde facing the camera is lit. At 16:30, 120°, that side fell half
+## in shade. The dusk tint starts at this hour, so the light is still white.
+const HOUR: float = 19.5
 ## Frames to wait before reading the view, so the knowledge texture and the shadows are in place.
 const SETTLE_FRAMES: int = 10
 
@@ -53,7 +54,7 @@ func _initialize() -> void:
 	terrain.show_island(TerrainMesh.build(island), island)
 	terrain.knowledge.mark_all(Knowledge.Level.SEEN, Knowledge.LONG_AGO)
 	var sun := Sun.new()
-	sun.set_angle(SUN_ANGLE)
+	sun.hour = HOUR
 	_view.add_child(sun)
 	# The same stones the player stacks on this summit, since Survey seeds the varde with its cell.
 	var varde := Varde.new(cell)

@@ -59,6 +59,12 @@ static var FIGURE: Dictionary[FigurePart, PackedColorArray] = {
 ## ring tells the true summit from the other contenders, and it shows only within Survey.MARKER_REACH.
 static var GOLD := PackedColorArray([Color("7a5a1e"), Color("c89a32"), Color("f2d26a")])
 
+## The light's tint for each Sun.Phase: warm dawn, white day, orange dusk and blue night. The shaders
+## multiply a pixel's ramp step by it, so the ramps above keep their look at noon. Darkening a tint
+## darkens every material together. Night stands about one ramp step below day, so each material
+## still reads apart from the others.
+static var LIGHT := PackedColorArray([Color("f2dcc4"), Color("ffffff"), Color("ecc4a4"), Color("a4b2dc")])
+
 ## The parts of the map screen that each have a ramp in MAP, all ink on aged paper.
 enum MapPart { PAPER, INK, WATER, MARKER }
 
