@@ -100,7 +100,7 @@ void fragment() {
 
 	float grain = texture(noise, cell / grain_scale + vec2(0.17, 0.73)).r - 0.5;
 	step_offset = grain * 2.0 * grain_steps + (clamp(height, 0.0, 1.0) - 0.5) * height_steps;
-	// Cliffs draw in their own ramp, darker and bluer than rock, so a wall reads apart from walkable rock
+	// Cliffs draw in their own ramp, in rock's hue but darker, so a wall reads apart from walkable rock
 	// in a cast shadow. Rock one step darker matched the shadow step. Strata every 5 world units, every
 	// other one a step darker, broke into dark blotches on mountainsides near the walk limit, and streaks
 	// down the fall line didn't show in the cliff's dark steps.
