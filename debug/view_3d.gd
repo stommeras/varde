@@ -22,7 +22,6 @@ var _zoom := HSlider.new()
 var _tilt := HSlider.new()
 ## World units from sea level to the highest cell.
 var _summit_height := HSlider.new()
-## The hour of the day.
 var _hour := HSlider.new()
 
 

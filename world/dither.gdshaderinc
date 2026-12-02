@@ -35,7 +35,6 @@ global uniform float light_tint_weight;
 // 1 in full sun or moonlight, 0 at the swap between them, where nothing is lit or casts a shadow.
 global uniform float light_energy;
 
-// The tint of a pixel with the dither threshold threshold.
 vec3 light_tint(float threshold) {
 	return threshold < light_tint_weight ? light_tint_to : light_tint_from;
 }

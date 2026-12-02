@@ -86,7 +86,6 @@ func set_hour(time: float) -> void:
 	RenderingServer.global_shader_parameter_set("light_energy", energy(hour))
 
 
-# The tint of phase as the linear color the shaders multiply by.
 static func _linear(phase_tint: int) -> Vector3:
 	var color: Color = Ramps.LIGHT[phase_tint].srgb_to_linear()
 	return Vector3(color.r, color.g, color.b)
