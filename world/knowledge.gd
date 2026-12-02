@@ -1,8 +1,8 @@
 class_name Knowledge
-## What the player knows about each cell of an island: unknown, seen or surveyed. The shaders read it
+## What the player knows about each cell of an island: unknown or seen, by walking or by a survey. The shaders read it
 ## as textures, so fog and the map can follow it. A level only goes up, never down.
 
-enum Level { UNKNOWN, SEEN, SURVEYED }
+enum Level { UNKNOWN, SEEN }
 
 ## The reveal time of a cell that is still unknown. Far enough ahead that the shader's fog never clears.
 const NEVER: float = 1e9

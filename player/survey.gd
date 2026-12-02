@@ -2,7 +2,7 @@ class_name Survey
 extends Node
 ## Surveying from a peak. Inside a peak's survey zone it shows "Kartlegg toppen", and the survey
 ## action walks the figure up beside the top and starts the survey: the camera pulls out and turns once around in quarter turns, the
-## figure turns with it to look out over each side, and the fog clears from the surveyed land in a ring that spreads from the peak, then the figure stacks a
+## figure turns with it to look out over each side, and the fog clears from the survey's circle in a ring that spreads from the peak, then the figure stacks a
 ## varde on the peak as the camera comes back. Each peak can be surveyed once.
 ##
 ## The true summit, peaks[0], ends the run instead. Its ring is gold, its prompt says the run ends, and
@@ -94,8 +94,8 @@ var _peak: int = -1
 ## Seconds since the survey started.
 var _time: float = 0.0
 var _varde: Varde
-## The WorkerThreadPool task casting the survey, or -1. From the summit it reaches 240 cells and
-## takes 170 to 180 ms natively, which would freeze the frame.
+## The WorkerThreadPool task gathering the survey's cells, or -1. From the summit it reaches 240 cells and
+## takes about 45 ms natively, which would drop frames.
 var _task: int = -1
 ## The survey's cells in RINGS bands from the peak outward, written by the task.
 var _rings: Array[PackedInt32Array] = []
@@ -212,9 +212,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		_finish_task()
-	# The cast takes up to 180 ms, so the first frames after it catch up on the bands it held back.
+	# The task takes about 45 ms, so the first frames after it catch up on the bands it held back.
 	while _task < 0 and _marked < RINGS and _time >= RING_SECONDS * _marked / RINGS:
-		terrain.knowledge.mark_cells(_rings[_marked], Knowledge.Level.SURVEYED)
+		terrain.knowledge.mark_cells(_rings[_marked], Knowledge.Level.SEEN)
 		_marked += 1
 	if _peak == SUMMIT:
 		_end_reveal()
@@ -367,10 +367,11 @@ static func peak_in_reach(island: IslandData, point: Vector2, surveyed: PackedBy
 	return nearest
 
 
-## The cells a survey from cell reaches, split into RINGS bands by distance, nearest first. It only
-## reads island, so it can run on a worker thread.
+## The cells a survey from cell reaches, every cell within its reach, hidden or not, split into RINGS
+## bands by distance, nearest first. Line of sight alone left the valleys and slopes behind the ridges
+## around a peak fogged inside the survey's circle. It only reads island, so it can run on a worker
+## thread.
 static func rings(island: IslandData, cell: int) -> Array[PackedInt32Array]:
-	var cells: PackedInt32Array = LineOfSight.visible_cells(island, cell, REACH_SCALE)
 	var reach: float = LineOfSight.radius(maxf(island.height[cell], 0.0)) * REACH_SCALE
 	# Plain arrays while filling, because appending to a packed array inside an Array appends to a copy.
 	var bands: Array[Array] = []
@@ -378,9 +379,12 @@ static func rings(island: IslandData, cell: int) -> Array[PackedInt32Array]:
 		bands.append([])
 	var x: int = cell % IslandData.SIZE
 	var y: int = cell / IslandData.SIZE
-	for index: int in cells:
-		var distance: float = Vector2(index % IslandData.SIZE - x, index / IslandData.SIZE - y).length()
-		bands[mini(int(distance / reach * RINGS), RINGS - 1)].append(index)
+	var span: int = ceili(reach)
+	for cy: int in range(maxi(y - span, 0), mini(y + span + 1, IslandData.SIZE)):
+		for cx: int in range(maxi(x - span, 0), mini(x + span + 1, IslandData.SIZE)):
+			var distance: float = Vector2(cx - x, cy - y).length()
+			if distance <= reach:
+				bands[mini(int(distance / reach * RINGS), RINGS - 1)].append(IslandData.index(cx, cy))
 	var result: Array[PackedInt32Array] = []
 	for band: Array in bands:
 		result.append(PackedInt32Array(band))

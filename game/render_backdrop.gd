@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var terrain := IslandTerrain.new()
 	root.add_child(terrain)
 	terrain.show_island(TerrainMesh.build(island), island)
-	terrain.knowledge.mark_all(Knowledge.Level.SURVEYED, Knowledge.LONG_AGO)
+	terrain.knowledge.mark_all(Knowledge.Level.SEEN, Knowledge.LONG_AGO)
 	root.add_child(Sun.new())
 
 	# The image is a grid of screens, each from its own camera. All of them render in the same frame,
