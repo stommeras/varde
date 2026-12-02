@@ -27,8 +27,10 @@ void vertex() {
 	along_line = UV.x;
 	if (!billboard) {
 		// The mesh runs along x from -0.5 to 0.5, which the particle's transform stretches along the
-		// wind, and z runs across it at world scale. The bend depends only on where along the wind the
-		// vertex lies on the ground, plus the particle's phase from INSTANCE_CUSTOM.x.
+		// wind, and z runs across it at world scale. Moved back half its length, so the particle is the
+		// line's head. The bend depends only on where along the wind the vertex lies on the ground,
+		// plus the particle's phase from INSTANCE_CUSTOM.x.
+		VERTEX.x -= 0.5;
 		float stretch = max(length(MODEL_MATRIX[0].xyz), 0.0001);
 		float along = dot(MODEL_MATRIX[3].xyz, MODEL_MATRIX[0].xyz / stretch) + VERTEX.x * stretch;
 		// A line shorter than a wavelength, as it grows in and shrinks out, bends less, or it curled

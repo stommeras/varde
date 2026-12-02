@@ -4,7 +4,8 @@ shader_type particles;
 // none comes up, so the particles gather where their ground is. A particle that drifts over fog
 // dies. Every kind moves with the wind that Wind sets.
 //
-// CUSTOM holds x: the particle's random phase, y: its age in seconds, z: its ramp position from 0 to 1.
+// CUSTOM holds x: the particle's random phase, y: its age in seconds, z: its ramp position from 0 to
+// 1, w: a wind line's length so far.
 
 #include "res://world/ground.gdshaderinc"
 
@@ -39,6 +40,9 @@ const float LINE_LENGTH = 8.0;
 // makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
 const float FADE_OUT = 0.4;
+// Seconds a wind line takes to dither out at the end of its life. Longer than FADE_OUT, so a long
+// line thins away instead of blinking out. Raising it fades the lines more slowly.
+const float LINE_FADE_OUT = 1.5;
 
 // Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
 // carries that kind further downwind.
@@ -185,10 +189,12 @@ void process() {
 	float shown = clamp(min(age / FADE_IN, (LIFETIME - age) / FADE_OUT), 0.0, 1.0);
 	float position_on_ramp = mix(RAMP_LOW, 1.0, CUSTOM.z);
 	if (kind == WIND_LINE) {
-		// Most of the line's pixels draw, in the ramp's lightest steps, so the line stays faint.
-		shown *= 0.8;
-		float stretch = LINE_LENGTH * sin(3.14159 * clamp(age / LIFETIME, 0.0, 1.0));
-		TRANSFORM[0].xyz = wind * stretch;
+		// The particle is the line's head. The line grows behind it as fast as the head moves, until it
+		// reaches LINE_LENGTH, so the tail stays still and then follows the head along the same path.
+		// A line that grew from its middle moved its tail backward and looked like a whipped rope.
+		CUSTOM.w = min(CUSTOM.w + length(VELOCITY) * DELTA, LINE_LENGTH);
+		shown = clamp(min(age / FADE_IN, (LIFETIME - age) / LINE_FADE_OUT), 0.0, 1.0) * 0.8;
+		TRANSFORM[0].xyz = wind * CUSTOM.w;
 		TRANSFORM[1].xyz = vec3(0.0, 1.0, 0.0);
 		TRANSFORM[2].xyz = across;
 		position_on_ramp = mix(0.7, 1.0, CUSTOM.z);
