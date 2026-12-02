@@ -12,17 +12,26 @@ enum Phase { DAWN, DAY, DUSK, NIGHT }
 ## Real seconds per game hour. Raising it lengthens the day. At 60 a day takes 24 minutes, so a run
 ## of 20 to 40 minutes sees the evening and often a night.
 const SECONDS_PER_HOUR: float = 60.0
-## The hour a run starts at, early morning with the sun low in the east.
+## The hour a run starts at. At 07:00 the sun stands 25° along its path, low in the east.
 const START_HOUR: float = 7.0
-## The hours each phase starts at. Dawn runs to DAY_START, day to DUSK_START, dusk to NIGHT_START,
-## and night to DAWN_START.
+## The hour dawn starts and the moon sets. Moving it earlier shortens the night.
 const DAWN_START: float = 5.0
+## The hour day starts and the sun rises. Dawn lasts from DAWN_START to here, and the light swaps from
+## moon to sun halfway between them.
 const DAY_START: float = 6.0
+## The hour dusk starts and the sun sets. Moving it later lengthens the day.
 const DUSK_START: float = 21.0
+## The hour night starts and the moon rises. Dusk lasts from DUSK_START to here, and the light swaps
+## from sun to moon halfway between them.
 const NIGHT_START: float = 22.0
-## Degrees along the path where the sun or moon rises and sets. Kept off the horizon, where the
-## shadows grew long enough to cover most of the view.
+## The hours at which the light swaps between sun and moon, in the dark middle of dusk and dawn.
+const DUSK_SWAP: float = (DUSK_START + NIGHT_START) / 2.0
+const DAWN_SWAP: float = (DAWN_START + DAY_START) / 2.0
+## Degrees along the path where the sun or moon rises. Kept off the horizon, where the shadows grew
+## long enough to cover most of the view. Lowering it lengthens the morning shadows.
 const RISE_ANGLE: float = 15.0
+## Degrees along the path where the sun or moon sets, as far off the western horizon as RISE_ANGLE is
+## off the eastern one. Raising it lengthens the evening shadows.
 const SET_ANGLE: float = 165.0
 ## Hours the light takes to fade out or in on each side of the swap. Between the fades it stays dark
 ## for an hour minus twice this. At 0.25 nothing casts a shadow for half a real minute.
@@ -30,11 +39,14 @@ const FADE_HOURS: float = 0.25
 ## The sun's height above the southern horizon at noon. Raising it shortens the midday shadows. 45° is
 ## about midsummer in southern Norway.
 const NOON_ELEVATION: float = deg_to_rad(45.0)
-## The hours at which the tint is fully the phase beside it, in order through the day. Between two
-## keys it steps from one phase's tint to the next. The warm dawn lasts into the morning and the
-## orange dusk starts in the evening, so both show while the light still casts shadows.
-const TINT_HOURS: Array[float] = [5.0, 5.5, 6.5, 8.0, 19.5, 21.0, 21.5, 22.0]
-const TINT_PHASES: Array[Phase] = [Phase.NIGHT, Phase.DAWN, Phase.DAWN, Phase.DAY, Phase.DAY, Phase.DUSK, Phase.DUSK, Phase.NIGHT]
+## The hours at which the tint is fully a phase's tint, in order through the day. Between two keys
+## it steps from one tint to the next. The warm dawn lasts into the morning and the orange dusk starts
+## in the evening, so both show while the light still casts shadows. Moving a key toward its
+## neighbor shortens that step.
+const TINT_KEYS: Dictionary[float, Phase] = {
+	5.0: Phase.NIGHT, 5.5: Phase.DAWN, 6.5: Phase.DAWN, 8.0: Phase.DAY,
+	19.5: Phase.DAY, 21.0: Phase.DUSK, 21.5: Phase.DUSK, 22.0: Phase.NIGHT,
+}
 
 ## The hour of the day, from 0 up to 24.
 var hour: float = START_HOUR:
@@ -67,7 +79,7 @@ func _process(delta: float) -> void:
 func set_hour(time: float) -> void:
 	hour = fposmod(time, 24.0)
 	basis = Basis.looking_at(-direction(deg_to_rad(angle(hour))))
-	var tinted: Vector3 = tint(hour)
+	var tinted: Vector3 = tint_step(hour)
 	RenderingServer.global_shader_parameter_set("light_tint_from", _linear(int(tinted.x)))
 	RenderingServer.global_shader_parameter_set("light_tint_to", _linear(int(tinted.y)))
 	RenderingServer.global_shader_parameter_set("light_tint_weight", tinted.z)
@@ -95,7 +107,7 @@ static func phase(time: float) -> Phase:
 ## True when the light is the moon at time. It swaps halfway through dusk and dawn, while it is dark.
 static func is_moon(time: float) -> bool:
 	var at: float = fposmod(time, 24.0)
-	return at >= (DUSK_START + NIGHT_START) / 2.0 or at < (DAWN_START + DAY_START) / 2.0
+	return at >= DUSK_SWAP or at < DAWN_SWAP
 
 
 ## Degrees along the path of the sun or moon at time, from RISE_ANGLE when it rises to SET_ANGLE when
@@ -114,30 +126,42 @@ static func _arc(time: float, rise: float, length: float) -> float:
 ## The light's strength at time, from 0 to 1. It is 1 through day and night, and fades to 0 over
 ## FADE_HOURS toward the swap halfway through dusk and dawn, where it stays dark for a while.
 static func energy(time: float) -> float:
-	var dusk: float = absf(wrapf(time - (DUSK_START + NIGHT_START) / 2.0, -12.0, 12.0))
-	var dawn: float = absf(wrapf(time - (DAWN_START + DAY_START) / 2.0, -12.0, 12.0))
-	var dark: float = (NIGHT_START - DUSK_START) / 2.0 - FADE_HOURS
+	var dusk: float = absf(wrapf(time - DUSK_SWAP, -12.0, 12.0))
+	var dawn: float = absf(wrapf(time - DAWN_SWAP, -12.0, 12.0))
+	var dark: float = NIGHT_START - DUSK_SWAP - FADE_HOURS
 	return clampf((minf(dusk, dawn) - dark) / FADE_HOURS, 0.0, 1.0)
 
 
-## The tint at time, as the Phase whose tint it steps from in x, the one it steps to in y, and in z
-## the share of pixels, from 0 to 1, that already show the second. The shaders dither between them.
-static func tint(time: float) -> Vector3:
+## Where the tint stands at time, between the tints of two phases. x is the Phase it steps from, y
+## the Phase it steps to, and z the share of pixels, from 0 to 1, that already show y's tint. The
+## shaders dither between the two.
+static func tint_step(time: float) -> Vector3:
 	var at: float = fposmod(time, 24.0)
-	var count: int = TINT_HOURS.size()
+	var hours: Array[float] = TINT_KEYS.keys()
 	# Before the first key, the hour belongs to the stretch from the last key the day before.
-	var from: int = count - 1
-	for i: int in count:
-		if TINT_HOURS[i] <= at:
+	var from: int = hours.size() - 1
+	for i: int in hours.size():
+		if hours[i] <= at:
 			from = i
-	var to: int = (from + 1) % count
-	if TINT_PHASES[from] == TINT_PHASES[to]:
-		return Vector3(TINT_PHASES[from], TINT_PHASES[from], 0.0)
-	var start: float = TINT_HOURS[from]
-	var end: float = TINT_HOURS[to] + (24.0 if to == 0 else 0.0)
+	var to: int = (from + 1) % hours.size()
+	var from_phase: Phase = TINT_KEYS[hours[from]]
+	var to_phase: Phase = TINT_KEYS[hours[to]]
+	if from_phase == to_phase:
+		return Vector3(from_phase, from_phase, 0.0)
+	var start: float = hours[from]
+	var end: float = hours[to] + (24.0 if to == 0 else 0.0)
 	if at < start:
 		at += 24.0
-	return Vector3(TINT_PHASES[from], TINT_PHASES[to], (at - start) / (end - start))
+	return Vector3(from_phase, to_phase, (at - start) / (end - start))
+
+
+## The time at hour with its phase and the light's angle, such as "kl. 21:30 skumring (måne 15°)",
+## for god mode's panel and the debug view.
+static func clock(time: float) -> String:
+	var minutes: int = int(fposmod(time, 24.0) * 60.0)
+	return TranslationServer.translate("GOD_TIME") % [minutes / 60, minutes % 60,
+			TranslationServer.translate("PHASE_" + Phase.keys()[phase(time)]),
+			TranslationServer.translate("GOD_MOON" if is_moon(time) else "GOD_SUN"), angle(time)]
 
 
 ## The unit vector from the ground toward the light at angle radians along its path. The path is a

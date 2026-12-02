@@ -109,7 +109,7 @@ func _apply() -> void:
 	_label(_zoom).text = tr("ZOOM_CELLS") % _zoom.value
 	_label(_tilt).text = tr("TILT_DEGREES") % _tilt.value
 	_label(_summit_height).text = tr("SUMMIT_HEIGHT") % _summit_height.value
-	_label(_hour).text = GodMode.clock(_hour.value)
+	_label(_hour).text = Sun.clock(_hour.value)
 	_sun.hour = _hour.value
 	_camera.zoom = _zoom.value
 	_camera.tilt_degrees = _tilt.value

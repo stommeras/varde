@@ -139,7 +139,7 @@ func info() -> String:
 			tr("GOD_BLOCKED") if Walkability.blocked(_island, cell) else tr("GOD_OPEN"),
 		],
 		tr("ZOOM_CELLS") % camera.zoom,
-		clock(sun.hour),
+		Sun.clock(sun.hour),
 	]
 	var left: int = survey.surveyed.count(0)
 	lines.append(tr("GOD_PEAKS") % [survey.surveyed.size() - left, survey.surveyed.size()])
@@ -165,14 +165,6 @@ static func slope(island: IslandData, cell: int) -> float:
 	var dx: float = h[IslandData.index(mini(x + 1, last), y)] - h[IslandData.index(maxi(x - 1, 0), y)]
 	var dy: float = h[IslandData.index(x, mini(y + 1, last))] - h[IslandData.index(x, maxi(y - 1, 0))]
 	return rad_to_deg(atan(Vector2(dx, dy).length() / 2.0 * Walkability.SUMMIT_UNITS))
-
-
-## The time at hour with its phase and the light's angle, such as "kl. 21:30 skumring (måne 12°)".
-static func clock(hour: float) -> String:
-	var minutes: int = int(hour * 60.0)
-	return TranslationServer.translate("GOD_TIME") % [minutes / 60, minutes % 60,
-			TranslationServer.translate("PHASE_" + Sun.Phase.keys()[Sun.phase(hour)]),
-			TranslationServer.translate("GOD_MOON" if Sun.is_moon(hour) else "GOD_SUN"), Sun.angle(hour)]
 
 
 ## cells as a distance on the map, in meters under 1 km and in km with a decimal comma above.
