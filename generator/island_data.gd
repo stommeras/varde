@@ -29,6 +29,12 @@ var rivers: Array[PackedInt32Array] = []
 var fresh_water: PackedByteArray
 ## 1 on every cell a lake covers and 0 elsewhere, so the fresh water cells it leaves out are rivers.
 var lake: PackedByteArray
+## Cells from each fresh water cell to dry land, so 1 along the banks and more toward the middle of a
+## wide river or lake, and 0 off the water. See Rivers.depth().
+var water_depth: PackedByteArray
+## The way the water runs on each river cell, two bytes per cell, x east then y south, each from -1
+## at 0 to +1 at 254. Lakes and land hold 127, still. See Rivers._flow_bytes().
+var river_flow: PackedByteArray
 ## 1 on every land cell next to a step steeper than the walk limit and 0 elsewhere. The player can't
 ## stand on it, and the terrain shader draws it as cliff rock. Walkability.mark_cliffs() builds it.
 var cliff: PackedByteArray

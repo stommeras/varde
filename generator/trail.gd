@@ -4,7 +4,8 @@ class_name Trail
 ## don't lead across the island, so the player still picks which mountain to climb. The top varde of
 ## each line holds a note that names the direction of the nearest higher peak.
 
-## How an old varde has weathered. Hidden ones stand only on forest cells.
+## How an old varde has weathered. Hidden ones stand only on forest cells with no river or lake
+## beside them, where trees grow all round.
 enum Kind { STANDING, FALLEN, HIDDEN }
 
 ## Share of the peaks that get a line of vardes, rounded up. Raising it marks more mountains, and at
@@ -124,6 +125,17 @@ static func _near_varde(data: IslandData, at: Vector2) -> bool:
 
 
 static func _kind(data: IslandData, cell: int, rng: RandomNumberGenerator) -> Kind:
-	if data.material[cell] == Ramps.Terrain.FOREST and rng.randf() < HIDDEN_CHANCE:
+	if data.material[cell] == Ramps.Terrain.FOREST and not _by_water(data, cell) and rng.randf() < HIDDEN_CHANCE:
 		return Kind.HIDDEN
 	return Kind.FALLEN if rng.randf() < FALLEN_CHANCE else Kind.STANDING
+
+
+# True when fresh water covers cell or a neighbor, edge or corner. No trees grow there, so a varde
+# hidden on a riverbank stood in the open.
+static func _by_water(data: IslandData, cell: int) -> bool:
+	var size: int = IslandData.SIZE
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if data.fresh_water[IslandData.index(cell % size + dx, cell / size + dy)] == 1:
+				return true
+	return false
