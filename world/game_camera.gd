@@ -4,6 +4,8 @@ extends Camera3D
 ## turns it in quarter turns, and keeps focus in the middle of the screen. The game scene and the
 ## debug view both place it with place().
 
+## Draws the dark line along each ridge that stands in front of farther land.
+const RIDGE_LINES: Shader = preload("res://world/ridge_lines.gdshader")
 ## Cells of ground from the top to the bottom of the screen, recorded in SPEC.md. Raising it shows more
 ## of the island at less detail, lowering it shows less, closer up. Milestone 2 chose 80 by eye, where
 ## the figure was only about 6×12 pixels, so the game moved to 40.
@@ -60,6 +62,18 @@ var _step_time: float = STEP_SECONDS
 
 func _init() -> void:
 	projection = Camera3D.PROJECTION_ORTHOGONAL
+	# Ridge lines over everything the camera draws. The quad's shader places it over the whole screen,
+	# so its own size and place don't matter, only that it is never culled.
+	var lines := MeshInstance3D.new()
+	lines.mesh = QuadMesh.new()
+	var material := ShaderMaterial.new()
+	material.shader = RIDGE_LINES
+	material.set_shader_parameter("line_color", Ramps.RAMPS[Ramps.Terrain.CLIFF][0])
+	lines.material_override = material
+	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lines.extra_cull_margin = 16384.0
+	lines.position = Vector3(0.0, 0.0, -NEAR_GAP * 2.0)
+	add_child(lines)
 
 
 ## Starts turning the camera by quarters quarter turns, counterclockwise from above for a positive
