@@ -120,4 +120,4 @@ func _on_loaded(island: IslandData, meshes: Array[ArrayMesh], _msec: int) -> voi
 func _show() -> void:
 	_terrain.show_island(_meshes, _island)
 	# The backdrop shows the whole island, with no fog.
-	_terrain.knowledge.mark_all(Knowledge.Level.SURVEYED, Knowledge.LONG_AGO)
+	_terrain.knowledge.mark_all(Knowledge.Level.SEEN, Knowledge.LONG_AGO)

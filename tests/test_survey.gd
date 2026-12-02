@@ -7,7 +7,6 @@ func test_a_survey_reaches_twice_the_walking_radius() -> void:
 	var island := IslandData.new()
 	island.height.resize(IslandData.SIZE * IslandData.SIZE)
 	var cell: int = IslandData.index(CENTER, CENTER)
-	var walk: int = LineOfSight.visible_cells(island, cell).size()
 	var rings: Array[PackedInt32Array] = Survey.rings(island, cell)
 	var seen := {}
 	var total: int = 0
@@ -19,8 +18,22 @@ func test_a_survey_reaches_twice_the_walking_radius() -> void:
 	expect(total == seen.size(), "a cell lies in two bands")
 	var far: int = int(LineOfSight.SEA_RADIUS * Survey.REACH_SCALE) - 2
 	expect(seen.has(IslandData.index(CENTER + far, CENTER)), "a cell near twice the walking radius is not surveyed")
-	expect(total > 3 * walk, "the survey reaches %d cells against %d walking" % [total, walk])
 	expect(rings[0].has(cell) and not rings[Survey.RINGS - 1].is_empty() and not rings[Survey.RINGS - 1].has(cell), "the bands don't run from the peak outward")
+
+
+func test_a_survey_reveals_its_whole_circle() -> void:
+	var island := IslandData.new()
+	island.height.resize(IslandData.SIZE * IslandData.SIZE)
+	# A wall 0.3 high running north to south 12 cells east of the peak, as in test_line_of_sight.gd.
+	for y: int in IslandData.SIZE:
+		island.height[IslandData.index(CENTER + 12, y)] = 0.3
+	var seen := {}
+	for band: PackedInt32Array in Survey.rings(island, IslandData.index(CENTER, CENTER)):
+		for index: int in band:
+			seen[index] = true
+	var reach: int = int(LineOfSight.SEA_RADIUS * Survey.REACH_SCALE)
+	expect(seen.has(IslandData.index(CENTER + reach - 2, CENTER)), "a cell behind the wall is hidden")
+	expect(not seen.has(IslandData.index(CENTER + reach + 2, CENTER)), "a cell past the reach is seen")
 
 
 func test_only_unsurveyed_peaks_in_their_zone_are_in_reach() -> void:

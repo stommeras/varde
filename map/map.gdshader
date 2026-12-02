@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Draws the map screen as ink on paper, one pixel per cell, from the island's grids and the
 // player's knowledge. Unknown cells stay blank paper. Seen cells get the coast, rivers, lakes, a
-// wash over the sea and faint outlines of forest and snow. Surveyed land also gets contour lines.
+// wash over the sea, faint outlines of forest and snow, and contour lines on land.
 //
 // The colors come from Ramps.MAP as plain vec4 uniforms. The 2D renderer works in sRGB with HDR 2D
 // off, so the values go out as they are, with no source_color decoding.
@@ -10,7 +10,7 @@ uniform sampler2D height_map : filter_nearest;
 uniform sampler2D material_map : filter_nearest;
 uniform sampler2D fresh_water_map : filter_nearest;
 uniform sampler2D knowledge_map : filter_nearest;
-// True while god mode shows the whole island, drawn as surveyed without marking any cell known.
+// True while god mode shows the whole island, drawn as seen without marking any cell known.
 uniform bool show_all = false;
 
 uniform vec4 paper_stain;
@@ -60,7 +60,7 @@ bool water_at(ivec2 cell) {
 
 int level_at(ivec2 cell) {
 	if (show_all) {
-		return 2;  // Knowledge.Level.SURVEYED
+		return 1;  // Knowledge.Level.SEEN
 	}
 	return int(round(texelFetch(knowledge_map, clamped(cell), 0).r * 255.0));
 }
@@ -110,7 +110,7 @@ void fragment() {
 			if (outline && (cell.x + cell.y) % 2 == 0) {
 				COLOR = ink_faded;
 			}
-			if (level > 1 && !water_at(cell)) {
+			if (!water_at(cell)) {
 				if (thick) {
 					COLOR = ink;
 				} else if (thin) {

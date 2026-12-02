@@ -51,7 +51,7 @@ func _initialize() -> void:
 	var terrain := IslandTerrain.new()
 	_view.add_child(terrain)
 	terrain.show_island(TerrainMesh.build(island), island)
-	terrain.knowledge.mark_all(Knowledge.Level.SURVEYED, Knowledge.LONG_AGO)
+	terrain.knowledge.mark_all(Knowledge.Level.SEEN, Knowledge.LONG_AGO)
 	var sun := Sun.new()
 	sun.set_angle(SUN_ANGLE)
 	_view.add_child(sun)
