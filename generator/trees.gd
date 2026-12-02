@@ -16,16 +16,17 @@ const TREE_LINE_WOBBLE_M: float = 30.0
 ## Meters above sea level from which only mountain birch grows. Forest ground ends at 500 m too
 ## (MaterialLookup.HEIGHT_BANDS), so spruce never meets the tree line.
 const MOUNTAIN_M: float = 500.0
-## Share of forest cells with a spruce where the clearing noise is at its middle. At 0.6 the forest
-## reads as woods from zoom 40 with room between the trunks for the ground details.
+## Share of forest cells with a spruce where the clearing noise is at its middle. Raising it closes
+## the gaps between trunks where the ground details show.
 const FOREST_SHARE: float = 0.6
 ## How far the clearing noise moves the forest's share up or down. Raising it gives thicker stands
 ## and wider clearings, and above about 1 the clearings become bare.
 const CLEARING: float = 0.9
 ## Cycles per cell of the clearing noise and the tree line's. Raising it gives smaller clearings.
 const NOISE_FREQUENCY: float = 0.04
-## Share of grass and marsh cells with a lone birch. Raising it turns open land into parkland.
+## Share of grass cells with a lone birch. Raising it turns open land into parkland.
 const GRASS_SHARE: float = 0.02
+## Share of marsh cells with a lone birch, a little above grass, since birch likes wet ground.
 const MARSH_SHARE: float = 0.03
 ## Share of cells just above MOUNTAIN_M with a mountain birch. It falls to 0 at the tree line, so the
 ## trees thin out on the way up instead of ending along a line.
@@ -33,6 +34,8 @@ const MOUNTAIN_SHARE: float = 0.08
 ## Chance that a cell next to a hidden varde grows a spruce, whatever the forest's share there, so
 ## the varde stands among trees and shows only up close.
 const HIDDEN_COVER: float = 0.85
+## The grounds a tree can grow on.
+const GROUNDS: Array[int] = [Ramps.Terrain.FOREST, Ramps.Terrain.GRASS, Ramps.Terrain.MARSH, Ramps.Terrain.ROCK]
 
 ## Fills data.trees and data.tree_kinds. Runs after Trail, so the vardes stand where they will.
 static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
@@ -47,7 +50,7 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 		var ground: int = data.material[i]
 		if open[i] == 1 or data.cliff[i] == 1 or data.fresh_water[i] == 1 or data.height[i] <= 0.0:
 			continue
-		if ground not in [Ramps.Terrain.FOREST, Ramps.Terrain.GRASS, Ramps.Terrain.MARSH, Ramps.Terrain.ROCK]:
+		if ground not in GROUNDS:
 			continue
 		var x: int = i % size
 		var y: int = i / size
@@ -74,7 +77,6 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 			kind = Kind.BIRCH
 			chance = MARSH_SHARE
 		else:
-			# Rock below the mountain band is bare crag.
 			continue
 		# One draw per candidate cell, so changing one share doesn't move the trees of the others.
 		if rng.randf() < chance:
@@ -118,6 +120,10 @@ static func _hidden_cover(data: IslandData) -> PackedByteArray:
 		if data.varde_kinds[i] != Trail.Kind.HIDDEN:
 			continue
 		var cell: int = data.vardes[i]
-		for n: int in [cell - size - 1, cell - size, cell - size + 1, cell - 1, cell + 1, cell + size - 1, cell + size, cell + size + 1]:
-			cover[n] = 1
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				var x: int = cell % size + dx
+				var y: int = cell / size + dy
+				if x >= 0 and y >= 0 and x < size and y < size and (dx != 0 or dy != 0):
+					cover[IslandData.index(x, y)] = 1
 	return cover

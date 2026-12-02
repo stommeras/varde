@@ -12,7 +12,6 @@ render_mode ambient_light_disabled;
 
 // Ramps.FIGURE as Figure.ramps() builds it, one row per Ramps.FigurePart.
 uniform sampler2D figure_ramps : filter_nearest, repeat_disable;
-// Steps in each figure ramp.
 uniform int steps = 3;
 // The same as figure.gdshader's dither_band. Lowering it gives flatter steps.
 uniform float dither_band = 0.3;
@@ -58,14 +57,5 @@ void fragment() {
 }
 
 void light() {
-	// The same lighting as figure.gdshader's light().
-	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	float lit = facing * ATTENUATION * light_energy;
-	float cast = (1.0 - ATTENUATION) * smoothstep(0.0, 0.05, facing) * light_energy;
-	float position = mix(shade, 1.0, lit) * float(steps - 1) - shadow_steps * cast;
-	float lower = floor(position);
-	float between = clamp((position - lower - 0.5) / max(dither_band, 0.001) + 0.5, 0.0, 1.0);
-	float threshold = dither(world_pixel);
-	int ramp_step = clamp(int(lower) + int(between > threshold), 0, steps - 1);
-	DIFFUSE_LIGHT = texelFetch(figure_ramps, ivec2(ramp_step, int(row)), 0).rgb * light_tint(threshold);
+	DIFFUSE_LIGHT = figure_light(NORMAL, LIGHT, ATTENUATION, figure_ramps, int(row), steps, shade, shadow_steps, 0.0, dither_band, world_pixel);
 }

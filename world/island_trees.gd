@@ -13,7 +13,8 @@ const REGION: int = 128
 const VARIANTS: int = 5
 ## The meshes are the same on every island, so they take a fixed seed instead of the island's.
 const MESH_SEED: int = 149
-## How far a tree can stand from its cell's center, as a share of the cell.
+## How far a tree can stand from its cell's center, as a share of the cell. Lowering it lines the
+## forest up in rows along the grid.
 const JITTER: float = 0.3
 ## Share by which a tree's size varies either way. Raising it mixes saplings with old trees.
 const SIZE_SPREAD: float = 0.2
@@ -30,6 +31,7 @@ const SINK: float = 0.3
 ## title's zoom of 256 stays under the start, so the backdrop keeps its trees. Raising both keeps
 ## trees further out at the cost of frame time.
 const FADE_FROM: float = 230.0
+## World units of the view past which no tree draws. See FADE_FROM.
 const FADE_TO: float = 320.0
 
 ## Meshes by Trees.Kind, VARIANTS each, built once.
@@ -91,7 +93,7 @@ func _process(_delta: float) -> void:
 	_material.set_shader_parameter("zoom_fade", fade)
 
 
-## The materials IslandTerrain updates with the fog's clock, god mode and the end's reveal.
+## The material IslandTerrain updates with the fog's clock, god mode and the end's reveal.
 func material() -> ShaderMaterial:
 	return _material
 
@@ -116,7 +118,7 @@ static func _build(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
 	st.set_smooth_group(0xFFFFFFFF)
 	match kind:
 		Trees.Kind.SPRUCE:
-			# A trunk under three or four cones that narrow upward, each overlapping the one below.
+			# Each cone overlaps the one below by 30% of its height, so the crown is tiers * 0.7 + 0.3 cones tall.
 			var height: float = rng.randf_range(2.6, 3.4)
 			var tiers: int = rng.randi_range(3, 4)
 			_add(st, _cylinder(0.09, 0.07, 0.6 + SINK), Vector3(0, (0.6 - SINK) / 2.0, 0), Ramps.FigurePart.BARK)
@@ -127,7 +129,6 @@ static func _build(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
 				var y: float = bottom + tier * tier_height * 0.7
 				_add(st, _cylinder(0.0, radius, tier_height, 7), Vector3(0, y + tier_height / 2.0, 0), Ramps.FigurePart.NEEDLES, rng.randf() * TAU)
 		Trees.Kind.BIRCH:
-			# A tall white trunk under a loose crown of a few rough balls.
 			var trunk: float = rng.randf_range(1.4, 1.8)
 			_add(st, _cylinder(0.05, 0.07, trunk + SINK + 0.4), Vector3(0, (trunk + 0.4 - SINK) / 2.0, 0), Ramps.FigurePart.BIRCH_BARK)
 			for ball: int in rng.randi_range(3, 5):
@@ -135,7 +136,6 @@ static func _build(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
 				var around := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.1, 0.35)
 				_add(st, _ball(radius), Vector3(around.x, trunk + rng.randf_range(0.1, 0.8), around.y), Ramps.FigurePart.LEAVES, rng.randf() * TAU)
 		Trees.Kind.MOUNTAIN_BIRCH:
-			# Two or three thin, crooked stems with a few small balls of leaves, low and spread out.
 			for stem: int in rng.randi_range(2, 3):
 				var lean := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
 				var length: float = rng.randf_range(0.8, 1.1)
@@ -171,7 +171,6 @@ static func _ball(radius: float) -> SphereMesh:
 	return mesh
 
 
-# Adds the triangles of mesh, turned by turn around y and moved to at, in the ramp of part.
 static func _add(st: SurfaceTool, mesh: PrimitiveMesh, at: Vector3, part: Ramps.FigurePart, turn: float = 0.0) -> void:
 	_add_basis(st, mesh, Transform3D(Basis(Vector3.UP, turn), at), part)
 
@@ -179,7 +178,7 @@ static func _add(st: SurfaceTool, mesh: PrimitiveMesh, at: Vector3, part: Ramps.
 static func _add_basis(st: SurfaceTool, mesh: PrimitiveMesh, transform: Transform3D, part: Ramps.FigurePart) -> void:
 	var arrays: Array = mesh.get_mesh_arrays()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	# The part rides in the red channel, which tree.gdshader reads back as a ramp row.
+	# tree.gdshader reads the red channel back as the part's ramp row.
 	st.set_color(Color8(part, 0, 0))
 	for index: int in arrays[Mesh.ARRAY_INDEX]:
 		st.add_vertex(transform * vertices[index])

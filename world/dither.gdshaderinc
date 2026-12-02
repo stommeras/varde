@@ -38,3 +38,21 @@ global uniform float light_energy;
 vec3 light_tint(float threshold) {
 	return threshold < light_tint_weight ? light_tint_to : light_tint_from;
 }
+
+// The lit color of a pixel on the figure, a varde or a tree, from row of ramp_rows, which holds steps
+// steps. It lights like the terrain: shade_position is the ramp position of faces turned away from
+// the sun, cast_steps the steps a cast shadow takes off, and darken more steps off on top. The two
+// nearest steps dither over the share band of the gap between them, centered on halfway, so a round
+// part a dozen pixels wide shows flat steps with a thin dithered seam instead of a checkerboard.
+// The parameters differ from the shaders' uniform names, which Godot doesn't let them shadow.
+vec3 figure_light(vec3 normal, vec3 light, float attenuation, sampler2D ramp_rows, int row, int steps, float shade_position, float cast_steps, float darken, float band, vec2 pixel) {
+	float facing = clamp(dot(normal, light), 0.0, 1.0);
+	float lit = facing * attenuation * light_energy;
+	float cast = (1.0 - attenuation) * smoothstep(0.0, 0.05, facing) * light_energy;
+	float position = mix(shade_position, 1.0, lit) * float(steps - 1) - cast_steps * cast - darken;
+	float lower = floor(position);
+	float between = clamp((position - lower - 0.5) / max(band, 0.001) + 0.5, 0.0, 1.0);
+	float threshold = dither(pixel);
+	int ramp_step = clamp(int(lower) + int(between > threshold), 0, steps - 1);
+	return texelFetch(ramp_rows, ivec2(ramp_step, row), 0).rgb * light_tint(threshold);
+}

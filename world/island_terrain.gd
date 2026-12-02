@@ -1,8 +1,8 @@
 class_name IslandTerrain
 extends Node3D
 ## Holds three MeshInstance3D per terrain chunk: the ground drawn by the terrain shader, the same mesh
-## again casting the sun's shadow, and the ground details standing on it, and the island's trees. Its
-## y scale is the summit height.
+## again casting the sun's shadow, and the ground details standing on it. It also holds the island's
+## trees. Its y scale is the summit height.
 
 ## World units from sea level to the highest cell, chosen by eye in milestone 2. Raising it makes the
 ## mountains steeper and their shadows longer, lowering it flattens the island. Walkability holds the
@@ -26,6 +26,7 @@ func _init() -> void:
 	# start's cast marked when the loader emits from its own _process. Otherwise the first frame of an
 	# island draws all of it as flat fog.
 	process_priority = 1
+	add_child(_trees)
 
 
 ## Replaces the terrain with a new island's chunk meshes.
@@ -63,8 +64,6 @@ func show_island(meshes: Array[ArrayMesh], island: IslandData) -> void:
 		add_child(details)
 	_ridges = _ridge_material()
 	add_child(_ridge_lines())
-	if _trees.get_parent() == null:
-		add_child(_trees)
 	_trees.show_island(island, _material)
 	_apply_lod_bias()
 

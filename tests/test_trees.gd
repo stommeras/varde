@@ -27,10 +27,18 @@ func test_vardes_landing_and_tops_stay_open() -> void:
 		for cell: int in data.vardes:
 			expect(not grown.has(cell), "seed %d: a tree on varde cell %d" % [island_seed, cell])
 		expect(not grown.has(data.start) and not grown.has(data.wreck), "seed %d: a tree on the landing" % island_seed)
+		# Walk the square around each top instead of every tree for every peak.
+		var reach: int = ceili(Peak.ZONE_RADIUS)
 		for peak: Peak in data.peaks:
-			for cell: int in grown:
-				if IslandData.center(cell).distance_to(IslandData.center(peak.cell)) <= Peak.ZONE_RADIUS:
-					expect(false, "seed %d: a tree in the zone of the peak at %d" % [island_seed, peak.cell])
+			for dy: int in range(-reach, reach + 1):
+				for dx: int in range(-reach, reach + 1):
+					var x: int = peak.cell % IslandData.SIZE + dx
+					var y: int = peak.cell / IslandData.SIZE + dy
+					if x < 0 or y < 0 or x >= IslandData.SIZE or y >= IslandData.SIZE:
+						continue
+					var cell: int = IslandData.index(x, y)
+					if grown.has(cell) and IslandData.center(cell).distance_to(IslandData.center(peak.cell)) <= Peak.ZONE_RADIUS:
+						expect(false, "seed %d: a tree in the zone of the peak at %d" % [island_seed, peak.cell])
 
 
 func test_hidden_vardes_stand_among_trees() -> void:
