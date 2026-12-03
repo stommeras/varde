@@ -97,6 +97,7 @@ uniform float glint_snow = 0.002;
 uniform float glint_twinkle = 3.0;
 // Pixels along each side of the square a glint covers. Glow's first blur works at half resolution
 // and drops a single bright pixel, so a glint 1 pixel across never bloomed at any brightness.
+// Raising it gives larger, blockier glints with wider halos.
 uniform float glint_size = 2.0;
 
 varying vec3 world_position;
@@ -141,8 +142,9 @@ float river_ripple(vec2 cell, vec2 flow) {
 }
 
 // A random value from 0 to 1 for the glint_size square holding the pixel at pixel, drawn again
-// glint_twinkle times a second. Each square keeps its own beat, so glints come and go one by one instead of all at once. An integer hash,
-// because a sin() hash loses its randomness at the pixel counts far from the world origin.
+// glint_twinkle times a second. Each square keeps its own beat, so glints come and go one by one
+// instead of all at once. An integer hash, because a sin() hash loses its randomness at the pixel
+// counts far from the world origin.
 float twinkle(vec2 pixel) {
 	uvec2 p = uvec2(ivec2(floor(pixel / glint_size)));
 	uint h = p.x * 1664525u ^ p.y * 1013904223u;
@@ -278,7 +280,8 @@ void light() {
 		vec3 color = ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy);
 		// A glint draws the top step of foam on water, or of snow, past full brightness, so it blooms.
 		// Fog is never water or snow, so it gives nothing away.
-		if (twinkle(world_pixel) < glint_share(int(terrain), facing * attenuation * light_energy, step_offset, NORMAL, LIGHT, VIEW)) {
+		float glints = glint_share(int(terrain), facing * attenuation * light_energy, step_offset, NORMAL, LIGHT, VIEW);
+		if (twinkle(world_pixel) < glints) {
 			int ramp_row = int(terrain) == 0 ? 7 : 6;  // Ramps.Terrain.FOAM or SNOW
 			color = texelFetch(ramps, ivec2(ramp_sizes[ramp_row] - 1, ramp_row), 0).rgb * glow_glint;
 		}

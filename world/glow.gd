@@ -12,15 +12,18 @@ extends WorldEnvironment
 const SOURCE: float = 40.0
 ## How far past full brightness a glint on water or sparkle on snow draws, before the light's tint.
 ## Kept under SOURCE, so glints read as light catching the surface and not as lamps. The night tint
-## takes about two thirds off, so at 6 moon glints showed no halo. At 1.0 they don't glow.
+## takes about two thirds off, so at 6 moon glints showed no halo. Raising it brightens and widens
+## glint halos, toward the lamp's. At 1.0 they don't glow.
 const GLINT: float = 16.0
 ## Glow strength at noon. Raising it makes glints and the zone ring bloom more by day.
 const DAY_INTENSITY: float = 0.4
 ## Glow strength at night, when the lamp and fireflies carry the scene against the blue dark.
 const NIGHT_INTENSITY: float = 1.0
 ## The hour glow starts to grow toward night, when the light starts to tint toward dusk (Sun.TINT_KEYS).
+## Lowering it brings the stronger glow into the afternoon.
 const EVENING_START: float = 19.5
-## The hour glow has faded back to its day strength, when the dawn tint has turned white.
+## The hour glow has faded back to its day strength, when the dawn tint has turned white. Raising it
+## keeps the stronger glow later into the morning.
 const MORNING_END: float = 8.0
 
 ## The sun whose hour sets the glow's strength. Without one, glow stays at DAY_INTENSITY.
