@@ -18,6 +18,10 @@ uniform float amount = 1.0;
 // The tube draws as core where its normal faces the camera more than this. Raising it thins the
 // light middle and widens the dark edges.
 uniform float core_facing = 0.6;
+// How far past full brightness the light middle draws at the top of the pulse, so the ring breathes
+// light. The ring is a long line, so it blooms at far less than the point sources' glow_source.
+// Raising it widens the halo. At 1 the ring doesn't glow.
+uniform float bloom = 2.0;
 
 void fragment() {
 	vec3 world_position = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -25,6 +29,6 @@ void fragment() {
 	if (threshold >= amount) {
 		discard;
 	}
-	vec3 middle = threshold < glow ? core : core_dim;
+	vec3 middle = threshold < glow ? core * mix(1.0, bloom, glow) : core_dim;
 	ALBEDO = dot(NORMAL, VIEW) > core_facing ? middle : rim;
 }

@@ -66,7 +66,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = glow ? vec3(0.0) : vec3(1.0);
-	EMISSION = glow ? lamp_tint_bright : vec3(0.0);
+	EMISSION = glow ? lamp_tint_bright * glow_source : vec3(0.0);
 	vec3 world_position = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_pixel = screen_pixel(world_position, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }

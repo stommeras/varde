@@ -73,6 +73,9 @@ func _ready() -> void:
 	var sun := Sun.new()
 	sun.hour = HOUR
 	add_child(sun)
+	var glow := Glow.new()
+	glow.sun = sun
+	add_child(glow)
 	var steer: Rect2 = _inside().grow(-TURN_MARGIN)
 	var middle: Vector2 = steer.get_center()
 	# A point far out in a random direction, pulled back onto the edge of the turning box.

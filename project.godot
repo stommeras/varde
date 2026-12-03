@@ -128,3 +128,11 @@ wind_gust={
 "type": "float",
 "value": 0.0
 }
+glow_source={
+"type": "float",
+"value": 1.0
+}
+glow_glint={
+"type": "float",
+"value": 1.0
+}

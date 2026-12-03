@@ -81,6 +81,24 @@ uniform float fog_speed = 0.008333333;
 // How many ramp steps the patches move the fog's light up or down. 0 gives an even, dithered grey.
 uniform float fog_steps = 1.5;
 
+// Ramp steps of ripple above which a water pixel lies on a crest that can catch the light. Raising
+// it toward ripple_steps keeps glints to the middle of the crests.
+uniform float glint_crest = 0.5;
+// The share of crest pixels that glint at any moment when the camera looks toward the sun or moon,
+// where its reflection lies. Raising it fills the crests with glints.
+uniform float glint_water = 0.12;
+// The share of glint_water left when the camera looks away from the sun or moon. Raising it toward 1
+// makes the sea glint the same from every heading, 0 leaves it dull with the light behind the camera.
+uniform float glint_away = 0.25;
+// The share of sunlit snow pixels that sparkle at any moment. At 0.004 a sunlit snowfield looked
+// like falling snow.
+uniform float glint_snow = 0.002;
+// Times a second each pixel draws again whether it glints. Raising it makes glints flicker faster.
+uniform float glint_twinkle = 3.0;
+// Pixels along each side of the square a glint covers. Glow's first blur works at half resolution
+// and drops a single bright pixel, so a glint 1 pixel across never bloomed at any brightness.
+uniform float glint_size = 2.0;
+
 varying vec3 world_position;
 // The Ramps.Terrain value whose ramp this pixel uses. Floats, because light() reads it.
 varying float terrain;
@@ -120,6 +138,38 @@ float river_ripple(vec2 cell, vec2 flow) {
 		crest += line * (1.0 - abs(2.0 * phase - 1.0));
 	}
 	return ripple_steps * crest;
+}
+
+// A random value from 0 to 1 for the glint_size square holding the pixel at pixel, drawn again
+// glint_twinkle times a second. Each square keeps its own beat, so glints come and go one by one instead of all at once. An integer hash,
+// because a sin() hash loses its randomness at the pixel counts far from the world origin.
+float twinkle(vec2 pixel) {
+	uvec2 p = uvec2(ivec2(floor(pixel / glint_size)));
+	uint h = p.x * 1664525u ^ p.y * 1013904223u;
+	h ^= h >> 16u;
+	h *= 2246822519u;
+	h ^= h >> 13u;
+	float beat = floor(TIME * glint_twinkle + float(h & 1023u) / 1024.0);
+	h += uint(beat) * 3266489917u;
+	h ^= h >> 15u;
+	h *= 668265263u;
+	h ^= h >> 16u;
+	return float(h & 65535u) / 65536.0;
+}
+
+// The share of pixels that glint here, for a pixel of ramp kind lit at lit, the facing times the
+// shadow, and lifted offset steps by ripples. Water glints on its ripple crests, more where its
+// mirror image of the light faces the camera. normal, light and view are view-space unit vectors.
+// Snow sparkles in full light.
+float glint_share(int kind, float lit, float offset, vec3 normal, vec3 light, vec3 view) {
+	if (kind == 0 && offset > glint_crest) {
+		float toward = dot(reflect(-light, normal), view) * 0.5 + 0.5;
+		return glint_water * mix(glint_away, 1.0, toward) * step(0.5, lit);
+	}
+	if (kind == 6) {
+		return glint_snow * step(0.5, lit);
+	}
+	return 0.0;
 }
 
 void vertex() {
@@ -225,7 +275,14 @@ void light() {
 		// color in sun or moonlight, tinted for the hour.
 		// Fog takes no cast shadows, so fogged land shows only its slopes, and its shadows fall on known land.
 		float attenuation = int(terrain) == 8 ? 1.0 : ATTENUATION;
-		DIFFUSE_LIGHT += ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy) * light_tint(threshold);
+		vec3 color = ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy);
+		// A glint draws the top step of foam on water, or of snow, past full brightness, so it blooms.
+		// Fog is never water or snow, so it gives nothing away.
+		if (twinkle(world_pixel) < glint_share(int(terrain), facing * attenuation * light_energy, step_offset, NORMAL, LIGHT, VIEW)) {
+			int ramp_row = int(terrain) == 0 ? 7 : 6;  // Ramps.Terrain.FOAM or SNOW
+			color = texelFetch(ramps, ivec2(ramp_sizes[ramp_row] - 1, ramp_row), 0).rgb * glow_glint;
+		}
+		DIFFUSE_LIGHT += color * light_tint(threshold);
 	} else if (int(terrain) != 8) {
 		// ATTENUATION is the lamp's falloff with distance times its shadows, and Godot passes
 		// LIGHT_COLOR as color times energy times π, so the two give the share of its full light here.
