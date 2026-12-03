@@ -100,6 +100,11 @@ uniform float glint_twinkle = 3.0;
 // Raising it gives larger, blockier glints with wider halos.
 uniform float glint_size = 2.0;
 
+// The Ramps.Terrain values the glints read.
+const int WATER = 0;
+const int SNOW = 6;
+const int FOAM = 7;
+
 varying vec3 world_position;
 // The Ramps.Terrain value whose ramp this pixel uses. Floats, because light() reads it.
 varying float terrain;
@@ -162,13 +167,12 @@ float twinkle(vec2 pixel) {
 // The share of pixels that glint here, for a pixel of ramp kind lit at lit, the facing times the
 // shadow, and lifted offset steps by ripples. Water glints on its ripple crests, more where its
 // mirror image of the light faces the camera. normal, light and view are view-space unit vectors.
-// Snow sparkles in full light.
 float glint_share(int kind, float lit, float offset, vec3 normal, vec3 light, vec3 view) {
-	if (kind == 0 && offset > glint_crest) {
+	if (kind == WATER && offset > glint_crest) {
 		float toward = dot(reflect(-light, normal), view) * 0.5 + 0.5;
 		return glint_water * mix(glint_away, 1.0, toward) * step(0.5, lit);
 	}
-	if (kind == 6) {
+	if (kind == SNOW) {
 		return glint_snow * step(0.5, lit);
 	}
 	return 0.0;
@@ -279,10 +283,9 @@ void light() {
 		float attenuation = int(terrain) == 8 ? 1.0 : ATTENUATION;
 		vec3 color = ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy);
 		// A glint draws the top step of foam on water, or of snow, past full brightness, so it blooms.
-		// Fog is never water or snow, so it gives nothing away.
 		float glints = glint_share(int(terrain), facing * attenuation * light_energy, step_offset, NORMAL, LIGHT, VIEW);
 		if (twinkle(world_pixel) < glints) {
-			int ramp_row = int(terrain) == 0 ? 7 : 6;  // Ramps.Terrain.FOAM or SNOW
+			int ramp_row = int(terrain) == WATER ? FOAM : SNOW;
 			color = texelFetch(ramps, ivec2(ramp_sizes[ramp_row] - 1, ramp_row), 0).rgb * glow_glint;
 		}
 		DIFFUSE_LIGHT += color * light_tint(threshold);
