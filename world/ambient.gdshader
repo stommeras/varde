@@ -46,8 +46,8 @@ const float LINE_FADE_OUT = 1.5;
 
 // Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
 // carries that kind further downwind.
-const float LINE_SPEED = 1.5;
-const float LINE_GUST = 2.0;
+const float LINE_SPEED = 0.75;
+const float LINE_GUST = 1.0;
 const float LEAF_DRIFT = 0.3;
 const float LEAF_GUST = 3.0;
 const float SNOW_SPEED = 2.0;
