@@ -66,9 +66,12 @@ static func crags(eroded: PackedFloat32Array, rng: RandomNumberGenerator) -> Pac
 	for y: int in size:
 		for x: int in size:
 			var i: int = IslandData.index(x, y)
+			# The detail starts at 0.15, more than ROCK above the sea, so the coast stays where erosion
+			# left it. A floor of 0.001 here lifted the land just above the sea to one flat height, a
+			# strip a few cells wide along the coast. Rivers found no way down across it and filled it
+			# as a still lake that ran along the shore before it reached the sea.
 			if height[i] > 0.0:
-				# Never below the sea, so the coast stays where erosion left it.
-				height[i] = maxf(height[i] + rock.get_noise_2d(x, y) * ROCK * smoothstep(0.15, 0.5, height[i]), 0.001)
+				height[i] += rock.get_noise_2d(x, y) * ROCK * smoothstep(0.15, 0.5, height[i])
 	# The detail moved the top a little, so scale once more, straight this time.
 	_scale(height, false)
 	return height

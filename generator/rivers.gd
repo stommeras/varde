@@ -34,7 +34,9 @@ const FLOW_SMOOTHING: int = 2
 ## Erosion leaves pits of tens to a few hundred cells on the flat lowland by the coast, where the sea
 ## shader drew them as pale pools of surf. Below sea level, a larger area is a basin of its own. Each
 ## river that reaches the sea checks this many cells before it ends, so raising it slows the step.
-const SEA_PIT_CELLS: int = 500
+## At 500, basins of 602 to 1,813 cells on seeds 0, 5 and 8 stayed sea, and 3 or 4 rivers each ended
+## in them, inland pools of surf behind a strip of beach.
+const SEA_PIT_CELLS: int = 2000
 
 ## The eight neighbors as column and row offsets, with the distance to each, so diagonal slopes
 ## aren't overstated.

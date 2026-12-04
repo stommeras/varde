@@ -54,3 +54,51 @@ func test_depth_and_flow_follow_the_rivers() -> void:
 				var flow := Vector2(data.river_flow[a * 2] - 127, data.river_flow[a * 2 + 1] - 127) / 127.0
 				# Smoothing over a bend turns the flow, but never against the river.
 				expect(flow.dot(way) > 0.0, "seed %d: river %d runs upstream at step %d" % [island_seed, r, k])
+
+
+## A river that reaches the sea runs into it as moving water, so its mouth opens onto the coast. A
+## flat strip of land along the coast once turned the last stretch of most rivers into a still lake
+## that ran parallel to the shore before it touched the sea, which read as a pool behind the beach.
+func test_rivers_run_into_the_sea() -> void:
+	# Land cells before the sea that must be running water. A hollow a few cells up can still fill as a
+	# puddle the river crosses, as on seed 2, which reads as part of the channel.
+	const MOUTH: int = 2
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		var mouths: int = 0
+		var stilled: int = 0
+		for r: int in data.rivers.size():
+			var path: PackedInt32Array = data.rivers[r]
+			if data.height[path[-1]] > 0.0:
+				continue
+			mouths += 1
+			expect(_open_sea(data, path[-1]), "seed %d: river %d ends in a basin closed off from the sea" % [island_seed, r])
+			for k: int in range(maxi(path.size() - 1 - MOUTH, 0), path.size() - 1):
+				var i: int = path[k]
+				var flow := Vector2(data.river_flow[i * 2] - 127, data.river_flow[i * 2 + 1] - 127)
+				if data.lake[i] == 1 or flow.length() < 64.0:
+					stilled += 1
+					break
+		expect(stilled == 0, "seed %d: %d of %d river mouths end in still water" % [island_seed, stilled, mouths])
+
+
+## True when the sea cell sea connects to the grid's edge, or to more cells than any inland basin has.
+## Flooding the whole sea of an island takes seconds.
+static func _open_sea(data: IslandData, sea: int) -> bool:
+	var size: int = IslandData.SIZE
+	var seen: Dictionary[int, bool] = {sea: true}
+	var queue := PackedInt32Array([sea])
+	var head: int = 0
+	while head < queue.size() and queue.size() < 20000:
+		var cell: int = queue[head]
+		head += 1
+		var x: int = cell % size
+		var y: int = cell / size
+		if x == 0 or y == 0 or x == size - 1 or y == size - 1:
+			return true
+		for k: int in 8:
+			var n: int = IslandData.index(x + Rivers.NEIGHBOR_X[k], y + Rivers.NEIGHBOR_Y[k])
+			if not seen.has(n) and data.height[n] <= 0.0:
+				seen[n] = true
+				queue.append(n)
+	return queue.size() >= 20000
