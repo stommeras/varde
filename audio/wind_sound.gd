@@ -2,7 +2,7 @@ class_name WindSound
 extends Node
 ## The sound of the wind. Calm air is quiet but for a soft breath now and then, and gusts bring in a
 ## rumble and a whistle that grow with height. The gusts follow Wind.gust() on the clock Ambient
-## keeps, so a gust sounds as the leaves and snow blow.
+## keeps, eased by swell(), so a gust is heard as the leaves and snow blow.
 
 ## The seed of the wind's noise. The wind doesn't depend on the island (see Wind), so it is fixed.
 const NOISE_SEED: int = 152
@@ -13,6 +13,12 @@ const NOISE_SEED: int = 152
 ## the summit, a few dB over a breath.
 const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.06, Synth.WindLayer.HIGH: 0.03 }
 const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.15, Synth.WindLayer.HIGH: 0.18 }
+## Seconds each of swell()'s two stages takes to close about two thirds of the gap to a rising and
+## a falling gust. Wind.gust() goes from calm to full in about a second, which the leaves show well
+## but which made the sound start and stop abruptly. At 1.5 and 2.5 a gust swells in over about 5 s
+## and dies away over about 8 s. Raising them makes the wind smoother and short gusts quieter.
+const SWELL_RISE: float = 1.5
+const SWELL_FALL: float = 2.5
 ## The whistle's playback speed in calm air and in a full gust. A faster whistle sounds higher and
 ## harder, so raising GUST_PITCH makes gusts shriek more.
 const CALM_PITCH: float = 0.9
@@ -36,6 +42,8 @@ var _summit: float = 1.0
 var _players: Dictionary[Synth.WindLayer, AudioStreamPlayer] = {}
 var _breath := AudioStreamPlayer.new()
 var _breaths: Array[AudioStreamWAV] = []
+## The heard gust as swell() eases it, with its last stage in y.
+var _swell := Vector2.ZERO
 ## Seconds of play until the next breath.
 var _breath_in: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -65,9 +73,21 @@ static func level(layer: Synth.WindLayer, gust: float, height: float) -> float:
 	return lerpf(SEA_LEVEL[layer], SUMMIT[layer], height) * gust
 
 
+## swell eased toward the gust strength gust over delta seconds, through two stages in a row so a
+## gust starts and ends gently. The heard gust is the result's y.
+static func swell(stages: Vector2, gust: float, delta: float) -> Vector2:
+	return Vector2(_ease(stages.x, gust, delta), _ease(stages.y, stages.x, delta))
+
+
+static func _ease(value: float, target: float, delta: float) -> float:
+	var seconds: float = SWELL_RISE if target > value else SWELL_FALL
+	return lerpf(value, target, 1.0 - exp(-delta / seconds))
+
+
 ## Starts the wind over island.
 func start(island: IslandData) -> void:
 	_island = island
+	_swell = Vector2.ONE * Wind.gust(Wind.now)
 	if not island.peaks.is_empty():
 		_summit = maxf(island.height[island.peaks[0].cell] * IslandTerrain.SUMMIT_HEIGHT, 0.001)
 	_apply(0.0)
@@ -81,7 +101,8 @@ func _process(delta: float) -> void:
 
 
 func _apply(delta: float) -> void:
-	var gust: float = Wind.gust(Wind.now)
+	_swell = swell(_swell, Wind.gust(Wind.now), delta)
+	var gust: float = _swell.y
 	var height: float = clampf(Player.height_at(_island, player.grid_position) / _summit, 0.0, 1.0)
 	for layer: Synth.WindLayer in _players:
 		_players[layer].volume_linear = level(layer, gust, height)
