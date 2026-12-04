@@ -2,8 +2,8 @@ class_name PauseMenu
 extends CanvasLayer
 ## Pauses the run behind "Fortsett" and "Avslutt" in the middle of the screen, with the volume under
 ## them and the controls listed on both sides as drawn keys. Escape or "Fortsett" resumes the run, and
-## "Avslutt" ends it and goes back to the title screen. The game scene opens it, since there is no saving and a stray
-## Escape shouldn't throw a run away.
+## "Avslutt" ends it and goes back to the title screen. The game scene opens it, since there is no
+## saving and a stray Escape shouldn't throw a run away.
 
 ## How much of the run shows through the dimmed background. Raising it dims the run more.
 const DIM: float = 0.6
@@ -18,6 +18,8 @@ const KEY_GAP: int = 2
 const SETTINGS: String = "user://settings.cfg"
 ## The volume slider's step. At 0.1 the arrow keys reach silence or full volume in ten presses.
 const VOLUME_STEP: float = 0.1
+## Godot's master bus, which every sound plays through, so the slider sets all of them.
+const MASTER_BUS: int = 0
 
 ## The controls list, one row per thing to do: the translation key of what it does, the actions it
 ## covers, and its keys. The keys come in groups with "eller" between them, and each group lists its
@@ -39,6 +41,7 @@ const CONTROLS: Array[Dictionary] = [
 var _resume := Button.new()
 ## VersionLabel hides itself without a version, so the seed shows it again once it has text.
 var _seed := VersionLabel.new()
+var _settings := ConfigFile.new()
 
 
 func _ready() -> void:
@@ -88,11 +91,12 @@ func show_seed(island_seed: int) -> void:
 	_seed.show()
 
 
+# Also applies the saved volume. The game scene makes the menu when a run starts, before any sound
+# plays, so this is the one place that needs it.
 func _volume_slider() -> HSlider:
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	var volume: float = settings.get_value("sound", "volume", 1.0)
-	AudioServer.set_bus_volume_linear(0, volume)
+	_settings.load(SETTINGS)
+	var volume: float = _settings.get_value("sound", "volume", 1.0)
+	AudioServer.set_bus_volume_linear(MASTER_BUS, volume)
 	var slider := HSlider.new()
 	slider.max_value = 1.0
 	slider.step = VOLUME_STEP
@@ -102,11 +106,9 @@ func _volume_slider() -> HSlider:
 
 
 func _set_volume(volume: float) -> void:
-	AudioServer.set_bus_volume_linear(0, volume)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	settings.set_value("sound", "volume", volume)
-	settings.save(SETTINGS)
+	AudioServer.set_bus_volume_linear(MASTER_BUS, volume)
+	_settings.set_value("sound", "volume", volume)
+	_settings.save(SETTINGS)
 
 
 func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:

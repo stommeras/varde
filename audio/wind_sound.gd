@@ -8,8 +8,9 @@ extends Node
 const NOISE_SEED: int = 152
 ## Volume, from 0 to 1, of each layer at sea level and on the summit in a full gust. Raising the
 ## summit values makes the mountains windier, raising the sea-level ones fills the shore with wind.
+## The summit values sum to under 1 / Synth.PEAK, so the two layers can't clip together.
 const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.2, Synth.WindLayer.HIGH: 0.05 }
-const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.6, Synth.WindLayer.HIGH: 0.7 }
+const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.5, Synth.WindLayer.HIGH: 0.6 }
 ## The share of a layer's volume left in calm air. Lowering one makes the gusts stand out more.
 const CALM: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.6, Synth.WindLayer.HIGH: 0.15 }
 ## The whistle's playback speed in calm air and in a full gust. A faster whistle sounds higher and
