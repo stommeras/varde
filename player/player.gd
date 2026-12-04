@@ -85,6 +85,8 @@ var walked_path := WalkedPath.new()
 func _ready() -> void:
 	# The player starts facing south, toward the camera.
 	_figure.face(Vector2.DOWN)
+	_figure.ground = func(offset: Vector2) -> float:
+		return height_at(_island, grid_position + offset) - height_at(_island, grid_position)
 	add_child(_figure)
 	# Hidden until place() puts it on an island, so it doesn't stand at the grid's corner meanwhile.
 	visible = false

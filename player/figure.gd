@@ -2,8 +2,8 @@ class_name Figure
 extends Node3D
 ## The figure the player sees walking, built from spheres, capsules and boxes and drawn by
 ## figure.gdshader in the colors of Ramps.FIGURE. Legs swing from the hips and bend at the knees, and
-## arms swing from the shoulders and bend at the elbows. Its feet stand on the node's position, and it
-## faces -z until face() turns it.
+## arms swing from the shoulders and bend at the elbows. Its feet stand on the node's position, or on
+## ground where it is set, and it faces -z until face() turns it.
 
 const SHADER: Shader = preload("res://player/figure.gdshader")
 ## The color of the parts terrain hides, the lightest step of a ramp in Ramps.FIGURE.
@@ -27,6 +27,8 @@ const BOB: float = 0.1
 ## Radians the body leans forward from the feet at full walking speed. Raising it makes the figure
 ## push harder into its walk.
 const LEAN: float = 0.12
+## World units from a hip to its knee, and from the knee to the ankle at the middle of the boot.
+const LEG: float = 0.16 * HEIGHT
 ## How far the legs swing forward and back from the hips, in radians. Raising it lengthens the stride.
 const LEG_SWING: float = 0.55
 ## How far a knee bends as its leg swings forward, in radians.
@@ -44,6 +46,11 @@ const HOLD_ELBOW: float = 0.6
 ## bob more. At ARM_SWING the lamp swung wide at the side and its pool lurched with every step.
 const HOLD_SWAY: float = 0.06
 
+## The ground's height under the figure, as a function of a Vector2 offset from the node's position,
+## x east and y south in world units. It returns world units above the node's position. Each foot
+## lands on it, so on a slope the uphill knee bends and the body drops for the downhill foot. Without
+## it the ground is flat.
+var ground: Callable
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _shoulders: Array[Node3D] = []
@@ -68,7 +75,7 @@ func _init() -> void:
 	add_child(_body)
 	var u: float = HEIGHT
 	var hip_y: float = 0.34 * u
-	var leg: float = 0.16 * u
+	var leg: float = LEG
 	# Torso and pack. The torso is flattened front to back, so the side view is slimmer than the front.
 	var torso := _part(_capsule(0.13 * u, 0.36 * u), Ramps.FigurePart.COAT, _body, Vector3(0, 0.5 * u, 0))
 	torso.scale = Vector3(1.0, 1.0, 0.75)
@@ -128,6 +135,7 @@ func walk(walked: float, pace: float = 1.0) -> void:
 		_knees[side].rotation.x = -KNEE_BEND * maxf(0.0, cos(phase + side * PI)) * amount
 		_shoulders[side].rotation.x = -swing * ARM_SWING
 		_elbows[side].rotation.x = ELBOW_BEND * (1.0 + maxf(0.0, -swing))
+	_reach_ground()
 	# The right arm holds the lamp out from the moment it comes out. Easing it up with the light took
 	# the quarter of a minute the light takes to fade in.
 	var hold: float = 1.0 if lamp.lit > 0.0 else 0.0
@@ -136,6 +144,36 @@ func walk(walked: float, pace: float = 1.0) -> void:
 	_elbows[1].rotation.x = lerpf(_elbows[1].rotation.x, HOLD_ELBOW, hold)
 	# The lantern hangs straight down from the hand, whatever angle the arm and the lean give it.
 	lamp.rotation.x = _lean - _shoulders[1].rotation.x - _elbows[1].rotation.x
+
+
+## Where the ankle of the leg on side stands, 0 left and 1 right, in the figure's space.
+func ankle(side: int) -> Vector3:
+	return _body.transform * _hips[side].transform * _knees[side].transform * Vector3(0, -LEG, 0)
+
+
+# Moves each foot of the swung pose up or down by the ground under it, and bends the hip and knee so
+# the foot reaches it. The legs are straight at a footfall, so the body drops by the lower foot's
+# depth for that leg to reach, and the other knee bends more.
+func _reach_ground() -> void:
+	if not ground.is_valid():
+		return
+	var feet: Array[Vector3] = []
+	var drop: float = 0.0
+	for side: int in 2:
+		var foot: Vector3 = ankle(side)
+		var rise: float = ground.call(Vector2(foot.x, foot.z))
+		feet.append(foot + Vector3(0.0, rise, 0.0))
+		drop = minf(drop, rise)
+	_body.position.y += drop
+	for side: int in 2:
+		# The body turns about y and leans about its x, so a vertical move stays in the leg's y-z plane.
+		var reach: Vector3 = _body.transform.affine_inverse() * feet[side] - _hips[side].position
+		var length: float = clampf(Vector2(reach.y, reach.z).length(), 0.001, 2.0 * LEG)
+		# Two bones of the same length LEG make an isosceles triangle, with the thigh opened by bend
+		# from the line hip to foot and the shin folded back by twice that.
+		var bend: float = acos(length / (2.0 * LEG))
+		_hips[side].rotation.x = atan2(-reach.z, -reach.y) + bend
+		_knees[side].rotation.x = -2.0 * bend
 
 
 ## Hides the silhouette below the world height waterline, where the figure stands in water. A
