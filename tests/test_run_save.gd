@@ -86,5 +86,5 @@ func test_restored_knowledge_shows_without_fog() -> void:
 
 
 func test_the_title_screen_has_its_texts() -> void:
-	for key: String in ["CONTINUE_RUN", "NEW_ISLAND_WARNING", "NEW_ISLAND_CONFIRM", "BACK"]:
+	for key: String in ["CONTINUE_RUN", "NEW_ISLAND_WARNING", "EXPLORE", "SEED", "RANDOM_SEED", "BACK"]:
 		expect(TranslationServer.translate(key) != key, "%s has no text" % key)

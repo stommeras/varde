@@ -1,10 +1,11 @@
 extends Control
 ## The title screen, and the game's main scene. The backdrop island pans behind the menu. "Ny øy"
-## generates an island from the seed in the seed field, or from a random seed when the field is empty,
-## with the backdrop dimmed behind the loading bar, and then starts the run. When a run is saved,
-## "Fortsett å utforske" stands above "Ny øy" and continues it, and "Ny øy" asks first, since it
-## deletes the saved run. "Innstillinger" opens the SettingsMenu in place of the buttons, so the player
-## can set the volume before a run. The buttons stand on a PaperUI card under the title.
+## swaps the buttons for the new-island card, with a seed field, "Utforsk" and "Tilbake". "Utforsk"
+## generates an island from the seed, or from a random seed when the field is empty, with the backdrop
+## dimmed behind the loading bar, and then starts the run. When a run is saved, "Fortsett å utforske"
+## stands above "Ny øy" and continues it, and the new-island card warns that "Utforsk" deletes it.
+## "Innstillinger" opens the SettingsMenu in place of the buttons, so the player can set the volume
+## before a run. The buttons stand on a PaperUI card under the title.
 
 const GAME: PackedScene = preload("res://game/game.tscn")
 ## Seconds the backdrop takes to dim when a run starts.
@@ -21,6 +22,7 @@ var _backdrop := Backdrop.new()
 var _veil := ColorRect.new()
 var _menu := CenterContainer.new()
 var _new_island := Button.new()
+var _explore: Button = PaperUI.key("EXPLORE", true)
 var _seed_field := LineEdit.new()
 var _loader := IslandLoader.new()
 ## The saved run, or null. A new island deletes it.
@@ -28,9 +30,8 @@ var _save: RunSave = RunSave.read()
 ## True while the run starting is the saved one.
 var _continuing: bool = false
 var _column := VBoxContainer.new()
-## Replaces _column on the card while it asks whether a new island may delete the saved run.
-var _confirm := VBoxContainer.new()
-var _back := Button.new()
+## Replaces _column on the card while the player picks the seed of a new island.
+var _new_card := VBoxContainer.new()
 var _settings_menu := SettingsMenu.new()
 var _settings_key: Button = PaperUI.key("SETTINGS", false)
 var _fade: Tween
@@ -75,17 +76,8 @@ func _ready() -> void:
 		_column.add_child(first)
 	_new_island.text = tr("NEW_ISLAND")
 	PaperUI.style_key(_new_island, _save == null)
-	_new_island.pressed.connect(_start)
+	_new_island.pressed.connect(_show_new.bind(true))
 	_column.add_child(_new_island)
-
-	# Below the keys, since most runs start on a random seed.
-	_seed_field.placeholder_text = tr("SEED_OPTIONAL")
-	_seed_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_seed_field.custom_minimum_size.x = SEED_WIDTH
-	_seed_field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	PaperUI.style_field(_seed_field)
-	_seed_field.text_submitted.connect(_start.unbind(1))
-	_column.add_child(_seed_field)
 	_settings_key.pressed.connect(_show_settings.bind(true))
 	_column.add_child(_settings_key)
 	# The web build can't close its tab, so it has no way out to show.
@@ -95,7 +87,7 @@ func _ready() -> void:
 		PaperUI.style_minor_key(quit)
 		quit.pressed.connect(get_tree().quit)
 		_column.add_child(quit)
-	_build_confirm(card)
+	_build_new_card(card)
 	_settings_menu.back.connect(_show_settings.bind(false))
 	card.add_child(_settings_menu)
 	# Hidden until the player tabs or uses the arrow keys, like focus-visible on the web.
@@ -109,32 +101,48 @@ func _ready() -> void:
 	add_child(_loader)
 
 
-# Builds the question "Ny øy" asks on card when a run is saved, hidden until then.
-func _build_confirm(card: PanelContainer) -> void:
-	_confirm.add_theme_constant_override("separation", 12)
-	_confirm.hide()
-	card.add_child(_confirm)
-	var warning := Label.new()
-	warning.text = tr("NEW_ISLAND_WARNING")
-	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	warning.add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.INK][0])
-	_confirm.add_child(warning)
-	var replace := PaperUI.key("NEW_ISLAND_CONFIRM", false)
-	replace.pressed.connect(_start_new)
-	_confirm.add_child(replace)
-	_back.text = tr("BACK")
-	PaperUI.style_key(_back, true)
-	_back.pressed.connect(_ask_new.bind(false))
-	_confirm.add_child(_back)
+# Builds the new-island card on card, hidden until "Ny øy". The seed field sits here and not among
+# the title's keys, where a gamepad player had to pass it, and later options for a run can join it.
+func _build_new_card(card: PanelContainer) -> void:
+	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
+	_new_card.add_theme_constant_override("separation", 12)
+	_new_card.hide()
+	card.add_child(_new_card)
+	# Taking the place of a separate question, so a saved run costs no extra press to replace.
+	if _save != null:
+		var warning := Label.new()
+		warning.text = tr("NEW_ISLAND_WARNING")
+		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		warning.add_theme_color_override("font_color", ink)
+		_new_card.add_child(warning)
+	var seed_row := HBoxContainer.new()
+	seed_row.add_theme_constant_override("separation", 12)
+	seed_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_new_card.add_child(seed_row)
+	var seed_label := Label.new()
+	seed_label.text = tr("SEED")
+	seed_label.add_theme_color_override("font_color", ink)
+	seed_row.add_child(seed_label)
+	_seed_field.placeholder_text = tr("RANDOM_SEED")
+	_seed_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seed_field.custom_minimum_size.x = SEED_WIDTH
+	PaperUI.style_field(_seed_field)
+	_seed_field.text_submitted.connect(_start_new.unbind(1))
+	seed_row.add_child(_seed_field)
+	_explore.pressed.connect(_start_new)
+	_new_card.add_child(_explore)
+	var back := PaperUI.key("BACK", false)
+	back.pressed.connect(_show_new.bind(false))
+	_new_card.add_child(back)
 
 
-# Shows the question in place of the menu, or the menu again. Going back is the red key and takes
-# the focus, so a stray Enter keeps the saved run.
-func _ask_new(asking: bool) -> void:
-	_column.visible = not asking
-	_confirm.visible = asking
-	if asking:
-		_back.grab_focus(true)
+# Shows the new-island card in place of the buttons, or the buttons again with "Ny øy" focused.
+# "Utforsk" takes the focus, so A or Enter twice starts a random island.
+func _show_new(on: bool) -> void:
+	_column.visible = not on
+	_new_card.visible = on
+	if on:
+		_explore.grab_focus(true)
 	else:
 		_new_island.grab_focus(true)
 
@@ -150,24 +158,16 @@ func _show_settings(on: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _confirm.visible and event.is_action_pressed("ui_cancel"):
+	if _new_card.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_ask_new(false)
+		_show_new(false)
 
 
 # A click outside the seed field ends editing, and Enter starts the run again.
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and _seed_field.has_focus():
-		_new_island.grab_focus(true)
-
-
-# "Ny øy", which asks first when it would delete a saved run.
-func _start() -> void:
-	if _save != null:
-		_ask_new(true)
-	else:
-		_start_new()
+		_explore.grab_focus(true)
 
 
 func _start_new() -> void:
