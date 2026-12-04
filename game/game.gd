@@ -1,8 +1,9 @@
 class_name Game
 extends Node3D
 ## One run on one island. The title screen generates the island and hands it over. Run on its own, the
-## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape or Start
-## pauses the run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
+## scene generates it on a background thread behind "Kartlegger øya". The island then shows through
+## the game camera at the view values in SPEC.md. Once the island shows, Escape or Start pauses the
+## run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
 ## The clock runs from Sun.START_HOUR once the island shows and stops at the second F on the summit.
 ## G toggles god mode in debug builds. Ending the run on the summit fades to the end screen.

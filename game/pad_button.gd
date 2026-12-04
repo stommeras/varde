@@ -4,6 +4,7 @@ extends Control
 ## follow where a button sits rather than what it is called, since Xbox, PlayStation and Steam Deck
 ## pads print different names on the same buttons.
 
+## The buttons and sticks a PadButton can draw. A is the bottom face button.
 enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, BACK, START, LB, RB, LT, RT }
 
 ## Pixels down every glyph, the same as a KeyCap, so they line up with the keys and labels in a row.

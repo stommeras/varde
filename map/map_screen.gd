@@ -1,14 +1,14 @@
 class_name MapScreen
 extends CanvasLayer
 ## The map screen, a square sheet about 90% of the screen's height with the run still going on both
-## sides. M opens and closes it, and Escape closes it too. A gamepad pans it with the right stick and
-## zooms it with the triggers. The map is ink on paper at one pixel per
-## cell, drawn by map.gdshader into a 1024×1024 SubViewport, which redraws whenever the player learns
-## new cells. The sheet follows the player until the player drags it, and the mouse wheel or + and -
-## zoom it, and it keeps its zoom between closing and reopening it. North is always up. A red dot
-## shows the player, with a pointer on its edge the way the figure faces and a faint wedge the way the
-## camera looks, and a small cairn shows each varde the player has built. A hollow cairn shows each
-## old varde the player has found, and only those, so a survey doesn't give away a marked way up. God
+## sides. M opens and closes it, and Escape closes it too. A gamepad pans it with the right stick
+## and zooms it with the triggers. The map is ink on paper at one pixel per cell, drawn by
+## map.gdshader into a 1024×1024 SubViewport, which redraws whenever the player learns new cells.
+## The sheet follows the player until the player drags it, and the mouse wheel or + and - zoom it,
+## and it keeps its zoom between closing and reopening it. North is always up. A red dot shows the
+## player, with a pointer on its edge the way the figure faces and a faint wedge the way the camera
+## looks, and a small cairn shows each varde the player has built. A hollow cairn shows each old
+## varde the player has found, and only those, so a survey doesn't give away a marked way up. God
 ## mode shows them all. A list beside the sheet names the notes the player has read, and a click on
 ## one shows it again under the list, with a red ring around its cell on the map.
 
@@ -217,7 +217,8 @@ static func note_titles(read_notes: PackedInt32Array, wreck: int) -> PackedStrin
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed("map") or event.is_action_pressed("ui_cancel"):
+	# Start closes the map as Escape does, so the pause menu never opens over it.
+	if event.is_action_pressed("map") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		close()
 	elif event.is_action_pressed("zoom_in"):

@@ -167,6 +167,7 @@ func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
 func _pad_row(groups: Array) -> HBoxContainer:
 	var pad := HBoxContainer.new()
 	pad.add_theme_constant_override("separation", 8)
+	pad.hide()
 	for i: int in groups.size():
 		if i > 0:
 			pad.add_child(_label("CONTROL_OR"))
@@ -202,7 +203,7 @@ func _label(text_key: String) -> Label:
 
 
 func _process(_delta: float) -> void:
-	if not visible or _pads[0].visible == Gamepad.active and _keys[0].visible != Gamepad.active:
+	if not visible or _keys[0].visible != Gamepad.active:
 		return
 	for keys: Control in _keys:
 		keys.visible = not Gamepad.active
