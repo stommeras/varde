@@ -149,10 +149,22 @@ Generation runs on a background thread behind a short "charting the island" scre
   - Deep water slows the player. Up to 2 cells from the bank the player walks at full speed, and from there the speed eases down to 0.6 at 4 cells in (`Walkability.speed()`). A stream never slows the player, and a wide river slows them gradually toward its middle, and the legs swing shorter at the lower pace. The figure sinks on the same scale, up to 0.7 world units, about to the waist, easing over 0.2 s. The river is drawn on the ground, so the terrain hides the sunken legs, and the silhouette pass skips everything below the water's surface, or it drew the legs in coat color through the water. A flat 0.7 on every river cell gave a short tick of slowdown on narrow streams that felt like lag. Forest and marsh walk at full speed: they cover large areas, and the map is blank until you see them, so a penalty there stretched the run without giving a route choice. At 0.75 and 0.6, they put the walk at or below the 3.5 cells per second that felt slow.
   - The player starts on the landing beach, beside the shipwreck (generator step 6), on a cell that reaches at least 20,000 cells, so a cove walled in by cliffs can't trap them. From there 99.8 to 100% of the main island's open land, off lakes and cliffs, is reachable on seeds 0 to 4.
 
+## Sound
+
+Code makes every sound, as it makes the terrain and the sprites, so there are no sound files to license. `audio/synth.gd` renders buffers of samples from a seed when a run starts and returns them as looping `AudioStreamWAV`s. It holds no nodes, so tests check that the same seed gives the same buffer, that nothing clips, and that a loop has no click at its seam. If a sound can't be made well in code, it may use a CC0 recording, and the issue for that sound says why.
+
+- Every filter runs in the synth, before the buffer plays. The web build's default "Sample" playback hands sounds to the browser's own audio, where Godot's bus effects and `AudioStreamGenerator` don't run.
+- Loops play with "Stream" playback (`AudioServer.PLAYBACK_TYPE_STREAM`), which Godot mixes itself. In "Sample" playback the web build loops a buffer by starting it again when the browser reports it has ended, which left a gap every 10 s. Short one-off sounds can stay on "Sample", where they start sooner.
+- The browser holds audio until the first click or key. The title screen needs one to start a run, so the game's sound never waits for it.
+- The wind is quiet in calm air and sounds in gusts (`audio/wind_sound.gd`). The wind gusts about 30% of the time. In a gust a rumble and a whistle with a wandering band come in, louder with height. Both follow `Wind.gust()` on the clock that moves the trees and particles, so a gust is heard as the leaves blow. That gust goes from calm to full in about a second, which sounded abrupt, so the sound eases it through two stages in a row (`WindSound.swell()`). A gust swells in over about 5 s and dies away over about 8 s, and starts and ends gently. The filters are baked into the buffers, so the wind grows brighter by shifting the mix from the rumble to the whistle, and gusts also play the whistle faster, which raises its pitch. In calm air a soft breath of wind plays every 15 to 40 s, picked from 4 rendered variants. A first version kept the rumble playing in calm air at about -14 dB on the shore and reached 0.5 and 0.6 on the summit, which sounded like a storm in a wind tunnel. A full gust now plays at about -36 dB on the shore and -27 dB on the summit, and a breath peaks a few dB under that.
+- The pause menu has a volume slider for the master bus, saved in `user://settings.cfg`. The wind keeps playing while the menu is open, so the slider can be heard.
+- The sea, rivers, footsteps, the varde, paper, birds, night sounds and the reveal motif each have an issue in milestone 7. Music is at most a few notes at the reveal.
+
 ## Project layout
 
 ```
 generator/   pure GDScript classes: noise, rivers, features, route, vardes, notes -> IslandData
+audio/       sounds made in code, and the nodes that play them
 game/        the title screen, which is the main scene, and the game scene for one run
 world/       terrain mesh chunks, the terrain shader, the camera, the sun, the island loader, decoration scattering, the color ramps
 player/      movement checked against the grid, and the 3D figure
@@ -169,7 +181,8 @@ tests/       headless generator tests
 3. **Walking.** The title screen and the game scene, then the player, camera, walkability and the ground details. The terrain fade in front of the player was dropped later, when the fog became a solid layer.
 4. **Exploring.** Line of sight, the knowledge texture, fog that clears where you look, peaks and surveying, and the map screen with contour lines.
 5. **The summit.** Contenders, the landing beach with the shipwreck, the old vardes up the mountains with their notes, the varde on the summit, the end screen, and the controls shown in the game.
-6. **Polish.** Generated trees, the day cycle with moving shadows and the lamp, particles, glow and sound.
+6. **Polish.** Generated trees, the day cycle with moving shadows and the lamp, particles and glow.
+7. **Sound.** Sound made in code: the wind, the sea and rivers, footsteps, the varde and paper, birds and night sounds, and a motif at the summit's reveal.
 
 Work is tracked as GitHub issues, one GitHub milestone per milestone above. Ideas for after these milestones carry the `later` label, and values to adjust after playtesting carry `tuning`.
 
