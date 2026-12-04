@@ -48,7 +48,7 @@ func test_moves_slide_along_walls() -> void:
 
 func test_input_actions_have_wasd_and_arrows() -> void:
 	for action: String in ["move_left", "move_right", "move_up", "move_down"]:
-		expect(InputMap.has_action(action) and InputMap.action_get_events(action).size() == 2,
+		expect(InputMap.has_action(action) and InputMap.action_get_events(action).filter(func(event: InputEvent) -> bool: return event is InputEventKey).size() == 2,
 			"%s lacks its two keys" % action)
 
 
@@ -91,7 +91,8 @@ func test_turning_and_surveying_have_their_own_keys() -> void:
 	var keys: Dictionary[String, Key] = {"turn_left": KEY_Q, "turn_right": KEY_E, "survey": KEY_F}
 	for action: String in keys:
 		var events: Array[InputEvent] = InputMap.action_get_events(action) if InputMap.has_action(action) else []
-		expect(events.size() == 1 and (events[0] as InputEventKey).physical_keycode == keys[action], "%s isn't on its key" % action)
+		var on_keys: Array[InputEvent] = events.filter(func(event: InputEvent) -> bool: return event is InputEventKey)
+		expect(on_keys.size() == 1 and (on_keys[0] as InputEventKey).physical_keycode == keys[action], "%s isn't on its key" % action)
 
 
 ## The zoom steps stop at both ends and land on the step the player chose.

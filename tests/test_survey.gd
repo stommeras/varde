@@ -75,7 +75,7 @@ func test_the_walk_to_the_top_ends_beside_it() -> void:
 
 
 func test_survey_has_its_key() -> void:
-	expect(InputMap.has_action("survey") and InputMap.action_get_events("survey").size() == 1, "survey lacks its key")
+	expect(InputMap.has_action("survey") and InputMap.action_get_events("survey").any(func(event: InputEvent) -> bool: return event is InputEventKey), "survey lacks its key")
 
 
 func test_a_varde_builds_bottom_first() -> void:

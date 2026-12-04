@@ -78,7 +78,8 @@ func start(island: IslandData) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _open >= 0 and (event.is_action_pressed("survey") or event.is_action_pressed("ui_cancel")):
+	# Start closes the note as Escape does, so the pause menu never opens over it.
+	if _open >= 0 and (event.is_action_pressed("survey") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
 		get_viewport().set_input_as_handled()
 		_close()
 		return

@@ -72,6 +72,12 @@ func _shortcut_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("fullscreen"):
 		return
 	get_viewport().set_input_as_handled()
+	toggle_fullscreen()
+
+
+## Switches between fullscreen and a window, and remembers the choice in the desktop builds. F11 and
+## the pause menu's button both call it.
+static func toggle_fullscreen() -> void:
 	var fullscreen: bool = DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	if not OS.has_feature("web"):
