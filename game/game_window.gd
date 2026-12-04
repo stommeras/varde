@@ -25,8 +25,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	if not OS.has_feature("web") and saved_fullscreen(SETTINGS):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	# Compatibility, the web build's renderer, blits the bars over the game whatever the order, so
-	# there the bars stay black.
+	# Compatibility, the web build's renderer, blits the bars over the game whatever the order. On the
+	# web, game/web_shell.html sizes the canvas to the picture instead, and the page's sea shows around it.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		return
 	_bars = RenderingServer.viewport_create()

@@ -29,7 +29,7 @@
   }
   html, body, #canvas { margin: 0; padding: 0; border: 0; }
   body { background: var(--sea); overflow: hidden; touch-action: none; }
-  #canvas { display: block; }
+  #canvas { display: block; position: absolute; }
   #canvas:focus { outline: none; }
   #status {
     position: absolute;
@@ -106,6 +106,48 @@ const engine = new Engine(GODOT_CONFIG);
     showNotice(lines.length !== 0 ? lines : ['Nettleseren din mangler noe spillet trenger: ' + missing.join(', ') + '.']);
     return;
   }
+
+  // The web renderer paints the bars around the game black, whatever GameWindow asks. So the page
+  // sizes the canvas to the game's picture and the sea behind it shows in place of the bars. The
+  // export preset's canvas resize policy is "None", so Godot takes the canvas size as its window.
+  // In fullscreen the browser stretches the canvas over the screen, so there the canvas takes the
+  // whole screen and Godot draws its own black bars.
+  const BASE = [960, 540];
+  const WIDEST = [1280, 720];
+  const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
+  const canvas = document.getElementById('canvas');
+  function pictureArea(windowWidth, windowHeight) {
+    const fits = Math.min(Math.floor(windowWidth / BASE[0]), Math.floor(windowHeight / BASE[1]));
+    const staysWithin = Math.max(Math.ceil(windowWidth / WIDEST[0]), Math.ceil(windowHeight / WIDEST[1]));
+    const scale = Math.max(1, Math.min(fits, staysWithin));
+    return [
+      Math.min(windowWidth, scale * clamp(Math.floor(windowWidth / scale), BASE[0], WIDEST[0])),
+      Math.min(windowHeight, scale * clamp(Math.floor(windowHeight / scale), BASE[1], WIDEST[1])),
+    ];
+  }
+  function fitCanvas() {
+    const ratio = window.devicePixelRatio || 1;
+    const windowWidth = Math.floor(window.innerWidth * ratio);
+    const windowHeight = Math.floor(window.innerHeight * ratio);
+    let canvasWidth = windowWidth;
+    let canvasHeight = windowHeight;
+    if (!document.fullscreenElement) {
+      // Godot sizes its picture from the canvas, not the window. Past 5K a canvas can pick a smaller
+      // scale than its window did and leave a strip of a few black pixels. A second pass settles on
+      // a canvas that Godot fills exactly, for every window up to 8000×4500.
+      [canvasWidth, canvasHeight] = pictureArea(...pictureArea(windowWidth, windowHeight));
+    }
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    // Whole device pixels for size and offset, so each game pixel lands on whole screen pixels.
+    canvas.style.width = (canvasWidth / ratio) + 'px';
+    canvas.style.height = (canvasHeight / ratio) + 'px';
+    canvas.style.left = (Math.floor((windowWidth - canvasWidth) / 2) / ratio) + 'px';
+    canvas.style.top = (Math.floor((windowHeight - canvasHeight) / 2) / ratio) + 'px';
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+  document.addEventListener('fullscreenchange', fitCanvas);
 
   const megabytes = (bytes) => Math.round(bytes / 1e6);
   engine.startGame({
