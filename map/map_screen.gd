@@ -70,6 +70,7 @@ var _knowledge: Knowledge
 var _drawn: int = -1
 var _viewport := SubViewport.new()
 var _sheet := ColorRect.new()
+var _frame := ColorRect.new()
 var _view := Control.new()
 ## The map point in the middle of the sheet.
 var _center: Vector2
@@ -96,33 +97,41 @@ func _ready() -> void:
 	_sheet.size = Vector2(IslandData.SIZE, IslandData.SIZE)
 	_viewport.add_child(_sheet)
 	add_child(_viewport)
-	var screen: Vector2 = Vector2(get_viewport().get_visible_rect().size)
-	var side: float = roundf(screen.y * HEIGHT_SHARE)
-	_zooms.append(side / IslandData.SIZE)
-	_zooms.append_array(ZOOMS)
-	var frame := ColorRect.new()
-	frame.color = Ramps.MAP[Ramps.MapPart.INK][0]
-	frame.position = ((screen - Vector2(side, side)) / 2.0).round() - Vector2(BORDER, BORDER)
-	frame.size = Vector2(side, side) + Vector2(BORDER, BORDER) * 2.0
-	add_child(frame)
+	_frame.color = Ramps.MAP[Ramps.MapPart.INK][0]
+	add_child(_frame)
 	_view.position = Vector2(BORDER, BORDER)
-	_view.size = Vector2(side, side)
 	_view.clip_contents = true
 	_view.draw.connect(_draw_map)
 	_view.gui_input.connect(_on_view_input)
-	frame.add_child(_view)
-	_build_list(Vector2(frame.position.x + frame.size.x + LIST_GAP, frame.position.y), screen)
+	_frame.add_child(_view)
+	_build_list()
+	_fit_screen()
+	# The picture grows when the window does, as GameWindow decides, so the sheet fits it again.
+	get_viewport().size_changed.connect(_fit_screen)
 
 
-func _build_list(at: Vector2, screen: Vector2) -> void:
+func _fit_screen() -> void:
+	var screen: Vector2 = Vector2(get_viewport().get_visible_rect().size)
+	var side: float = roundf(screen.y * HEIGHT_SHARE)
+	_zooms.clear()
+	_zooms.append(side / IslandData.SIZE)
+	_zooms.append_array(ZOOMS)
+	_frame.position = ((screen - Vector2(side, side)) / 2.0).round() - Vector2(BORDER, BORDER)
+	_frame.size = Vector2(side, side) + Vector2(BORDER, BORDER) * 2.0
+	_view.size = Vector2(side, side)
+	_list.position = Vector2(_frame.position.x + _frame.size.x + LIST_GAP, _frame.position.y)
+	_list.custom_minimum_size.x = screen.x - _list.position.x - LIST_GAP
+	_list.reset_size()
+	_set_zoom(_zoom)
+
+
+func _build_list() -> void:
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = Ramps.MAP[Ramps.MapPart.PAPER][2]
 	paper.border_color = Ramps.MAP[Ramps.MapPart.INK][1]
 	paper.set_border_width_all(2)
 	paper.set_content_margin_all(LIST_GAP)
 	_list.add_theme_stylebox_override("panel", paper)
-	_list.position = at
-	_list.custom_minimum_size.x = screen.x - at.x - LIST_GAP
 	_list.hide()
 	add_child(_list)
 	var column := VBoxContainer.new()

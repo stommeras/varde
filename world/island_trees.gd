@@ -25,7 +25,7 @@ const LEAN: float = 0.08
 const LINE_SIZE: float = 0.5
 ## World units the trunk reaches below the foot, so a tree on a slope doesn't stand on one edge.
 const SINK: float = 0.3
-## World units of the camera's view, from top to bottom, over which the trees dither out as it pulls
+## World units of the camera's view over 540 pixels of height, over which the trees dither out as it pulls
 ## back, and past which they don't draw at all. At the far end a spruce is about two pixels across, and
 ## drawing every tree on the island there cost 4 ms a frame on an RTX 3060 Ti in Compatibility. The
 ## title's zoom of 256 stays under the start, so the backdrop keeps its trees. Raising both keeps
@@ -93,7 +93,10 @@ func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if _material == null or camera == null:
 		return
-	var fade: float = clampf(inverse_lerp(FADE_TO, FADE_FROM, camera.size), 0.0, 1.0)
+	# The view a 540-pixel-high picture would show, so a taller picture, which shows more at the same
+	# pixel size, fades the trees at the same zoom.
+	var size: float = camera.size * GameCamera.BASE_HEIGHT / get_window().content_scale_size.y
+	var fade: float = clampf(inverse_lerp(FADE_TO, FADE_FROM, size), 0.0, 1.0)
 	visible = fade > 0.0
 	_material.set_shader_parameter("zoom_fade", fade)
 

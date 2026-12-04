@@ -36,6 +36,12 @@ const CALM_SPRAY: float = 0.4
 ## view height. At the 45° tilt, the ground on screen reaches about 0.7 of it up and down and 0.9
 ## to the sides, so 1.0 also covers the edges a turn brings into view.
 const REACH: float = 1.0
+const GameWindowScript := preload("res://game/game_window.gd")
+## The largest picture's area over the base picture's. Each system holds this many times its amount
+## and draws the share the current picture needs, so a taller picture, which spreads the spawn area
+## wider, shows the particles as densely.
+const MOST_AREA: float = (float(GameWindowScript.WIDEST.x * GameWindowScript.WIDEST.y)
+		/ (GameWindowScript.BASE.x * GameWindowScript.BASE.y))
 ## Hours of wind clock the island's seed can move the start by. Any number of hours works, since the
 ## wind's noise doesn't repeat.
 const SEED_HOURS: int = 1000
@@ -133,6 +139,10 @@ func _process(delta: float) -> void:
 		material.set_shader_parameter("rate", rate(kind, gust, hour))
 		material.set_shader_parameter("area_center", center)
 		material.set_shader_parameter("area_reach", camera.size * REACH)
+	var picture: Vector2 = Vector2(get_window().content_scale_size)
+	var area: float = picture.x * picture.y / (GameWindowScript.BASE.x * GameWindowScript.BASE.y)
+	for particles: GPUParticles3D in get_children():
+		particles.amount_ratio = clampf(area / MOST_AREA, 0.0, 1.0)
 
 
 ## The process materials, which IslandTerrain updates with the fog's clock, god mode and the end's
@@ -145,7 +155,7 @@ func materials() -> Array[ShaderMaterial]:
 
 func _particles(kind: Kind, material: ShaderMaterial) -> GPUParticles3D:
 	var particles := GPUParticles3D.new()
-	particles.amount = AMOUNTS[kind]
+	particles.amount = ceili(AMOUNTS[kind] * MOST_AREA)
 	particles.lifetime = LIFETIMES[kind]
 	particles.process_material = material
 	# The particles live in world coordinates over the whole island, wherever the camera looks.

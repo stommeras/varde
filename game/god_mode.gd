@@ -15,7 +15,7 @@ const START_SPEED: int = 3
 const FAST_TIME: float = 60.0
 ## Zoom factor per notch of the mouse wheel.
 const ZOOM_STEP: float = 1.25
-## Closest and furthest zoom, in cells from the top to the bottom of the screen. At 400 most of the
+## Closest and furthest zoom, in cells per 540 pixels of screen height. At 400 most of the
 ## island fits on screen.
 const ZOOM_MIN: float = 10.0
 const ZOOM_MAX: float = 400.0
@@ -123,11 +123,15 @@ func _update_rings() -> void:
 ## The panel's text for the player's cell.
 func info() -> String:
 	var at: Vector2 = player.grid_position
+	var picture: Vector2i = get_window().content_scale_size
+	var window: Vector2i = DisplayServer.window_get_size()
 	var cell: int = IslandData.index(int(at.x), int(at.y))
 	var lines: PackedStringArray = [
 		# Cells per second times meters per cell, times 3.6 for km/h.
 		tr("GOD_MODE") % [SPEEDS[_speed], Player.SPEED * SPEEDS[_speed] * IslandData.METERS_PER_CELL * 3.6],
 		tr("GOD_FPS") % Engine.get_frames_per_second(),
+		tr("GOD_PICTURE") % [picture.x, picture.y, mini(window.x / picture.x, window.y / picture.y),
+				window.x, window.y],
 		"%s: %d" % [tr("SEED"), _island.island_seed],
 		tr("GOD_CELL") % [int(at.x), int(at.y)],
 		tr("GOD_HEIGHT") % IslandData.meters(_island.height[cell]),

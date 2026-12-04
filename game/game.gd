@@ -43,8 +43,6 @@ var _fade := ColorRect.new()
 
 
 func _ready() -> void:
-	# The sea beyond the grid's edge, set here too so the scene also runs on its own.
-	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	add_child(_terrain)
 	add_child(_camera)
 	add_child(_sun)

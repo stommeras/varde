@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+  @font-face {
+    font-family: "Literata";
+    src: url("../fonts/Literata.woff2") format("woff2");
+    font-weight: 200 900;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Literata";
+    src: url("../fonts/Literata-Italic.woff2") format("woff2");
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+  }
+  :root {
+    --sea: #10223a;
+    --paper: #e6d6b0;
+    --paper-dark: #d2bb8e;
+    --ink: #3a2a1c;
+    --ink-faded: #8a6c4c;
+    --water: #2f5a7a;
+    --marker: #a8342e;
+  }
+  html, body, #canvas { margin: 0; padding: 0; border: 0; }
+  body { background: var(--sea); overflow: hidden; touch-action: none; }
+  #canvas { display: block; }
+  #canvas:focus { outline: none; }
+  #status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font: 17px/1.55 "Literata", Georgia, serif;
+    color: var(--ink);
+    background: var(--water) url("../backdrop.png") center no-repeat;
+    image-rendering: pixelated;
+  }
+  main {
+    width: 100%;
+    max-width: 420px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 24px 28px 20px;
+  }
+  h1 { font-size: 44px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 20px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--water); }
+  .bar { height: 20px; border: 2px solid var(--ink); background: var(--paper-dark); margin-bottom: 8px; }
+  .fill { height: 100%; width: 0; background: var(--marker); }
+  .small { font-size: 14px; color: var(--ink-faded); margin: 0; }
+  #notice { display: none; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Nettleseren din kan ikke vise spillet.</canvas>
+<noscript>Spillet trenger JavaScript.</noscript>
+<div id="status">
+  <main>
+    <h1>Varde</h1>
+    <div id="loading">
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <p class="small" id="progress">Laster ned spillet</p>
+    </div>
+    <div id="notice">
+      <p id="notice-text"></p>
+      <p class="small"><a href="../">Til forsiden</a>, der du også kan laste ned spillet til Windows og Linux.</p>
+    </div>
+  </main>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+  const status = document.getElementById('status');
+  const fill = document.getElementById('fill');
+  const progress = document.getElementById('progress');
+
+  function showNotice(lines) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('notice').style.display = 'block';
+    document.getElementById('notice-text').textContent = lines.join(' ');
+  }
+
+  // Engine.getMissingFeatures names each missing feature in English, first word first.
+  const reasons = {
+    'WebGL2': 'Nettleseren din har ikke WebGL 2, som spillet tegner med. Prøv en nyere nettleser, eller slå på maskinvareakselerasjon i innstillingene.',
+    'SharedArrayBuffer': 'Nettleseren din gir ikke spillet SharedArrayBuffer, som det trenger for å kjøre. Prøv en nyere nettleser.',
+  };
+  const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+  if (missing.length !== 0) {
+    console.error(missing);
+    const lines = missing.map((feature) => reasons[feature.split(' ')[0]]).filter(Boolean);
+    showNotice(lines.length !== 0 ? lines : ['Nettleseren din mangler noe spillet trenger: ' + missing.join(', ') + '.']);
+    return;
+  }
+
+  const megabytes = (bytes) => Math.round(bytes / 1e6);
+  engine.startGame({
+    onProgress: function (current, total) {
+      if (current > 0 && total > 0) {
+        fill.style.width = (100 * current / total) + '%';
+        progress.textContent = 'Laster ned spillet, ' + megabytes(current) + ' av ' + megabytes(total) + ' MB';
+      }
+    },
+  }).then(() => status.remove(), (err) => {
+    console.error(err);
+    showNotice(['Spillet kunne ikke starte.', err instanceof Error ? err.message : String(err)]);
+  });
+}());
+</script>
+</body>
+</html>
