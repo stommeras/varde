@@ -29,9 +29,6 @@ The rest of the design serves these numbers. Change one only on purpose, and say
 
 ## Working with the spec
 
-- Nothing here is final. Agents made most of these choices while building the game, and any of them
-  can change when another choice gives a better result. The PR that changes how the game behaves
-  updates the spec and shows why.
 - The spec says what the game does and why. The code says how, and its comments hold the tuning
   values and what was tried before. The spec names a tuning value by its constant, such as
   `Survey.LOOK_SECONDS`, and gives a number only for the design targets above. When a file's header
