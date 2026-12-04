@@ -1,8 +1,8 @@
 class_name PadButton
 extends Control
-## One gamepad button or stick drawn in pixels from the rock ramp, as KeyCap draws a key. The shapes
-## follow where a button sits rather than what it is called, since Xbox, PlayStation and Steam Deck
-## pads print different names on the same buttons.
+## One gamepad button or stick drawn in pixels from the rock ramp, as KeyCap draws a key. The face
+## button and Back and Start show the labels the last pad used prints on them (Gamepad.family), so
+## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo.
 
 ## The buttons and sticks a PadButton can draw. A is the bottom face button.
 enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, BACK, START, LB, RB, LT, RT }
@@ -17,16 +17,22 @@ const BUMPER := Vector2i(26, 14)
 const TRIGGER: int = 16
 ## Pixels across and down Start and Back, the small buttons in the middle of a pad.
 const SMALL := Vector2i(18, 11)
-## Pixels from the middle of the face buttons to each button's middle, and each button's radius.
-const FACE_SPREAD: float = 6.0
-const FACE_RADIUS: float = 4.0
+## Pixels from the middle of the drawn cross to the end of each arm. Raising it draws a bigger cross.
+const CROSS: float = 3.0
 
 var _glyph: Glyph
+## The family the glyph was last drawn for.
+var _drawn: Gamepad.Family = Gamepad.Family.XBOX
 
 
 func _init(glyph: Glyph) -> void:
 	_glyph = glyph
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _process(_delta: float) -> void:
+	if _drawn != Gamepad.family:
+		queue_redraw()
 
 
 func _get_minimum_size() -> Vector2:
@@ -43,6 +49,7 @@ func _get_minimum_size() -> Vector2:
 func _draw() -> void:
 	var rock: PackedColorArray = Ramps.RAMPS[Ramps.Terrain.ROCK]
 	var middle := Vector2(size.x, HEIGHT) / 2.0
+	_drawn = Gamepad.family
 	match _glyph:
 		Glyph.LEFT_STICK, Glyph.RIGHT_STICK:
 			draw_circle(middle, 10.0, rock[0])
@@ -57,12 +64,18 @@ func _draw() -> void:
 			draw_rect(Rect2(1, 8, ROUND - 2, 5), rock[4])
 			draw_rect(Rect2(9, 9, 3, 3), rock[2])
 		Glyph.A:
-			# Only the bottom button is red, as the mouse shows its wheel, so it reads whatever the pad
-			# prints on it.
-			for offset: Vector2 in [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
-				var at: Vector2 = middle + offset * FACE_SPREAD
-				draw_circle(at, FACE_RADIUS, rock[0])
-				draw_circle(at, FACE_RADIUS - 1.0, Ramps.FIGURE[Ramps.FigurePart.COAT][1] if offset == Vector2.DOWN else rock[4])
+			draw_circle(middle, 10.0, rock[0])
+			draw_circle(middle, 9.0, rock[4])
+			match _drawn:
+				Gamepad.Family.PLAYSTATION:
+					# The pixel font has no cross glyph.
+					var ends := Vector2(CROSS, CROSS)
+					draw_line(middle.floor() - ends, middle.floor() + ends + Vector2.ONE, rock[0], 2.0)
+					draw_line(middle.floor() + Vector2(CROSS + 1.0, -CROSS), middle.floor() + Vector2(-CROSS, CROSS + 1.0), rock[0], 2.0)
+				Gamepad.Family.NINTENDO:
+					_letter("B", middle, rock[0])
+				_:
+					_letter("A", middle, rock[0])
 		Glyph.LB, Glyph.RB:
 			var bumper := Rect2(Vector2(0, (HEIGHT - BUMPER.y) / 2), BUMPER)
 			_rounded(bumper, BUMPER.y / 2, false, rock)
@@ -75,7 +88,12 @@ func _draw() -> void:
 			var button := Rect2(Vector2(0, (HEIGHT - SMALL.y) / 2), SMALL)
 			_rounded(button, SMALL.y / 2, false, rock)
 			var center: Vector2 = button.get_center().floor()
-			if _glyph == Glyph.START:
+			if _drawn == Gamepad.Family.NINTENDO:
+				# Nintendo prints a minus on Back and a plus on Start.
+				draw_rect(Rect2(center.x - 3, center.y, 7, 1), rock[0])
+				if _glyph == Glyph.START:
+					draw_rect(Rect2(center.x, center.y - 3, 1, 7), rock[0])
+			elif _glyph == Glyph.START:
 				for line: int in [-2, 0, 2]:
 					draw_rect(Rect2(center.x - 4, center.y + line, 8, 1), rock[0])
 			else:

@@ -28,3 +28,20 @@ func test_a_held_trigger_zooms_once() -> void:
 			zooms += 1
 	expect(zooms == 1, "one pull zoomed %d times" % zooms)
 	pad.free()
+
+
+## Pads print different labels on the same buttons, so the prompts need the family from the name the
+## system or the browser gives the pad. Names not known fall back to Xbox, the most common layout.
+func test_names_give_the_family() -> void:
+	var names: Dictionary[String, Gamepad.Family] = {
+		"Xbox Series Controller": Gamepad.Family.XBOX,
+		"Steam Deck": Gamepad.Family.XBOX,
+		"PS5 Controller": Gamepad.Family.PLAYSTATION,
+		"DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)": Gamepad.Family.PLAYSTATION,
+		"054c-09cc-Wireless Controller": Gamepad.Family.PLAYSTATION,
+		"Nintendo Switch Pro Controller": Gamepad.Family.NINTENDO,
+		"Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)": Gamepad.Family.NINTENDO,
+		"Some Generic Pad": Gamepad.Family.XBOX,
+	}
+	for pad_name: String in names:
+		expect(Gamepad.family_of(pad_name) == names[pad_name], "%s gives family %d" % [pad_name, Gamepad.family_of(pad_name)])
