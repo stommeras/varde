@@ -66,7 +66,7 @@ $ python3 site/serve.py
 
 A local copy of the page shows `__VERSION__` where the site shows the tag. `site/serve.py` serves `build/site/` at http://localhost:8000 with the two headers the game needs. After changing only `site/index.html`, copy it again and reload. The exports don't need to run again.
 
-The desktop builds carry the game data inside the executable, so each one is a single file of about 75 MB (Linux) or 110 MB (Windows). They use Forward+, and the web build uses Compatibility. SPEC.md describes how the two renderers are kept alike.
+The desktop builds carry the game data inside the executable, so each one is a single file of about 75 MB (Linux) or 110 MB (Windows). They use Forward+, and the web build uses Compatibility. [docs/spec/platforms.md](spec/platforms.md) describes how the two renderers are kept alike.
 
 ## One-time setup
 

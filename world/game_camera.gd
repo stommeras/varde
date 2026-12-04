@@ -4,7 +4,7 @@ extends Camera3D
 ## turns it in quarter turns, and keeps focus in the middle of the screen. The game scene and the
 ## debug view both place it with place().
 
-## Cells of ground per 540 pixels of screen height, recorded in SPEC.md. Raising it shows more
+## Cells of ground per 540 pixels of screen height that a run opens at. Raising it shows more
 ## of the island at less detail, lowering it shows less, closer up. Milestone 2 chose 80 by eye, where
 ## the figure was only about 6×12 pixels, so the game moved to 40.
 const ZOOM: float = 40.0
@@ -20,7 +20,7 @@ const STEPS: Array[float] = [30.0, 40.0, 60.0, 80.0]
 ## toward a map, which suits reading the fog's edge. At 70° the slope between the camera and the
 ## figure filled most of the screen.
 const TILTS: Array[float] = [55.0, 45.0, 40.0, 35.0]
-## Degrees from looking straight down, chosen by eye in milestone 2 and recorded in SPEC.md. Raising it
+## Degrees from looking straight down at ZOOM, chosen by eye in milestone 2. Raising it
 ## shows more of the slopes and less of the ground plan, lowering it flattens the view toward a map.
 const TILT_DEGREES: float = 45.0
 ## World units between the camera and its near plane. An orthographic view doesn't change with

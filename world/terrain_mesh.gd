@@ -9,8 +9,8 @@ const CHUNK: int = 64
 ## Cells between neighboring vertices at each level of detail, finest first. Godot draws the
 ## coarsest level whose step is at most about one screen pixel. The camera is orthographic, so that
 ## depends on the zoom and not the distance, and every chunk on screen draws at the same level. At
-## the SPEC's zoom of 90 cells every chunk draws step 1. Zoomed out to the whole island on 270 rows
-## at 45° tilt, a pixel is 2.7 cells and Godot draws step 2. The debug view can't zoom out to 4
+## the walking zooms, GameCamera.STEPS, every chunk draws step 1. Zoomed out to the whole island on
+## 270 rows at 45° tilt, a pixel is 2.7 cells and Godot draws step 2. The debug view can't zoom out to 4
 ## cells per pixel, so a step of 4 would never draw. Add coarser steps when a view can.
 const STEPS: Array[int] = [1, 2]
 ## Chunks along one side of the island.
