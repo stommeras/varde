@@ -59,7 +59,6 @@ func _process(_delta: float) -> void:
 
 ## The picture, in game pixels, that fills window at a whole scale. It shows more of the island in a
 ## window wider or taller than BASE times the scale, up to WIDEST, and the bars take what is left.
-## game/web_shell.html repeats this to size the canvas, so change both together.
 static func picture(window: Vector2i) -> Vector2i:
 	# The largest scale that still shows all of BASE, and the smallest that keeps the picture
 	# within WIDEST. The smaller of the two keeps the most of the window filled.

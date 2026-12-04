@@ -108,18 +108,14 @@ const engine = new Engine(GODOT_CONFIG);
   }
 
   // The web renderer paints the bars around the game black, whatever GameWindow asks. So the page
-  // sizes the canvas to the game's picture at a whole scale, and the sea behind the canvas shows
-  // in place of the bars. The export preset's canvas resize policy is "None", so Godot takes the
-  // canvas size as its window. This repeats GameWindow.picture() with its BASE and WIDEST from
-  // game/game_window.gd, where BASE's height is GameCamera.BASE_HEIGHT, so change them together.
+  // sizes the canvas to the game's picture and the sea behind it shows in place of the bars. The
+  // export preset's canvas resize policy is "None", so Godot takes the canvas size as its window.
   // In fullscreen the browser stretches the canvas over the screen, so there the canvas takes the
   // whole screen and Godot draws its own black bars.
   const BASE = [960, 540];
   const WIDEST = [1280, 720];
   const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
   const canvas = document.getElementById('canvas');
-  // The canvas that a window of windowWidth × windowHeight device pixels shows at a whole scale.
-  // A window smaller than BASE keeps the whole window, as on desktop.
   function pictureArea(windowWidth, windowHeight) {
     const fits = Math.min(Math.floor(windowWidth / BASE[0]), Math.floor(windowHeight / BASE[1]));
     const staysWithin = Math.max(Math.ceil(windowWidth / WIDEST[0]), Math.ceil(windowHeight / WIDEST[1]));
