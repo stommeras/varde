@@ -47,7 +47,6 @@ func test_feet_follow_the_ground_on_a_slope() -> void:
 		_check_feet_on_slope(heading)
 
 
-# Walks a figure facing heading, x east and y south, up a 30° slope that rises the way it faces.
 func _check_feet_on_slope(heading: Vector2) -> void:
 	var flat := Figure.new()
 	var sloped := Figure.new()

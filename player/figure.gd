@@ -153,9 +153,6 @@ func ankle(side: int) -> Vector3:
 	return _body.transform * _hips[side].transform * _knees[side].transform * Vector3(0, -LEG, 0)
 
 
-# Moves each foot of the swung pose up or down by the ground under it, and bends the hip and knee so
-# the foot reaches it. The legs are straight at a footfall, so the body drops by the lower foot's
-# depth for that leg to reach, and the other knee bends more.
 func _reach_ground() -> void:
 	if not ground.is_valid():
 		return
@@ -166,6 +163,7 @@ func _reach_ground() -> void:
 		var rise: float = ground.call(Vector2(foot.x, foot.z))
 		feet.append(foot + Vector3(0.0, rise, 0.0))
 		drop = minf(drop, rise)
+	# A leg is straight at a footfall and can't reach further down, so the body drops to the lower foot.
 	_body.position.y += drop
 	for side: int in 2:
 		# The body turns about y and leans about its x, so a vertical move stays in the leg's y-z plane.
