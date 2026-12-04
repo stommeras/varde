@@ -18,7 +18,7 @@ const FOOT_SHARE: float = 0.3
 ## next varde stands in view. Raising them gives fewer vardes per line.
 const GAP_MIN: float = 25.0
 const GAP_MAX: float = 40.0
-## Cells from an old varde within which "[F] Les" shows, the couple of cells SPEC.md asks for.
+## Cells from an old varde within which "[F] Les" shows, close enough that the player walks up.
 ## Raising it shows the prompt from further off.
 const READ_REACH: float = 2.5
 ## Cells an old varde keeps from every peak's top, the survey zone and READ_REACH beyond it, so F
