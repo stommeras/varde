@@ -20,12 +20,6 @@ uniform float grain_scale = 6.0;
 // How many ramp steps the grain shifts the light up or down. 0 gives flat dithering, above about
 // 1 the grain drowns out the shape of the land.
 uniform float grain_steps = 0.6;
-// Cells one tile of `noise` covers for the fine grain that cliffs take on top of the grain. Lower
-// gives smaller flecks.
-uniform float cliff_grain_scale = 1.5;
-// How many ramp steps the cliffs' fine grain shifts the light up or down. At 0 cliffs are smooth, and a
-// cliff patch on gentle ground reads as a dark stain.
-uniform float cliff_grain_steps = 2.5;
 // Ramp steps land gains from sea level to the summit, half below the middle height and half above,
 // so high land reads lighter than a valley in the same light. 0 lights all heights the same.
 uniform float height_steps = 1.0;
@@ -152,18 +146,6 @@ float river_ripple(vec2 cell, vec2 flow) {
 	return ripple_steps * crest;
 }
 
-// The cliffs' fine grain at position, from 0 to 1, sampled from the three planes along the world's
-// axes and blended by how much normal faces each, so the flecks keep their size on a steep wall.
-// Sampled on the ground's plane alone, they stretched into streaks down the fall line.
-float cliff_grain(vec3 position, vec3 normal) {
-	vec3 p = position / cliff_grain_scale;
-	vec3 w = pow(abs(normal), vec3(4.0));
-	w /= w.x + w.y + w.z;
-	return texture(noise, p.zy + vec2(0.53, 0.29)).r * w.x
-		+ texture(noise, p.xz + vec2(0.11, 0.67)).r * w.y
-		+ texture(noise, p.xy + vec2(0.79, 0.41)).r * w.z;
-}
-
 // A random value from 0 to 1 for the glint_size square holding the pixel at pixel, drawn again
 // glint_twinkle times a second. Each square keeps its own beat, so glints come and go one by one
 // instead of all at once. An integer hash, because a sin() hash loses its randomness at the pixel
@@ -228,7 +210,6 @@ void fragment() {
 	// down the fall line didn't show in the cliff's dark steps.
 	if (kind != 0 && is_cliff(cell, warp)) {
 		kind = 9;  // Ramps.Terrain.CLIFF
-		step_offset += (cliff_grain(world_position, world_normal) - 0.5) * 2.0 * cliff_grain_steps;
 	}
 	ramp_reach = 1.0;
 	if (kind == 0) {

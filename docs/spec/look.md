@@ -64,10 +64,8 @@ together into one grey mass. Two cues help.
 
 Cliffs draw exactly the cells the player can't stand on, from the same grid that walking checks (see
 [play.md](play.md)). They use their own ramp, `CLIFF`, darker than walkable rock at every step, so a
-wall reads apart from rock the player can climb, also in shadow. A fine grain about a third of a cell
-across moves the light up to 2.5 steps, so a cliff has pixel texture like the other materials. Smooth,
-a peak of cliff read as a dark cone and a cliff patch on gentle ground as a hole. The grain samples
-the world on all three axes, so it keeps its size on a wall instead of stretching down the fall line.
+wall reads apart from rock the player can climb, also in shadow. A darker `CLIFF` made a cliff patch on
+gentle ground read as a hole.
 
 ## Water
 
@@ -138,6 +136,10 @@ font pixel. The landing page uses Literata, a serif made for reading on screens,
 in its paragraphs was tiring to read.
 
 ## Tried and rejected
+
+- **Noise texture on cliffs.** Noise that moved the light up to 2.5 steps, a third of a cell across,
+  looked like a low-resolution bitmap stretched over the mesh at zoom 40. Sparse 1-pixel flecks on
+  the screen's pixel grid read as static.
 
 - **Other pixel fonts.** Pixelify Sans has a pixel of 1/11 of an em, so its pixels didn't match the
   art at any usable size, and its notched corners made B read as G and 5 as S. m6x11 and monogram
