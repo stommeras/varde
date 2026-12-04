@@ -39,3 +39,27 @@ func test_bobs_and_leans_with_pace() -> void:
 	figure.walk(0.0)
 	expect(figure._body.position.y == 0.0 and figure._lean == 0.0, "standing still doesn't stand upright")
 	figure.free()
+
+
+## On a slope each boot lands as high above the ground under it as it would on flat ground.
+func test_feet_follow_the_ground_on_a_slope() -> void:
+	for heading: Vector2 in [Vector2.UP, Vector2.RIGHT]:
+		_check_feet_on_slope(heading)
+
+
+func _check_feet_on_slope(heading: Vector2) -> void:
+	var flat := Figure.new()
+	var sloped := Figure.new()
+	flat.face(heading)
+	sloped.face(heading)
+	sloped.ground = func(offset: Vector2) -> float: return offset.dot(heading) * tan(PI / 6.0)
+	for walked: float in [0.0, Figure.CELLS_PER_CYCLE / 4.0, Figure.CELLS_PER_CYCLE * 0.4]:
+		flat.walk(walked)
+		sloped.walk(walked)
+		for side: int in 2:
+			var want: float = flat.ankle(side).y
+			var foot: Vector3 = sloped.ankle(side)
+			var above: float = foot.y - sloped.ground.call(Vector2(foot.x, foot.z))
+			expect(absf(above - want) < 0.001, "facing %s at %.2f cells foot %d stands %.3f above the slope, not %.3f" % [heading, walked, side, above, want])
+	flat.free()
+	sloped.free()
