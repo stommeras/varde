@@ -1,8 +1,7 @@
 class_name WindSound
 extends Node
-## The sound of the wind, the main sound on the mountains. A low rumble is always there, and a
-## whistle comes in with gusts and height. Both follow Wind.gust() on the clock Ambient keeps, so a
-## gust sounds as the leaves and snow blow.
+## The sound of the wind. A low rumble is always there, and a whistle comes in with gusts and height.
+## Both follow Wind.gust() on the clock Ambient keeps, so a gust sounds as the leaves and snow blow.
 
 ## The seed of the wind's noise. The wind doesn't depend on the island (see Wind), so it is fixed.
 const NOISE_SEED: int = 152

@@ -14,11 +14,11 @@ const LEFT_HAND: int = 2
 const SIDE_GAP: int = 32
 ## Pixels between neighbouring keys, as on a keyboard. Raising it spreads the keys apart.
 const KEY_GAP: int = 2
-## Where the volume is saved, so it holds between runs and between launches.
+## Where the volume is saved between launches.
 const SETTINGS: String = "user://settings.cfg"
 ## The volume slider's step. At 0.1 the arrow keys reach silence or full volume in ten presses.
 const VOLUME_STEP: float = 0.1
-## Godot's master bus, which every sound plays through, so the slider sets all of them.
+## Godot's master bus. Every sound plays through it, so the slider sets them all.
 const MASTER_BUS: int = 0
 
 ## The controls list, one row per thing to do: the translation key of what it does, the actions it
@@ -49,6 +49,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 5
 	hide()
+	_settings.load(SETTINGS)
+	AudioServer.set_bus_volume_linear(MASTER_BUS, _settings.get_value("sound", "volume", 1.0))
 	var dim := ColorRect.new()
 	dim.color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
 	dim.color.a = DIM
@@ -91,16 +93,11 @@ func show_seed(island_seed: int) -> void:
 	_seed.show()
 
 
-# Also applies the saved volume. The game scene makes the menu when a run starts, before any sound
-# plays, so this is the one place that needs it.
 func _volume_slider() -> HSlider:
-	_settings.load(SETTINGS)
-	var volume: float = _settings.get_value("sound", "volume", 1.0)
-	AudioServer.set_bus_volume_linear(MASTER_BUS, volume)
 	var slider := HSlider.new()
 	slider.max_value = 1.0
 	slider.step = VOLUME_STEP
-	slider.value = volume
+	slider.value = AudioServer.get_bus_volume_linear(MASTER_BUS)
 	slider.value_changed.connect(_set_volume)
 	return slider
 

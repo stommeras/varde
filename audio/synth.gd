@@ -7,8 +7,8 @@ class_name Synth
 ## Samples per second. Wind has little above 4 kHz, so 22050 keeps all of it at half the work of
 ## 44100. Raising it only costs render time until a sound needs higher tones.
 const RATE: int = 22050
-## Seconds in one loop of wind. Shorter loops render faster, but at 4 s the same whoosh came back
-## often enough to notice. Raising it hides the repeat better and renders slower.
+## Seconds in one loop of wind. Raising it hides the repeat better and renders slower. At 4 s the
+## same whoosh came back often enough to notice.
 const WIND_SECONDS: float = 10.0
 ## Loudest sample a buffer is scaled to, under 1.0 so two layers and the volume never clip.
 const PEAK: float = 0.9
@@ -61,7 +61,7 @@ static func _looped(samples: PackedFloat32Array, seam: int) -> PackedFloat32Arra
 	return samples
 
 
-# White noise through two one-pole low passes, which falls off fast enough above the cutoff to rumble.
+# Two one-pole low passes in a row fall off faster above the cutoff than one.
 static func _low_wind(rng: RandomNumberGenerator, count: int) -> PackedFloat32Array:
 	var samples := PackedFloat32Array()
 	samples.resize(count)
@@ -75,8 +75,7 @@ static func _low_wind(rng: RandomNumberGenerator, count: int) -> PackedFloat32Ar
 	return samples
 
 
-# White noise through a state-variable band pass whose center and loudness wander, so it rises and
-# falls like air over an edge.
+# The band's center and the loudness wander, so the whistle rises and falls like air over an edge.
 static func _high_wind(rng: RandomNumberGenerator, count: int) -> PackedFloat32Array:
 	var samples := PackedFloat32Array()
 	samples.resize(count)
