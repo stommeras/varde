@@ -85,8 +85,9 @@ uniform float fog_steps = 1.5;
 // it toward ripple_steps keeps glints to the middle of the crests.
 uniform float glint_crest = 0.5;
 // The share of crest pixels that glint at any moment when the camera looks toward the sun or moon,
-// where its reflection lies. Raising it fills the crests with glints.
-uniform float glint_water = 0.12;
+// where its reflection lies. At 0.12 the open sea read as a starfield. Raising it fills the crests
+// with glints.
+uniform float glint_water = 0.06;
 // The share of glint_water left when the camera looks away from the sun or moon. Raising it toward 1
 // makes the sea glint the same from every heading, 0 leaves it dull with the light behind the camera.
 uniform float glint_away = 0.25;
@@ -99,6 +100,11 @@ uniform float glint_twinkle = 3.0;
 // and drops a single bright pixel, so a glint 1 pixel across never bloomed at any brightness.
 // Raising it gives larger, blockier glints with wider halos.
 uniform float glint_size = 2.0;
+// World units of view over 540 pixels of height, zoom times the cosine of the tilt, past which the
+// glints thin out with the square of the zoom, so the sea keeps as many glints per cell as at this
+// view and far zooms don't fill with them. 66 is the farthest game step, 80 cells at 35°. Raising it
+// lets far views keep more glints.
+uniform float glint_reach = 66.0;
 
 // The Ramps.Terrain values the glints read.
 const int WATER = 0;
@@ -290,6 +296,8 @@ void light() {
 		vec3 color = ramp_color(facing, attenuation, int(terrain), ramp_reach, step_offset, threshold, light_energy);
 		// A glint draws the top step of foam on water, or of snow, past full brightness, so it blooms.
 		float glints = glint_share(int(terrain), facing * attenuation * light_energy, step_offset, NORMAL, LIGHT, VIEW);
+		float reach = 2.0 / PROJECTION_MATRIX[1][1] / VIEWPORT_SIZE.y * 540.0;
+		glints *= min(1.0, pow(glint_reach / reach, 2.0));
 		if (twinkle(world_pixel) < glints) {
 			int ramp_row = int(terrain) == WATER ? FOAM : SNOW;
 			color = texelFetch(ramps, ivec2(ramp_sizes[ramp_row] - 1, ramp_row), 0).rgb * glow_glint;

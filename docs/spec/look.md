@@ -123,6 +123,12 @@ them.
   from, so a lone birch drops a leaf now and then while a snowfield streams. They are wind lines in
   gusts, falling birch leaves, snow blown off the peaks, sea spray, fireflies at night and seed
   fluff by day.
+- Wind lines are nearly straight, with a wave of about 2 pixels each way at zoom 40, and drift at
+  most about 23 pixels a second. With a 6-pixel wave the curve reshaped as a line grew, which read
+  as the lines jumping between shapes.
+- Water glints thin out with the square of the zoom past the farthest game step, so the sea keeps
+  as many glints per cell on the title screen as in play. A flat sea under an orthographic camera
+  glints evenly instead of in a sun path, so the share stays low enough not to read as stars.
 - Glow (`world/glow.gd`) blooms only what passes full brightness: the lamp, the fireflies, glints on
   water and snow, and the zone ring's pulse. The halo is the one place a color outside the ramps
   shows. It is computed at the base resolution, so it scales up in whole pixels. Glow is faint by
