@@ -56,6 +56,9 @@ func _initialize() -> void:
 	var sun := Sun.new()
 	sun.hour = HOUR
 	_view.add_child(sun)
+	var glow := Glow.new()
+	glow.sun = sun
+	_view.add_child(glow)
 	# The same stones the player stacks on this summit, since Survey seeds the varde with its cell.
 	var varde := Varde.new(cell)
 	varde.position = foot

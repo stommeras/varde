@@ -25,6 +25,9 @@ func _initialize() -> void:
 	var sun := Sun.new()
 	sun.hour = Backdrop.HOUR
 	root.add_child(sun)
+	var glow := Glow.new()
+	glow.sun = sun
+	root.add_child(glow)
 
 	# The image is a grid of screens, each from its own camera. All of them render in the same frame,
 	# so the moving foam and ripples meet at the seams. Past the grid's edge there is no sea, only the

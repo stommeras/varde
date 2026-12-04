@@ -53,5 +53,5 @@ void fragment() {
 		discard;
 	}
 	ALPHA = 1.0;
-	ALBEDO = glows ? COLOR.rgb : COLOR.rgb * light_tint(threshold);
+	ALBEDO = glows ? COLOR.rgb * glow_source : COLOR.rgb * light_tint(threshold);
 }

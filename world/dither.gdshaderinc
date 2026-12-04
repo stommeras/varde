@@ -39,6 +39,11 @@ global uniform float light_energy;
 // work out what the sun's pass drew under it. See lamp_share().
 global uniform vec3 light_direction;
 
+// How far past full brightness light sources and glints draw, so the WorldEnvironment's glow blooms
+// them and nothing else. Glow sets them. Both are 1.0, no glow, where no Glow node runs.
+global uniform float glow_source;
+global uniform float glow_glint;
+
 vec3 light_tint(float threshold) {
 	return threshold < light_tint_weight ? light_tint_to : light_tint_from;
 }

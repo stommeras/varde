@@ -85,7 +85,10 @@ func _init() -> void:
 	var spark := StandardMaterial3D.new()
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	spark.albedo_color = Ramps.LAMP[2]
+	# Past full brightness, so the embers bloom like the glass. The albedo is sRGB, so the glow scales
+	# the linear color.
+	var ember: Color = Ramps.LAMP[2].srgb_to_linear()
+	spark.albedo_color = Color(ember.r * Glow.SOURCE, ember.g * Glow.SOURCE, ember.b * Glow.SOURCE).linear_to_srgb()
 	quad.material = spark
 	_embers.draw_pass_1 = quad
 	add_child(_embers)
