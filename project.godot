@@ -18,6 +18,7 @@ config/icon="res://icon.png"
 [autoload]
 
 GameWindow="*res://game/game_window.gd"
+GamepadInput="*res://game/gamepad.gd"
 
 [display]
 
@@ -36,43 +37,71 @@ theme/custom="res://game/theme.tres"
 
 move_left={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":65), Object(InputEventKey,"device":-1,"physical_keycode":4194319)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":65), Object(InputEventKey,"device":-1,"physical_keycode":4194319), Object(InputEventJoypadButton,"device":-1,"button_index":13), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
 }
 move_right={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":68), Object(InputEventKey,"device":-1,"physical_keycode":4194321)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":68), Object(InputEventKey,"device":-1,"physical_keycode":4194321), Object(InputEventJoypadButton,"device":-1,"button_index":14), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
 }
 move_up={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":87), Object(InputEventKey,"device":-1,"physical_keycode":4194320)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":87), Object(InputEventKey,"device":-1,"physical_keycode":4194320), Object(InputEventJoypadButton,"device":-1,"button_index":11), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)]
 }
 move_down={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":83), Object(InputEventKey,"device":-1,"physical_keycode":4194322)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":83), Object(InputEventKey,"device":-1,"physical_keycode":4194322), Object(InputEventJoypadButton,"device":-1,"button_index":12), Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)]
 }
 survey={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":70)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":70), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
 }
 turn_left={
-"deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":81)]
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":81), Object(InputEventJoypadButton,"device":-1,"button_index":9), Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
 }
 turn_right={
-"deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":69)]
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":69), Object(InputEventJoypadButton,"device":-1,"button_index":10), Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
 }
 map={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"physical_keycode":77)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":77), Object(InputEventJoypadButton,"device":-1,"button_index":4)]
 }
 zoom_in={
-"deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"keycode":43), Object(InputEventKey,"device":-1,"keycode":61), Object(InputEventKey,"device":-1,"keycode":4194437)]
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":43), Object(InputEventKey,"device":-1,"keycode":61), Object(InputEventKey,"device":-1,"keycode":4194437), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
 }
 zoom_out={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":45), Object(InputEventKey,"device":-1,"keycode":4194435), Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
+}
+pause={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"device":-1,"keycode":45), Object(InputEventKey,"device":-1,"keycode":4194435)]
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
+}
+pan_left={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
+}
+pan_right={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
+}
+pan_up={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
+}
+pan_down={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
+}
+ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":4194309), Object(InputEventKey,"device":-1,"keycode":4194310), Object(InputEventKey,"device":-1,"keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":-1,"keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
 }
 fullscreen={
 "deadzone": 0.2,

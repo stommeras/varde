@@ -37,8 +37,11 @@ STEP_TREES,Planter trærne
 STEP_START,Finner en strand å gå i land på
 STEP_MESH,Tegner kartet
 SURVEY_PEAK,[F] Kartlegg toppen
+SURVEY_PEAK_PAD,[A] Kartlegg toppen
 FINISH_RUN,[F] Fullfør turen
+FINISH_RUN_PAD,[A] Fullfør turen
 CONFIRM_FINISH,Trykk F igjen for å avslutte
+CONFIRM_FINISH_PAD,Trykk A igjen for å avslutte
 GOD_MODE,Gudemodus ×%d (%d km/t)
 GOD_CELL,"Rute: %d, %d"
 GOD_GROUND,"%s, %s"
@@ -61,6 +64,7 @@ MATERIAL_ROCK,stein
 MATERIAL_SNOW,snø
 GOD_HELP,[1–5] fart  [hjul] zoom  [T] til toppen  [N] rask tid  [G] av
 READ,[F] Les
+READ_PAD,[A] Les
 NOTES,Lapper
 NOTE_TITLE_WRECK,Skipsloggen
 NOTE_TITLE_VARDE,Lapp %d

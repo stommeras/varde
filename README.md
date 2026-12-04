@@ -6,7 +6,7 @@ Nothing is drawn by hand. The generator, shaders and code make the terrain, the 
 
 The game is in progress. The generator and the look are done: erosion, rivers, a sea with depth and foam, and sun shadows, drawn in 3D as pixel art. You can walk the island while the fog clears where you look, survey a peak and build a varde on it, and open a map that fills in with what you have seen. Lines of old vardes mark the way up some mountains, and the note at the top of each names the direction of a higher peak and a feature beside it, such as a lake or a river. The summit varde comes next. [SPEC.md](SPEC.md) describes the whole game and lists the milestones.
 
-You can play the latest release in the browser or download it for Windows and Linux at [varde.tommeras.no](https://varde.tommeras.no). It works best on a desktop with a keyboard.
+You can play the latest release in the browser or download it for Windows and Linux at [varde.tommeras.no](https://varde.tommeras.no). It plays with a keyboard or a gamepad.
 
 ## Controls
 
@@ -18,6 +18,18 @@ You can play the latest release in the browser or download it for Windows and Li
 | M | Open the map |
 | Mouse wheel or + and - | Zoom |
 | Escape | Pause the run |
+
+It plays with a gamepad too:
+
+| Button | What it does |
+| --- | --- |
+| Left stick or D-pad | Walk |
+| Bumpers or a flick of the right stick | Turn the camera |
+| A | Survey or read |
+| View or Back | Open the map. The right stick pans it |
+| Triggers | Zoom |
+| Start | Pause the run |
+| B | Close the map, a note or the pause menu |
 
 ## Build
 

@@ -1,9 +1,10 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Pauses the run behind "Fortsett" and "Avslutt" in the middle of the screen, with the volume under
-## them and the controls listed on both sides as drawn keys. Escape or "Fortsett" resumes the run, and
-## "Avslutt" ends it and goes back to the title screen. The game scene opens it, since there is no
-## saving and a stray Escape shouldn't throw a run away.
+## them and the controls listed on both sides as drawn keys, or as drawn gamepad buttons while the
+## player uses a gamepad. Escape, Start, B or "Fortsett" resumes the run, and "Avslutt" ends it and
+## goes back to the title screen. The game scene opens it, since there is no saving and a stray
+## Escape shouldn't throw a run away.
 
 ## How much of the run shows through the dimmed background. Raising it dims the run more.
 const DIM: float = 0.6
@@ -24,18 +25,32 @@ const MASTER_BUS: int = 0
 ## The controls list, one row per thing to do: the translation key of what it does, the actions it
 ## covers, and its keys. The keys come in groups with "eller" between them, and each group lists its
 ## keys row by row as they sit on a keyboard, so WASD and the arrows keep their shape. A row with
-## "wheel" shows the mouse wheel before its keys.
+## "wheel" shows the mouse wheel before its keys. "pad" lists the gamepad buttons the row shows instead
+## while the player uses a gamepad, in groups with "eller" between them. A row without "pad", such as
+## fullscreen, has no gamepad button and hides while the player uses a gamepad.
 const CONTROLS: Array[Dictionary] = [
 	{
 		"text": "CONTROL_WALK",
 		"actions": [&"move_up", &"move_left", &"move_down", &"move_right"],
 		"keys": [[[KEY_W], [KEY_A, KEY_S, KEY_D]], [[KEY_UP], [KEY_LEFT, KEY_DOWN, KEY_RIGHT]]],
+		"pad": [[PadButton.Glyph.LEFT_STICK], [PadButton.Glyph.DPAD]],
 	},
-	{"text": "CONTROL_TURN", "actions": [&"turn_left", &"turn_right"], "keys": [[[KEY_Q, KEY_E]]]},
-	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]]},
-	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]]]},
-	{"text": "CONTROL_ZOOM", "actions": [&"zoom_in", &"zoom_out"], "keys": [[[KEY_PLUS, KEY_MINUS]]], "wheel": true},
-	{"text": "CONTROL_PAUSE", "actions": [&"ui_cancel"], "keys": [[[KEY_ESCAPE]]]},
+	{
+		"text": "CONTROL_TURN",
+		"actions": [&"turn_left", &"turn_right"],
+		"keys": [[[KEY_Q, KEY_E]]],
+		"pad": [[PadButton.Glyph.LB, PadButton.Glyph.RB], [PadButton.Glyph.RIGHT_STICK]],
+	},
+	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.A]]},
+	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]]], "pad": [[PadButton.Glyph.BACK]]},
+	{
+		"text": "CONTROL_ZOOM",
+		"actions": [&"zoom_in", &"zoom_out"],
+		"keys": [[[KEY_PLUS, KEY_MINUS]]],
+		"wheel": true,
+		"pad": [[PadButton.Glyph.LT, PadButton.Glyph.RT]],
+	},
+	{"text": "CONTROL_PAUSE", "actions": [&"pause"], "keys": [[[KEY_ESCAPE]]], "pad": [[PadButton.Glyph.START]]},
 	{"text": "CONTROL_FULLSCREEN", "actions": [&"fullscreen"], "keys": [[[KEY_F11]]]},
 ]
 
@@ -43,6 +58,9 @@ var _resume := Button.new()
 ## VersionLabel hides itself without a version, so the seed shows it again once it has text.
 var _seed := VersionLabel.new()
 var _settings := ConfigFile.new()
+## The keys and the gamepad buttons of every row. One of the two shows at a time.
+var _keys: Array[Control] = []
+var _pads: Array[Control] = []
 
 
 func _ready() -> void:
@@ -118,8 +136,12 @@ func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND | toward_buttons
 	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for row: Dictionary in rows:
+		var cell := HBoxContainer.new()
 		var keys := HBoxContainer.new()
 		keys.add_theme_constant_override("separation", 8)
+		cell.add_child(keys)
+		_keys.append(keys)
+		cell.add_child(_pad_row(row.get("pad", [])))
 		# The wheel isn't an input action, since game.gd reads it straight from the mouse events.
 		if row.get("wheel", false):
 			keys.add_child(MouseWheel.new())
@@ -130,14 +152,31 @@ func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
 				keys.add_child(_label("CONTROL_OR"))
 			keys.add_child(_key_group(groups[i]))
 		var text := _label(row["text"])
+		if not row.has("pad"):
+			_keys.append(text)
 		if mirrored:
 			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(text)
-			grid.add_child(keys)
+			grid.add_child(cell)
 		else:
-			grid.add_child(keys)
+			grid.add_child(cell)
 			grid.add_child(text)
 	return grid
+
+
+func _pad_row(groups: Array) -> HBoxContainer:
+	var pad := HBoxContainer.new()
+	pad.add_theme_constant_override("separation", 8)
+	for i: int in groups.size():
+		if i > 0:
+			pad.add_child(_label("CONTROL_OR"))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", KEY_GAP)
+		for glyph: PadButton.Glyph in groups[i]:
+			line.add_child(PadButton.new(glyph))
+		pad.add_child(line)
+	_pads.append(pad)
+	return pad
 
 
 func _key_group(rows: Array) -> VBoxContainer:
@@ -162,8 +201,17 @@ func _label(text_key: String) -> Label:
 	return label
 
 
+func _process(_delta: float) -> void:
+	if not visible or _pads[0].visible == Gamepad.active and _keys[0].visible != Gamepad.active:
+		return
+	for keys: Control in _keys:
+		keys.visible = not Gamepad.active
+	for pad: Control in _pads:
+		pad.visible = Gamepad.active
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
+	if visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
 		get_viewport().set_input_as_handled()
 		close()
 

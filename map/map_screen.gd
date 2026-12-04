@@ -1,7 +1,8 @@
 class_name MapScreen
 extends CanvasLayer
 ## The map screen, a square sheet about 90% of the screen's height with the run still going on both
-## sides. M opens and closes it, and Escape closes it too. The map is ink on paper at one pixel per
+## sides. M opens and closes it, and Escape closes it too. A gamepad pans it with the right stick and
+## zooms it with the triggers. The map is ink on paper at one pixel per
 ## cell, drawn by map.gdshader into a 1024×1024 SubViewport, which redraws whenever the player learns
 ## new cells. The sheet follows the player until the player drags it, and the mouse wheel or + and -
 ## zoom it, and it keeps its zoom between closing and reopening it. North is always up. A red dot
@@ -57,6 +58,9 @@ const PATH_DASH: float = 0.5
 const PATH_FADE: float = 0.15
 ## Radius in screen pixels of the ring around the cell of the note shown under the list.
 const NOTE_RING: float = 8.0
+## Screen pixels a second the right stick pans the sheet at full tilt. Raising it crosses the map
+## faster and makes it harder to stop on a spot.
+const PAN_SPEED: float = 240.0
 ## Pixels between the sheet and the list of notes, and between the list and the screen's edge.
 const LIST_GAP: float = 8.0
 
@@ -220,11 +224,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_zoom(_zoom + 1)
 	elif event.is_action_pressed("zoom_out"):
 		_set_zoom(_zoom - 1)
+	# The right stick pans the map, so it doesn't turn the camera too.
+	elif event is InputEventJoypadMotion:
+		get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible:
 		return
+	var stick: Vector2 = Input.get_vector("pan_left", "pan_right", "pan_up", "pan_down")
+	if stick != Vector2.ZERO:
+		_follow = false
+		_center += stick * PAN_SPEED * delta / _zooms[_zoom]
 	# The terrain uploads knowledge once a frame, before this node, which comes later in the tree.
 	if player.god != _shown_all:
 		_shown_all = player.god

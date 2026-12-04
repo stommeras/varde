@@ -1,7 +1,7 @@
 class_name Game
 extends Node3D
 ## One run on one island. The title screen generates the island and hands it over. Run on its own, the
-## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape
+## scene generates it on a background thread behind "Kartlegger øya". The island then shows through the game camera at the view values in SPEC.md. Once the island shows, Escape or Start
 ## pauses the run behind the pause menu, Q and E turn the camera, F surveys a peak the player stands
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
 ## The clock runs from Sun.START_HOUR once the island shows and stops at the second F on the summit.
@@ -99,7 +99,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _loaded:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_menu.open()
 	elif event.is_action_pressed("map"):
