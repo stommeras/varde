@@ -24,11 +24,14 @@ const KEY_GAP: int = 2
 ## keys row by row as they sit on a keyboard, so WASD and the arrows keep their shape. A row with
 ## "wheel" shows the mouse wheel before its keys. "pad" lists the gamepad buttons the row shows instead
 ## while the player uses a gamepad, in groups with "eller" between them. A row without "pad", such as
-## fullscreen, has no gamepad button and hides while the player uses a gamepad.
+## fullscreen, has no gamepad button and hides while the player uses a gamepad. "pad_actions" lists
+## actions only the gamepad buttons do, and a row without "keys" shows only while the player uses a
+## gamepad.
 const CONTROLS: Array[Dictionary] = [
 	{
 		"text": "CONTROL_WALK",
 		"actions": [&"move_up", &"move_left", &"move_down", &"move_right"],
+		"pad_actions": [&"dpad_up", &"dpad_left", &"dpad_down", &"dpad_right"],
 		"keys": [[[KEY_W], [KEY_A, KEY_S, KEY_D]], [[KEY_UP], [KEY_LEFT, KEY_DOWN, KEY_RIGHT]]],
 		"pad": [[PadButton.Glyph.LEFT_STICK], [PadButton.Glyph.DPAD]],
 	},
@@ -40,7 +43,7 @@ const CONTROLS: Array[Dictionary] = [
 	},
 	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.A]]},
 	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]], [[KEY_TAB]]], "pad": [[PadButton.Glyph.BACK]]},
-	{"text": "CONTROL_NOTES", "actions": [&"next_note"], "keys": [[[KEY_L]]], "pad": [[PadButton.Glyph.Y]]},
+	{"text": "CONTROL_NOTES", "actions": [], "pad_actions": [&"dpad_up", &"dpad_down"], "pad": [[PadButton.Glyph.DPAD]]},
 	{
 		"text": "CONTROL_ZOOM",
 		"actions": [&"zoom_in", &"zoom_out"],
@@ -138,7 +141,7 @@ func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
 		if row.get("wheel", false):
 			keys.add_child(MouseWheel.new())
 			keys.add_child(_label("CONTROL_OR"))
-		var groups: Array = row["keys"]
+		var groups: Array = row.get("keys", [])
 		for i: int in groups.size():
 			if i > 0:
 				keys.add_child(_label("CONTROL_OR"))
@@ -146,6 +149,10 @@ func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
 		var text := _label(row["text"])
 		if not row.has("pad"):
 			_keys.append(text)
+		elif not row.has("keys"):
+			text.hide()
+			cell.hide()
+			_pads.append_array([text, cell])
 		if mirrored:
 			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(text)

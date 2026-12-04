@@ -38,6 +38,8 @@ const DEPTH_PUSH: float = 0.3
 ## True while something else, such as a survey, holds the player still. The figure stands and takes
 ## no input, and the camera keeps following.
 var frozen: bool = false
+## False while the map is open, where the D-pad moves through the notes instead.
+var dpad_walks: bool = true
 ## A grid direction, x east and y south, the player walks in while frozen, for walks the game makes,
 ## such as up to a peak's top before a survey. Its length scales the speed.
 var steer: Vector2 = Vector2.ZERO
@@ -129,7 +131,10 @@ func _process(delta: float) -> void:
 	if _island == null:
 		return
 	var step: float = minf(delta, MAX_DELTA)
-	var direction: Vector2 = steer if frozen else walk_direction(Input.get_vector("move_left", "move_right", "move_up", "move_down"), camera.heading)
+	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if dpad_walks:
+		input = (input + Input.get_vector("dpad_left", "dpad_right", "dpad_up", "dpad_down")).limit_length(1.0)
+	var direction: Vector2 = steer if frozen else walk_direction(input, camera.heading)
 	# God mode flies over the water, so it ignores the ground's speed and doesn't sink.
 	var wading: float = 0.0 if god else Walkability.wading(_island, _cell(grid_position))
 	var ground: float = lerpf(1.0, Walkability.WADE_SPEED, wading)
