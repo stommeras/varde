@@ -15,7 +15,16 @@ A calm, run-based exploration game made in Godot 4. Each run generates an island
 1. Start from an issue. Read it and the parts of `SPEC.md` it touches, then branch from an up-to-date `main`.
 2. Treat `SPEC.md`, the ramps, the tuning values and the code as working choices. Agents made most of them, and none is final. When a different choice gives a better result, including one the issue asks for, make it. Show the result in the PR with frames, test output or timings, and update `SPEC.md` in the same PR. Ask first when the choice changes how the game plays, or when the result is a matter of taste that frames can't settle.
 3. Run the tests while you work and before you open the PR. CI runs them again on every PR.
-4. Look at anything visual before calling it done. Record a few frames of a scene with `godot <scene.tscn> --write-movie <dir>/f.png --fixed-fps 10 --quit-after 5`, read the last frame, and put the image path or a description in the PR.
+4. Look at anything visual before calling it done. `debug/shot.gd` sets up a game state, saves frames and quits, so a look needs no script of its own. Each run takes about 13 s, most of it generating the island.
+   ```
+   godot --path . -s debug/shot.gd -- seed=4 cell=summit hour=22 zoom=80 turn=1 out=/tmp/varde/night.png
+   ```
+   The comment at the top of `debug/shot.gd` lists every argument, among them `god=1`, `glow=<x>`, `pad=playstation` and `screen=pause|map|title|end`. To compare values side by side, run it once per value and join the frames with ImageMagick. PIL isn't installed.
+   ```
+   for g in 0 1 2; do godot --path . -s debug/shot.gd -- seed=4 hour=22 glow=$g out=/tmp/varde/glow_$g.png; done
+   magick montage -label '%t' /tmp/varde/glow_{0,1,2}.png -tile 3x1 -geometry +4+4 /tmp/varde/glow.png
+   ```
+   Read the frames and put the image path or a description in the PR. When the tool can't set the state you need, add an argument to it.
 5. Open the PR with what changed, what you checked, and anything left for the user to judge, such as how a tuning value looks.
 
 ## Releases
