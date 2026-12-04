@@ -20,6 +20,9 @@ const TOP: int = 32
 ## second. Raising it lets the player walk further while reading.
 const CLOSE_MARGIN: float = 3.0
 
+## Emitted when the player opens a note.
+signal opened
+
 ## Set it before adding the node.
 var player: Player
 ## The cells of the old vardes the player has come within Trail.READ_REACH of, in the order found.
@@ -92,6 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_panel.show()
 		if not read_notes.has(_cells[note]):
 			read_notes.append(_cells[note])
+		opened.emit()
 
 
 func _process(delta: float) -> void:

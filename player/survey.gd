@@ -16,6 +16,8 @@ extends Node
 signal summit_reached
 ## Fires when the final reveal is done and the game can fade to the end screen.
 signal ended
+## Emitted when a survey of a peak other than the summit ends and its varde stands.
+signal peak_surveyed
 
 ## Cells from a peak's top within which the player can survey it. Peak holds the value and its
 ## tuning notes.
@@ -96,6 +98,8 @@ var terrain: IslandTerrain
 var _island: IslandData
 ## One byte per peak in the island's peaks, 1 once surveyed.
 var surveyed := PackedByteArray()
+## Where the player's varde stands on each surveyed peak, by peak index, so a saved run can stand them again.
+var built: Dictionary[int, Vector3] = {}
 ## The index of the peak being surveyed, or -1.
 var _peak: int = -1
 ## Seconds since the survey started.
@@ -146,6 +150,7 @@ func start(island: IslandData) -> void:
 	_island = island
 	surveyed.resize(island.peaks.size())
 	surveyed.fill(0)
+	built.clear()
 	_peak = -1
 	_confirming = false
 	_ended = false
@@ -201,6 +206,19 @@ func _place_varde(cell: int, scale: float) -> void:
 		top = stand + (away.normalized() if away != Vector2.ZERO else Vector2.UP) * VARDE_GAP * scale
 	_varde.position = Vector3(top.x, Player.height_at(_island, top), top.y)
 	terrain.get_parent().add_child(_varde)
+	built[_peak] = _varde.position
+
+
+## Stands the player's finished vardes at where, by peak index, as a saved run left them, and counts
+## those peaks as surveyed.
+func restore(where: Dictionary[int, Vector3]) -> void:
+	for peak: int in where:
+		surveyed[peak] = 1
+		built[peak] = where[peak]
+		var varde := Varde.new(_island.peaks[peak].cell)
+		varde.position = where[peak]
+		terrain.get_parent().add_child(varde)
+		varde.build(1.0)
 
 
 func _process(delta: float) -> void:
@@ -247,6 +265,7 @@ func _process(delta: float) -> void:
 	if build >= 1.0 and _marked == RINGS:
 		_peak = -1
 		player.frozen = false
+		peak_surveyed.emit()
 
 
 # Turns the figure to the varde and lays its stones up to amount, from 0 to 1.
@@ -333,6 +352,11 @@ static func _trace(came: Dictionary, cell: int) -> PackedInt32Array:
 
 static func _center(cell: int) -> Vector2:
 	return Vector2(cell % IslandData.SIZE + 0.5, cell / IslandData.SIZE + 0.5)
+
+
+## The index of the peak under survey, or -1.
+func surveying() -> int:
+	return _peak
 
 
 ## The cells of the peaks the player has surveyed, each of which has one of the player's vardes. The

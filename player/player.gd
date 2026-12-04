@@ -116,6 +116,15 @@ func place(island: IslandData, cell: int) -> void:
 	_update_position(1.0)
 
 
+## Moves the player, already placed on the island, to where a saved run left them, facing the same
+## way and with the way they had walked.
+func resume(at: Vector2, facing: Vector2, path: PackedVector2Array) -> void:
+	grid_position = at
+	walked_path.points = path
+	face(facing)
+	_update_position(1.0)
+
+
 func _process(delta: float) -> void:
 	if _island == null:
 		return

@@ -108,3 +108,31 @@ func test_varde_cells_are_the_surveyed_peaks() -> void:
 func test_the_map_has_its_keys() -> void:
 	for action: String in ["map", "zoom_in", "zoom_out"]:
 		expect(InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty(), "%s lacks its key" % action)
+
+
+func test_restored_vardes_stand_built_on_surveyed_peaks() -> void:
+	var survey := Survey.new()
+	var island := IslandData.new()
+	island.peaks = [Peak.new(IslandData.index(100, 100), 1.0, 1.0), Peak.new(IslandData.index(105, 100), 0.8, 0.5)]
+	survey._island = island
+	survey.surveyed = PackedByteArray([0, 0])
+	var world := Node3D.new()
+	survey.terrain = IslandTerrain.new()
+	world.add_child(survey.terrain)
+	var at := Vector3(105.5, 40.0, 99.5)
+	survey.restore({1: at})
+	expect(survey.surveyed == PackedByteArray([0, 1]), "surveyed is %s" % [survey.surveyed])
+	expect(survey.built == {1: at}, "built is %s" % [survey.built])
+	var varde: Varde = world.get_child(-1) as Varde
+	expect(varde != null and varde.position == at, "no varde stands where it was saved")
+	if varde != null:
+		var shown: int = 0
+		for stone: Node in varde.get_children():
+			shown += int((stone as MeshInstance3D).visible)
+		expect(shown == varde.get_child_count(), "the restored varde isn't fully built")
+	world.free()
+	survey._zone_ring.free()
+	survey._prompt.free()
+	survey._finish_prompt.free()
+	survey._confirm_prompt.free()
+	survey.free()

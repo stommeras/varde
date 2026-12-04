@@ -1,7 +1,9 @@
 extends Control
 ## The title screen, and the game's main scene. The backdrop island pans behind the menu. "Ny øy"
 ## generates an island from the seed in the seed field, or from a random seed when the field is empty,
-## with the backdrop dimmed behind the loading bar, and then starts the run.
+## with the backdrop dimmed behind the loading bar, and then starts the run. When a run is saved,
+## "Fortsett å utforske" stands above "Ny øy" and continues it, and "Ny øy" asks first, since it
+## deletes the saved run. The buttons stand on a PaperUI card under the title.
 
 const GAME: PackedScene = preload("res://game/game.tscn")
 ## Seconds the backdrop takes to dim when a run starts.
@@ -10,8 +12,8 @@ const FADE_SECONDS: float = 1.0
 const LOADING_DIM: float = 0.6
 ## Pixels of dark outline around the title's letters, so it reads over bright ground.
 const TITLE_OUTLINE: int = 8
-## Pixels the button sits below its hover height when the mouse is elsewhere, so hovering lifts it.
-const KEY_REST_SINK: int = 2
+## Pixels across the seed field, narrower than the keys since a seed is at most a few digits.
+const SEED_WIDTH: int = 140
 
 var _backdrop := Backdrop.new()
 ## The sea color over the backdrop, clear until a run starts.
@@ -20,6 +22,14 @@ var _menu := CenterContainer.new()
 var _new_island := Button.new()
 var _seed_field := LineEdit.new()
 var _loader := IslandLoader.new()
+## The saved run, or null. A new island deletes it.
+var _save: RunSave = RunSave.read()
+## True while the run starting is the saved one.
+var _continuing: bool = false
+var _column := VBoxContainer.new()
+## Replaces _column on the card while it asks whether a new island may delete the saved run.
+var _confirm := VBoxContainer.new()
+var _back := Button.new()
 var _fade: Tween
 
 
@@ -34,9 +44,9 @@ func _ready() -> void:
 
 	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_menu)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	_menu.add_child(column)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 16)
+	_menu.add_child(outer)
 
 	var title := Label.new()
 	title.text = tr("GAME_TITLE")
@@ -46,33 +56,43 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Ramps.RAMPS[Ramps.Terrain.SNOW][3])
 	title.add_theme_color_override("font_outline_color", Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	title.add_theme_constant_override("outline_size", TITLE_OUTLINE)
-	column.add_child(title)
+	outer.add_child(title)
 
-	var new_island := _new_island
-	new_island.text = tr("NEW_ISLAND")
-	new_island.custom_minimum_size.x = 200
-	new_island.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_key(new_island)
-	new_island.pressed.connect(_start)
-	column.add_child(new_island)
+	# On a card, so every button reads the same over sea, sand or snow.
+	var card: PanelContainer = PaperUI.card()
+	outer.add_child(card)
+	_column.add_theme_constant_override("separation", 12)
+	card.add_child(_column)
 
-	# Small and below the button, since most runs start on a random seed.
+	# The red key is what most players want next: the saved run if there is one, else a new island.
+	var first: Button = _new_island
+	if _save != null:
+		first = PaperUI.key("CONTINUE_RUN", true)
+		first.pressed.connect(_continue)
+		_column.add_child(first)
+	_new_island.text = tr("NEW_ISLAND")
+	PaperUI.style_key(_new_island, _save == null)
+	_new_island.pressed.connect(_start)
+	_column.add_child(_new_island)
+
+	# Below the keys, since most runs start on a random seed.
 	_seed_field.placeholder_text = tr("SEED_OPTIONAL")
 	_seed_field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_seed_field.custom_minimum_size.x = 120
+	_seed_field.custom_minimum_size.x = SEED_WIDTH
 	_seed_field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	PaperUI.style_field(_seed_field)
 	_seed_field.text_submitted.connect(_start.unbind(1))
-	column.add_child(_seed_field)
+	_column.add_child(_seed_field)
 	# The web build can't close its tab, so it has no way out to show.
 	if not OS.has_feature("web"):
 		var quit := Button.new()
 		quit.text = tr("QUIT_GAME")
-		quit.custom_minimum_size.x = _seed_field.custom_minimum_size.x
-		quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		PaperUI.style_minor_key(quit)
 		quit.pressed.connect(get_tree().quit)
-		column.add_child(quit)
+		_column.add_child(quit)
+	_build_confirm(card)
 	# Hidden until the player tabs or uses the arrow keys, like focus-visible on the web.
-	new_island.grab_focus(true)
+	first.grab_focus(true)
 
 	add_child(VersionLabel.new())
 
@@ -82,23 +102,40 @@ func _ready() -> void:
 	add_child(_loader)
 
 
-# A raised key, so it reads as the one thing to press. Hover lifts it, pressing sinks it.
-static func _style_key(button: Button) -> void:
-	var sea: Color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
-	button.add_theme_stylebox_override("normal", KeyStyle.new(KEY_REST_SINK, 3))
-	button.add_theme_stylebox_override("hover", KeyStyle.new(0, 3))
-	button.add_theme_stylebox_override("pressed", KeyStyle.new(KeyStyle.LIP - 1, 2))
-	button.add_theme_stylebox_override("hover_pressed", button.get_theme_stylebox("pressed"))
-	# A ring outside the outline, shown only after keyboard navigation.
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.border_color = Ramps.RAMPS[Ramps.Terrain.SNOW][3]
-	focus.set_border_width_all(1)
-	focus.set_corner_radius_all(5)
-	focus.set_expand_margin_all(2)
-	button.add_theme_stylebox_override("focus", focus)
-	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(color, sea)
+# Builds the question "Ny øy" asks on card when a run is saved, hidden until then.
+func _build_confirm(card: PanelContainer) -> void:
+	_confirm.add_theme_constant_override("separation", 12)
+	_confirm.hide()
+	card.add_child(_confirm)
+	var warning := Label.new()
+	warning.text = tr("NEW_ISLAND_WARNING")
+	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning.add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.INK][0])
+	_confirm.add_child(warning)
+	var replace := PaperUI.key("NEW_ISLAND_CONFIRM", false)
+	replace.pressed.connect(_start_new)
+	_confirm.add_child(replace)
+	_back.text = tr("BACK")
+	PaperUI.style_key(_back, true)
+	_back.pressed.connect(_ask_new.bind(false))
+	_confirm.add_child(_back)
+
+
+# Shows the question in place of the menu, or the menu again. Going back is the red key and takes
+# the focus, so a stray Enter keeps the saved run.
+func _ask_new(asking: bool) -> void:
+	_column.visible = not asking
+	_confirm.visible = asking
+	if asking:
+		_back.grab_focus(true)
+	else:
+		_new_island.grab_focus(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _confirm.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_ask_new(false)
 
 
 # A click outside the seed field ends editing, and Enter starts the run again.
@@ -108,11 +145,30 @@ func _gui_input(event: InputEvent) -> void:
 		_new_island.grab_focus(true)
 
 
+# "Ny øy", which asks first when it would delete a saved run.
 func _start() -> void:
+	if _save != null:
+		_ask_new(true)
+	else:
+		_start_new()
+
+
+func _start_new() -> void:
+	RunSave.erase()
+	_save = null
+	_load(IslandLoader.seed_from(_seed_field.text))
+
+
+func _continue() -> void:
+	_continuing = true
+	_load(_save.island_seed)
+
+
+func _load(island_seed: int) -> void:
 	# Hidden at once, so a second press can't start a second island.
 	_menu.hide()
 	_fade_veil(LOADING_DIM)
-	_loader.start(IslandLoader.seed_from(_seed_field.text))
+	_loader.start(island_seed)
 
 
 func _fade_veil(alpha: float) -> void:
@@ -126,45 +182,5 @@ func _on_loaded(island: IslandData, meshes: Array[ArrayMesh], _msec: int) -> voi
 	var game: Game = GAME.instantiate()
 	game.island = island
 	game.meshes = meshes
+	game.save = _save if _continuing else null
 	get_tree().change_scene_to_node(game)
-
-
-## A key drawn as a dark outline around a light face standing on a darker lip. sink moves the whole
-## key down and shortens the lip by as much, so the key keeps its height and seems to go down.
-class KeyStyle:
-	extends StyleBox
-
-	## Pixels of lip under the face at hover height. Raising it makes the key stand taller.
-	const LIP: int = 6
-	## Pixels of dark outline, so the key stays clear over any ground.
-	const OUTLINE: int = 2
-	## Pixels between the face's edge and the text.
-	const PADDING := Vector2(16, 6)
-
-	var _sink: int
-	var _outline := StyleBoxFlat.new()
-	var _lip := StyleBoxFlat.new()
-	var _face := StyleBoxFlat.new()
-
-	## sink is pixels below hover height, from 0 to LIP - 1. face is a step on the snow ramp.
-	func _init(sink: int, face: int) -> void:
-		_sink = sink
-		var snow: PackedColorArray = Ramps.RAMPS[Ramps.Terrain.SNOW]
-		_outline.bg_color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
-		_outline.set_corner_radius_all(2 + OUTLINE)
-		_lip.bg_color = snow[0]
-		_face.bg_color = snow[face]
-		for box: StyleBoxFlat in [_lip, _face]:
-			box.set_corner_radius_all(2)
-		content_margin_left = OUTLINE + PADDING.x
-		content_margin_right = OUTLINE + PADDING.x
-		content_margin_top = OUTLINE + PADDING.y + sink
-		content_margin_bottom = OUTLINE + PADDING.y + LIP - sink
-
-	func _draw(to_canvas_item: RID, rect: Rect2) -> void:
-		var key := Rect2(rect.position + Vector2(0, _sink), rect.size - Vector2(0, _sink))
-		_outline.draw(to_canvas_item, key)
-		var inside: Rect2 = key.grow(-OUTLINE)
-		_lip.draw(to_canvas_item, inside)
-		inside.size.y -= LIP - _sink
-		_face.draw(to_canvas_item, inside)

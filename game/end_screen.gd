@@ -130,14 +130,15 @@ func _column() -> VBoxContainer:
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for line: String in stat_lines(stats):
 		column.add_child(_label(line))
-	var save := Button.new()
-	save.text = tr("END_SAVE_MAP")
+	var save := PaperUI.key("END_SAVE_MAP", false)
+	save.custom_minimum_size.x = COLUMN_WIDTH
 	save.pressed.connect(_save_map)
 	column.add_child(save)
 	_saved = _label("")
 	_saved.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	column.add_child(_saved)
 	_title_button.text = tr("END_TO_TITLE")
+	PaperUI.style_key(_title_button, true, int(COLUMN_WIDTH))
 	_title_button.pressed.connect(_to_title)
 	column.add_child(_title_button)
 	return column

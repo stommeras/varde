@@ -17,7 +17,7 @@ SUMMIT_HEIGHT,Topphøyde: %d
 GAME_TITLE,Varde
 SEED_OPTIONAL,Frø (valgfritt)
 RESUME,Fortsett
-QUIT_RUN,Avslutt
+QUIT_RUN,Lagre og avslutt
 VOLUME,Lyd
 PAUSE_SEED,Frø: %d
 STEP_HEIGHT,Løfter landet opp av havet
@@ -91,3 +91,7 @@ PHASE_DAWN,daggry
 PHASE_DAY,dag
 PHASE_DUSK,skumring
 PHASE_NIGHT,natt
+CONTINUE_RUN,Fortsett å utforske
+NEW_ISLAND_WARNING,Øya du utforsker nå blir borte.
+NEW_ISLAND_CONFIRM,Ny øy likevel
+BACK,Tilbake

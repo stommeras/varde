@@ -1,11 +1,14 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pauses the run behind "Fortsett", "Fullskjerm" and "Avslutt" in the middle of the screen, with the
-## volume under them and the controls listed on both sides as drawn keys, or as drawn gamepad buttons
-## while the player uses a gamepad. Escape, Start, B or "Fortsett" resumes the run, "Fullskjerm"
-## toggles fullscreen as F11 does, and "Avslutt" ends the run and goes back to the title screen. The
-## web build has no "Fullskjerm". The game scene opens the menu, since there is no saving and a stray
-## Escape shouldn't throw a run away.
+## Pauses the run behind "Fortsett", "Fullskjerm" and "Lagre og avslutt" on a PaperUI card in the
+## middle of the screen, with the volume under them and the controls listed on both sides as drawn
+## keys, or as drawn gamepad buttons while the player uses a gamepad. Escape, Start, B or "Fortsett"
+## resumes the run, "Fullskjerm" toggles fullscreen as F11 does, and "Lagre og avslutt" saves the run
+## and goes back to the title screen, where "Fortsett å utforske" picks it up. The web build has no
+## "Fullskjerm". The game scene opens the menu.
+
+## Emitted when the player leaves the run, before the title screen loads, so the game can save it.
+signal quitting
 
 ## The GameWindow autoload's script. Its global name isn't known when the tests load this script.
 const GAME_WINDOW: GDScript = preload("res://game/game_window.gd")
@@ -83,27 +86,28 @@ func _ready() -> void:
 	sides.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(sides)
 	sides.add_child(_controls(CONTROLS.slice(0, LEFT_HAND), true))
+	# On a card, like the title screen's menu.
+	var card: PanelContainer = PaperUI.card()
+	sides.add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
-	column.custom_minimum_size.x = 200
-	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sides.add_child(column)
+	card.add_child(column)
 	_resume.text = tr("RESUME")
+	PaperUI.style_key(_resume, true)
 	_resume.pressed.connect(close)
 	column.add_child(_resume)
 	# A gamepad has no button for F11. The web build hides it, since a browser enters fullscreen only
 	# on a key press or a click, and a gamepad press counts as neither.
 	if not OS.has_feature("web"):
-		var fullscreen := Button.new()
-		fullscreen.text = tr("CONTROL_FULLSCREEN")
+		var fullscreen := PaperUI.key("CONTROL_FULLSCREEN", false)
 		fullscreen.pressed.connect(GAME_WINDOW.toggle_fullscreen)
 		column.add_child(fullscreen)
-	var quit := Button.new()
-	quit.text = tr("QUIT_RUN")
+	var quit := PaperUI.key("QUIT_RUN", false)
 	quit.pressed.connect(_quit)
 	column.add_child(quit)
 	var volume := _label("VOLUME")
 	volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	volume.add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.INK][0])
 	column.add_child(volume)
 	column.add_child(_volume_slider())
 	sides.add_child(_controls(CONTROLS.slice(LEFT_HAND), false))
@@ -127,6 +131,7 @@ func _volume_slider() -> HSlider:
 	slider.step = VOLUME_STEP
 	slider.value = AudioServer.get_bus_volume_linear(MASTER_BUS)
 	slider.value_changed.connect(_set_volume)
+	PaperUI.style_slider(slider)
 	return slider
 
 
@@ -241,6 +246,7 @@ func close() -> void:
 
 
 func _quit() -> void:
+	quitting.emit()
 	# Unpaused first, or the title screen would load paused and ignore its buttons.
 	get_tree().paused = false
 	get_tree().change_scene_to_file(Game.TITLE_SCREEN)
