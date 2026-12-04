@@ -8,9 +8,11 @@ extends Node
 const NOISE_SEED: int = 152
 ## Volume, from 0 to 1, of each layer at sea level and on the summit in a full gust. Raising the
 ## summit values makes the mountains windier, raising the sea-level ones makes gusts on the shore
-## louder. At 0.5 and 0.6 on the summit the wind roared like a wind tunnel.
-const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.12, Synth.WindLayer.HIGH: 0.06 }
-const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.3, Synth.WindLayer.HIGH: 0.35 }
+## louder. At 0.5 and 0.6 on the summit the wind roared like a wind tunnel, and at 0.3 and 0.35 a
+## gust still sounded too strong. A full gust now plays at about -36 dB on the shore and -27 dB on
+## the summit, a few dB over a breath.
+const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.06, Synth.WindLayer.HIGH: 0.03 }
+const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.15, Synth.WindLayer.HIGH: 0.18 }
 ## The whistle's playback speed in calm air and in a full gust. A faster whistle sounds higher and
 ## harder, so raising GUST_PITCH makes gusts shriek more.
 const CALM_PITCH: float = 0.9
@@ -23,8 +25,8 @@ const BREATH_GAP_MAX: float = 40.0
 ## A breath plays only while the gust is under this. Above it the gust's own sound takes over.
 const BREATH_GUST: float = 0.1
 ## Volume of a breath at sea level and on the summit. Raising them makes the calm less calm.
-const BREATH_SEA_LEVEL: float = 0.1
-const BREATH_SUMMIT: float = 0.2
+const BREATH_SEA_LEVEL: float = 0.06
+const BREATH_SUMMIT: float = 0.12
 
 ## The player whose height raises the wind.
 var player: Player
