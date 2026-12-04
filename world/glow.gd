@@ -8,17 +8,20 @@ extends WorldEnvironment
 
 ## How far past full brightness a point of light draws: the lamp's glass and embers and the
 ## fireflies. Each is a pixel or two across, and the blur spreads its light over a hundred, so the
-## glass showed no halo at 12 and a clear one at 40. Raising it widens and brightens their halos.
-const SOURCE: float = 40.0
+## glass showed no halo at 12 and only a faint one at 40. At 150 its halo covered the figure's arm
+## and chest. Raising it widens and brightens their halos.
+const SOURCE: float = 80.0
 ## How far past full brightness a glint on water or sparkle on snow draws, before the light's tint.
 ## Kept under SOURCE, so glints read as light catching the surface and not as lamps. The night tint
 ## takes about two thirds off, so at 6 moon glints showed no halo. Raising it brightens and widens
 ## glint halos, toward the lamp's. At 1.0 they don't glow.
 const GLINT: float = 16.0
-## Glow strength at noon. Raising it makes glints and the zone ring bloom more by day.
-const DAY_INTENSITY: float = 0.4
+## Glow strength at noon. At 0.4 the halos were too faint to notice. Raising it makes glints and
+## the zone ring bloom more by day.
+const DAY_INTENSITY: float = 0.6
 ## Glow strength at night, when the lamp and fireflies carry the scene against the blue dark.
-const NIGHT_INTENSITY: float = 1.0
+## Raising it widens every halo at night.
+const NIGHT_INTENSITY: float = 1.5
 ## The hour glow starts to grow toward night, when the light starts to tint toward dusk (Sun.TINT_KEYS).
 ## Lowering it brings the stronger glow into the afternoon.
 const EVENING_START: float = 19.5
@@ -48,9 +51,10 @@ func _init() -> void:
 	env.glow_hdr_luminance_cap = 256.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	# Each level is a blur at a coarser resolution, the first at half. The two finest give a halo a
-	# few pixels wide. With the next two as well, a point of light hazed a circle 60 pixels across.
+	# few pixels wide, and the third at 0.4 adds a soft fade around it. With the third and fourth at
+	# full weight, a point of light hazed a circle 60 pixels across.
 	for level: int in 7:
-		env.set_glow_level(level, 1.0 if level <= 1 else 0.0)
+		env.set_glow_level(level, 1.0 if level <= 1 else 0.4 if level == 2 else 0.0)
 	env.glow_intensity = DAY_INTENSITY
 	environment = env
 

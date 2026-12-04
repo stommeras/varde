@@ -20,8 +20,9 @@ uniform float amount = 1.0;
 uniform float core_facing = 0.6;
 // How far past full brightness the light middle draws at the top of the pulse, so the ring breathes
 // light. The ring is a long line, so it blooms at far less than the point sources' glow_source.
-// Raising it widens the halo. At 1 the ring doesn't glow.
-uniform float bloom = 2.0;
+// At 6 it barely showed, and at 20 it hazed half the screen white. Raising it widens the halo. At 1
+// the ring doesn't glow.
+uniform float bloom = 8.0;
 
 void fragment() {
 	vec3 world_position = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
