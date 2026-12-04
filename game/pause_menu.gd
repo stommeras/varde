@@ -1,11 +1,14 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pauses the run behind "Fortsett" and "Avslutt" in the middle of the screen, with the volume under
-## them and the controls listed on both sides as drawn keys, or as drawn gamepad buttons while the
-## player uses a gamepad. Escape, Start, B or "Fortsett" resumes the run, and "Avslutt" ends it and
-## goes back to the title screen. The game scene opens it, since there is no saving and a stray
+## Pauses the run behind "Fortsett", "Fullskjerm" and "Avslutt" in the middle of the screen, with the
+## volume under them and the controls listed on both sides as drawn keys, or as drawn gamepad buttons
+## while the player uses a gamepad. Escape, Start, B or "Fortsett" resumes the run, "Fullskjerm"
+## toggles fullscreen as F11 does, and "Avslutt" ends the run and goes back to the title screen. The
+## web build has no "Fullskjerm". The game scene opens the menu, since there is no saving and a stray
 ## Escape shouldn't throw a run away.
 
+## The GameWindow autoload's script. Its global name isn't known when the tests load this script.
+const GAME_WINDOW: GDScript = preload("res://game/game_window.gd")
 ## How much of the run shows through the dimmed background. Raising it dims the run more.
 const DIM: float = 0.6
 ## The first LEFT_HAND rows of CONTROLS go left of the buttons and the rest go right, so the keys for
@@ -88,6 +91,13 @@ func _ready() -> void:
 	_resume.text = tr("RESUME")
 	_resume.pressed.connect(close)
 	column.add_child(_resume)
+	# A gamepad has no button for F11. The web build hides it, since a browser enters fullscreen only
+	# on a key press or a click, and a gamepad press counts as neither.
+	if not OS.has_feature("web"):
+		var fullscreen := Button.new()
+		fullscreen.text = tr("CONTROL_FULLSCREEN")
+		fullscreen.pressed.connect(GAME_WINDOW.toggle_fullscreen)
+		column.add_child(fullscreen)
 	var quit := Button.new()
 	quit.text = tr("QUIT_RUN")
 	quit.pressed.connect(_quit)

@@ -28,7 +28,7 @@ It plays with a gamepad too:
 | A | Survey or read |
 | View or Back | Open the map. The right stick pans it |
 | Triggers | Zoom |
-| Start | Pause the run |
+| Start | Pause the run. The pause menu has a button for fullscreen |
 | B | Close the map, a note or the pause menu |
 
 ## Build
