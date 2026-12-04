@@ -229,11 +229,17 @@ void fragment() {
 		// The warp noise bends them, so they don't trace the coast exactly.
 		float shore = 1.0 - coast / foam_reach;
 		float phase = coast / foam_spacing + TIME * foam_speed + warp.x;
-		if (coast < foam_edge * (1.0 + warp.y * 2.0) || fract(phase) < foam_width * shore) {
+		// A river's current runs on into the sea in front of its mouth, and its flow's length fades
+		// from 1 at the mouth to 0. The surf thins out where the current runs, so the coast's foam
+		// doesn't close the mouth, and the river's ripples carry on and blend into the sea's.
+		vec2 flow = texture(river_flow_map, uv).rg * (255.0 / 127.0) - 1.0;
+		float current = smoothstep(0.1, 0.5, length(flow));
+		float surf = 1.0 - current;
+		if (coast < foam_edge * (1.0 + warp.y * 2.0) * surf || fract(phase) < foam_width * shore * surf) {
 			kind = 7;  // Ramps.Terrain.FOAM, which keeps the grain and the full ramp.
 		} else {
 			ramp_reach = 1.0 - smoothstep(0.0, deep_water, depth);
-			step_offset = ripple(cell);
+			step_offset = mix(ripple(cell), river_ripple(cell, normalize(flow + vec2(1e-6))), current);
 		}
 	}
 	// A river runs over cliffs too, as a waterfall. It keeps the slope's normal and the ramp's full
