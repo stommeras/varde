@@ -1,17 +1,14 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pauses the run behind "Fortsett", "Fullskjerm" and "Lagre og avslutt" on a PaperUI card in the
-## middle of the screen, with the volume under them and the controls listed on both sides as drawn
-## keys, or as drawn gamepad buttons while the player uses a gamepad. Escape, Start, B or "Fortsett"
-## resumes the run, "Fullskjerm" toggles fullscreen as F11 does, and "Lagre og avslutt" saves the run
-## and goes back to the title screen, where "Fortsett å utforske" picks it up. The web build has no
-## "Fullskjerm". The game scene opens the menu.
+## Pauses the run behind "Fortsett", "Innstillinger" and "Lagre og avslutt" on a PaperUI card in the
+## middle of the screen, with the controls listed on both sides as drawn keys, or as drawn gamepad
+## buttons while the player uses a gamepad. Escape, Start, B or "Fortsett" resumes the run.
+## "Innstillinger" swaps the buttons for the SettingsMenu, and "Lagre og avslutt" saves the run and
+## goes back to the title screen, where "Fortsett å utforske" picks it up. The game scene opens the menu.
 
 ## Emitted when the player leaves the run, before the title screen loads, so the game can save it.
 signal quitting
 
-## The GameWindow autoload's script. Its global name isn't known when the tests load this script.
-const GAME_WINDOW: GDScript = preload("res://game/game_window.gd")
 ## How much of the run shows through the dimmed background. Raising it dims the run more.
 const DIM: float = 0.6
 ## The first LEFT_HAND rows of CONTROLS go left of the buttons and the rest go right, so the keys for
@@ -21,12 +18,6 @@ const LEFT_HAND: int = 2
 const SIDE_GAP: int = 32
 ## Pixels between neighbouring keys, as on a keyboard. Raising it spreads the keys apart.
 const KEY_GAP: int = 2
-## Where the volume is saved between launches.
-const SETTINGS: String = "user://settings.cfg"
-## The volume slider's step. At 0.1 the arrow keys reach silence or full volume in ten presses.
-const VOLUME_STEP: float = 0.1
-## Godot's master bus. Every sound plays through it, so the slider sets them all.
-const MASTER_BUS: int = 0
 
 ## The controls list, one row per thing to do: the translation key of what it does, the actions it
 ## covers, and its keys. The keys come in groups with "eller" between them, and each group lists its
@@ -48,7 +39,7 @@ const CONTROLS: Array[Dictionary] = [
 		"pad": [[PadButton.Glyph.LB, PadButton.Glyph.RB], [PadButton.Glyph.RIGHT_STICK]],
 	},
 	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.A]]},
-	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]]], "pad": [[PadButton.Glyph.BACK]]},
+	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]], [[KEY_TAB]]], "pad": [[PadButton.Glyph.BACK]]},
 	{
 		"text": "CONTROL_ZOOM",
 		"actions": [&"zoom_in", &"zoom_out"],
@@ -61,9 +52,11 @@ const CONTROLS: Array[Dictionary] = [
 ]
 
 var _resume := Button.new()
+var _column := VBoxContainer.new()
+var _settings_menu := SettingsMenu.new()
+var _settings_key: Button = PaperUI.key("SETTINGS", false)
 ## VersionLabel hides itself without a version, so the seed shows it again once it has text.
 var _seed := VersionLabel.new()
-var _settings := ConfigFile.new()
 var _keys: Array[Control] = []
 var _pads: Array[Control] = []
 
@@ -73,8 +66,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 5
 	hide()
-	_settings.load(SETTINGS)
-	AudioServer.set_bus_volume_linear(MASTER_BUS, _settings.get_value("sound", "volume", 1.0))
 	var dim := ColorRect.new()
 	dim.color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
 	dim.color.a = DIM
@@ -89,27 +80,19 @@ func _ready() -> void:
 	# On a card, like the title screen's menu.
 	var card: PanelContainer = PaperUI.card()
 	sides.add_child(card)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	card.add_child(column)
+	_column.add_theme_constant_override("separation", 12)
+	card.add_child(_column)
 	_resume.text = tr("RESUME")
 	PaperUI.style_key(_resume, true)
 	_resume.pressed.connect(close)
-	column.add_child(_resume)
-	# A gamepad has no button for F11. The web build hides it, since a browser enters fullscreen only
-	# on a key press or a click, and a gamepad press counts as neither.
-	if not OS.has_feature("web"):
-		var fullscreen := PaperUI.key("CONTROL_FULLSCREEN", false)
-		fullscreen.pressed.connect(GAME_WINDOW.toggle_fullscreen)
-		column.add_child(fullscreen)
+	_column.add_child(_resume)
+	_settings_key.pressed.connect(_show_settings.bind(true))
+	_column.add_child(_settings_key)
 	var quit := PaperUI.key("QUIT_RUN", false)
 	quit.pressed.connect(_quit)
-	column.add_child(quit)
-	var volume := _label("VOLUME")
-	volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	volume.add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.INK][0])
-	column.add_child(volume)
-	column.add_child(_volume_slider())
+	_column.add_child(quit)
+	_settings_menu.back.connect(_show_settings.bind(false))
+	card.add_child(_settings_menu)
 	sides.add_child(_controls(CONTROLS.slice(LEFT_HAND), false))
 	add_child(VersionLabel.new())
 	# Styled like the version, in the other corner, so a bug report can name the island too.
@@ -125,20 +108,14 @@ func show_seed(island_seed: int) -> void:
 	_seed.show()
 
 
-func _volume_slider() -> HSlider:
-	var slider := HSlider.new()
-	slider.max_value = 1.0
-	slider.step = VOLUME_STEP
-	slider.value = AudioServer.get_bus_volume_linear(MASTER_BUS)
-	slider.value_changed.connect(_set_volume)
-	PaperUI.style_slider(slider)
-	return slider
-
-
-func _set_volume(volume: float) -> void:
-	AudioServer.set_bus_volume_linear(MASTER_BUS, volume)
-	_settings.set_value("sound", "volume", volume)
-	_settings.save(SETTINGS)
+# Shows the settings in place of the buttons, or the buttons again with "Innstillinger" focused.
+func _show_settings(on: bool) -> void:
+	_column.visible = not on
+	if on:
+		_settings_menu.open()
+	else:
+		_settings_menu.hide()
+		_settings_key.grab_focus(true)
 
 
 func _controls(rows: Array[Dictionary], mirrored: bool) -> GridContainer:
@@ -235,6 +212,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func open() -> void:
 	get_tree().paused = true
 	show()
+	_column.show()
+	_settings_menu.hide()
 	# Hidden until the player tabs or uses the arrow keys, as on the title screen.
 	_resume.grab_focus(true)
 

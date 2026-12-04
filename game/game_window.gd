@@ -2,9 +2,12 @@ extends Node
 ## The window around every scene, loaded as the GameWindow autoload. It sizes the game's picture to
 ## the window, fills the bars around it with the darkest sea, and F11 toggles fullscreen. The desktop
 ## builds remember fullscreen between runs. The web build always starts windowed, since a browser
-## enters fullscreen only on a key press or a click.
+## enters fullscreen only on a key press or a click. It also sets the saved volume at launch, so the
+## title screen plays at it too.
 
 const SETTINGS: String = "user://settings.cfg"
+## Godot's master bus. Every sound plays through it, so the volume setting sets them all.
+const MASTER_BUS: int = 0
 ## The smallest picture the game draws, in game pixels. Every layout fits it, and GameCamera's zoom
 ## counts cells over its height.
 const BASE := Vector2i(960, GameCamera.BASE_HEIGHT)
@@ -23,6 +26,9 @@ var _covered := Vector2i.ZERO
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS)
+	AudioServer.set_bus_volume_linear(MASTER_BUS, settings.get_value("sound", "volume", 1.0))
 	if not OS.has_feature("web") and saved_fullscreen(SETTINGS):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	# Compatibility, the web build's renderer, blits the bars over the game whatever the order. On the
@@ -76,7 +82,7 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 ## Switches between fullscreen and a window, and remembers the choice in the desktop builds. F11 and
-## the pause menu's button both call it.
+## the "Fullskjerm" checkbox both call it.
 static func toggle_fullscreen() -> void:
 	var fullscreen: bool = DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
@@ -97,3 +103,12 @@ static func save_fullscreen(path: String, fullscreen: bool) -> void:
 	file.load(path)
 	file.set_value("window", "fullscreen", fullscreen)
 	file.save(path)
+
+
+## Sets the master volume, from 0 to 1, and saves it for the next launch.
+static func set_volume(volume: float) -> void:
+	AudioServer.set_bus_volume_linear(MASTER_BUS, volume)
+	var file := ConfigFile.new()
+	file.load(SETTINGS)
+	file.set_value("sound", "volume", volume)
+	file.save(SETTINGS)

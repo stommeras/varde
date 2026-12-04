@@ -3,7 +3,8 @@ extends Control
 ## generates an island from the seed in the seed field, or from a random seed when the field is empty,
 ## with the backdrop dimmed behind the loading bar, and then starts the run. When a run is saved,
 ## "Fortsett å utforske" stands above "Ny øy" and continues it, and "Ny øy" asks first, since it
-## deletes the saved run. The buttons stand on a PaperUI card under the title.
+## deletes the saved run. "Innstillinger" opens the SettingsMenu in place of the buttons, so the player
+## can set the volume before a run. The buttons stand on a PaperUI card under the title.
 
 const GAME: PackedScene = preload("res://game/game.tscn")
 ## Seconds the backdrop takes to dim when a run starts.
@@ -30,6 +31,8 @@ var _column := VBoxContainer.new()
 ## Replaces _column on the card while it asks whether a new island may delete the saved run.
 var _confirm := VBoxContainer.new()
 var _back := Button.new()
+var _settings_menu := SettingsMenu.new()
+var _settings_key: Button = PaperUI.key("SETTINGS", false)
 var _fade: Tween
 
 
@@ -83,6 +86,8 @@ func _ready() -> void:
 	PaperUI.style_field(_seed_field)
 	_seed_field.text_submitted.connect(_start.unbind(1))
 	_column.add_child(_seed_field)
+	_settings_key.pressed.connect(_show_settings.bind(true))
+	_column.add_child(_settings_key)
 	# The web build can't close its tab, so it has no way out to show.
 	if not OS.has_feature("web"):
 		var quit := Button.new()
@@ -91,6 +96,8 @@ func _ready() -> void:
 		quit.pressed.connect(get_tree().quit)
 		_column.add_child(quit)
 	_build_confirm(card)
+	_settings_menu.back.connect(_show_settings.bind(false))
+	card.add_child(_settings_menu)
 	# Hidden until the player tabs or uses the arrow keys, like focus-visible on the web.
 	first.grab_focus(true)
 
@@ -130,6 +137,16 @@ func _ask_new(asking: bool) -> void:
 		_back.grab_focus(true)
 	else:
 		_new_island.grab_focus(true)
+
+
+# Shows the settings in place of the buttons, or the buttons again with "Innstillinger" focused.
+func _show_settings(on: bool) -> void:
+	_column.visible = not on
+	if on:
+		_settings_menu.open()
+	else:
+		_settings_menu.hide()
+		_settings_key.grab_focus(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

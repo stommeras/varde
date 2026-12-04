@@ -99,6 +99,33 @@ static func style_slider(slider: HSlider) -> void:
 	slider.add_theme_icon_override("grabber_highlight", _handle(Ramps.MAP[Ramps.MapPart.PAPER][1]))
 
 
+## Makes check a line of ink text after an ink-bordered paper box, which shows a marker red square
+## while it is ticked. It is as wide as a key, so it lines up with the keys on the card.
+static func style_check(check: CheckBox) -> void:
+	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
+	var paper: Color = Ramps.MAP[Ramps.MapPart.PAPER][2]
+	check.custom_minimum_size.x = KEY_WIDTH
+	check.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var empty := StyleBoxEmpty.new()
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		check.add_theme_stylebox_override(state, empty)
+	check.add_theme_stylebox_override("focus", focus_ring())
+	for color: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		check.add_theme_color_override(color, ink)
+	check.add_theme_constant_override("h_separation", 8)
+	check.add_theme_icon_override("unchecked", _box(paper, paper))
+	check.add_theme_icon_override("checked", _box(paper, Ramps.MAP[Ramps.MapPart.MARKER][1]))
+
+
+# A 16-pixel check box: a 2-pixel ink border around face, with a square of mark inside.
+static func _box(face: Color, mark: Color) -> ImageTexture:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Ramps.MAP[Ramps.MapPart.INK][0])
+	image.fill_rect(Rect2i(2, 2, 12, 12), face)
+	image.fill_rect(Rect2i(4, 4, 8, 8), mark)
+	return ImageTexture.create_from_image(image)
+
+
 ## A ring of ink just outside a control, shown only after keyboard navigation.
 static func focus_ring() -> StyleBoxFlat:
 	var focus := StyleBoxFlat.new()
