@@ -64,7 +64,10 @@ together into one grey mass. Two cues help.
 
 Cliffs draw exactly the cells the player can't stand on, from the same grid that walking checks (see
 [play.md](play.md)). They use their own ramp, `CLIFF`, darker than walkable rock at every step, so a
-wall reads apart from rock the player can climb, also in shadow.
+wall reads apart from rock the player can climb, also in shadow. A fine grain about a third of a cell
+across moves the light up to 2.5 steps, so a cliff has pixel texture like the other materials. Smooth,
+a peak of cliff read as a dark cone and a cliff patch on gentle ground as a hole. The grain samples
+the world on all three axes, so it keeps its size on a wall instead of stretching down the fall line.
 
 ## Water
 

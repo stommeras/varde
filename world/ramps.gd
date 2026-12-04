@@ -21,8 +21,10 @@ static var RAMPS: Dictionary[Terrain, PackedColorArray] = {
 	Terrain.FOG: PackedColorArray([Color("3c4552"), Color("566170"), Color("717d8b"), Color("8e98a4"), Color("aab2bb")]),
 	# ROCK's hue, darker at every step than walkable rock, so a wall reads apart from walkable rock in a
 	# cast shadow and still as the same mountain. Rock one step darker matched the shadow step, so in
-	# shadow the two looked the same. A blue slate read like the fog, and a warm brown like earth.
-	Terrain.CLIFF: PackedColorArray([Color("1a1919"), Color("272526"), Color("38353a"), Color("4c494e"), Color("615d62")]),
+	# shadow the two looked the same. A blue slate read like the fog, and a warm brown like earth. The
+	# steps sit a little lighter than they did before cliffs had grain, when a cliff patch on gentle
+	# ground read as a hole.
+	Terrain.CLIFF: PackedColorArray([Color("1c1b1c"), Color("2d2b2d"), Color("423e42"), Color("5a5559"), Color("736d70")]),
 }
 
 ## The parts of the walking figure that each have a ramp in FIGURE. HAIR also colors the eyes. STONE,
