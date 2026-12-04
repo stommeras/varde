@@ -57,8 +57,8 @@ func _draw() -> void:
 			draw_rect(Rect2(1, 8, ROUND - 2, 5), rock[4])
 			draw_rect(Rect2(9, 9, 3, 3), rock[2])
 		Glyph.A:
-			# The bottom one of the four face buttons in the coat's red, as the mouse shows its wheel,
-			# so it reads whatever the pad prints on it.
+			# Only the bottom button is red, as the mouse shows its wheel, so it reads whatever the pad
+			# prints on it.
 			for offset: Vector2 in [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
 				var at: Vector2 = middle + offset * FACE_SPREAD
 				draw_circle(at, FACE_RADIUS, rock[0])
@@ -76,18 +76,15 @@ func _draw() -> void:
 			_rounded(button, SMALL.y / 2, false, rock)
 			var center: Vector2 = button.get_center().floor()
 			if _glyph == Glyph.START:
-				# Three lines, the menu mark printed on Start.
 				for line: int in [-2, 0, 2]:
 					draw_rect(Rect2(center.x - 4, center.y + line, 8, 1), rock[0])
 			else:
-				# Two overlapping windows, the view mark printed on Back.
 				draw_rect(Rect2(center.x - 4, center.y - 3, 5, 4), rock[0], false)
 				draw_rect(Rect2(center.x - 1, center.y - 1, 5, 4), rock[0], false)
 
 
-# A face in rock[4] inside a dark outline, with its corners rounded by radius pixels. Rounder than a
-# KeyCap's cut corners, so a bumper or a trigger doesn't read as a key with a letter on it. A flat
-# bottom keeps only the top corners round, the arch of a trigger.
+# Rounder than a KeyCap's cut corners, so a bumper or a trigger doesn't read as a key with a letter
+# on it.
 func _rounded(rect: Rect2, radius: int, flat_bottom: bool, rock: PackedColorArray) -> void:
 	for inset: int in [0, 1]:
 		var color: Color = rock[0] if inset == 0 else rock[4]

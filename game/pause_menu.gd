@@ -58,7 +58,6 @@ var _resume := Button.new()
 ## VersionLabel hides itself without a version, so the seed shows it again once it has text.
 var _seed := VersionLabel.new()
 var _settings := ConfigFile.new()
-## The keys and the gamepad buttons of every row. One of the two shows at a time.
 var _keys: Array[Control] = []
 var _pads: Array[Control] = []
 

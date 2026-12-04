@@ -12,7 +12,6 @@ const PICK_UP: float = 0.5
 ## click sets it back to false.
 static var active: bool = false
 
-## The actions a stick or trigger holds pressed.
 var _held: Dictionary[StringName, bool] = {}
 
 
