@@ -36,3 +36,13 @@ func test_common_screens_fill_at_a_whole_scale() -> void:
 func test_odd_windows_stay_between_the_base_and_widest_picture() -> void:
 	expect(GameWindowScript.picture(Vector2i(1300, 760)) == Vector2i(1280, 720), "1300×760 isn't 1280×720")
 	expect(GameWindowScript.picture(Vector2i(800, 450)) == Vector2i(960, 540), "800×450 isn't 960×540")
+
+
+## The web page sizes its canvas with its own copy of BASE and WIDEST, so it must match GameWindow's.
+func test_web_page_sizes_the_canvas_with_the_same_picture_bounds() -> void:
+	var page: String = FileAccess.get_file_as_string("res://game/web_shell.html")
+	for line: String in [
+		"const BASE = [%d, %d];" % [GameWindowScript.BASE.x, GameWindowScript.BASE.y],
+		"const WIDEST = [%d, %d];" % [GameWindowScript.WIDEST.x, GameWindowScript.WIDEST.y],
+	]:
+		expect(page.contains(line), "game/web_shell.html lacks \"%s\"" % line)
