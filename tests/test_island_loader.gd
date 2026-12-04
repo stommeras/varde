@@ -13,9 +13,9 @@ func test_seed_from_takes_numbers_as_they_are_and_hashes_other_text() -> void:
 
 
 ## The loader's bar looks each finished step up in STEP_MSEC, so a renamed or added step must be added there too.
+## test_generator.gd checks that the generator reports the same steps it times.
 func test_generator_reports_the_steps_the_loader_weighs() -> void:
-	var steps: Array[String] = []
-	IslandGenerator.generate(1, steps.append)
+	var steps: Array = island(0).step_msec.keys()
 	var expected: Array = IslandLoader.STEP_MSEC.keys()
 	expected.erase("mesh")
 	expect(steps == expected, "the generator reports %s, the loader weighs %s" % [steps, expected])

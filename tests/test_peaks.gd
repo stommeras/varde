@@ -1,12 +1,6 @@
 extends "res://tests/test_case.gd"
 
 
-func test_same_seed_gives_same_peaks() -> void:
-	var data: IslandData = island(0)
-	var again: IslandData = IslandGenerator.generate(0)
-	expect(peaks_text(again.peaks) == peaks_text(data.peaks), "seed 0 gave different peaks the second time")
-
-
 func test_summit_is_a_peak_and_every_peak_is_valid() -> void:
 	for island_seed: int in SEEDS:
 		var data: IslandData = island(island_seed)
@@ -37,7 +31,7 @@ func test_every_peak_is_reachable_from_the_start() -> void:
 		var data: IslandData = island(island_seed)
 		var reached := PackedByteArray()
 		reached.resize(data.height.size())
-		for cell: int in Walkability.reachable(data, data.start):
+		for cell: int in reachable(island_seed):
 			reached[cell] = 1
 		for peak: Peak in data.peaks:
 			var in_zone: bool = false

@@ -1,11 +1,6 @@
 extends "res://tests/test_case.gd"
 
 
-func test_same_seed_gives_same_contenders() -> void:
-	var again: IslandData = IslandGenerator.generate(0)
-	expect(again.contenders == island(0).contenders, "seed 0 gave different contenders the second time")
-
-
 ## Every contender is still a peak after WaysUp, the summit comes first, and all of them stand in the
 ## band under it.
 func test_contenders_lie_in_the_band() -> void:

@@ -4,7 +4,7 @@ const FEATURE_SEEDS: int = 5
 
 
 func test_lakes_are_large_main_island_lakes() -> void:
-	for island_seed: int in FEATURE_SEEDS:
+	for island_seed: int in mini(FEATURE_SEEDS, SEEDS):
 		var data: IslandData = island(island_seed)
 		var covered := PackedByteArray()
 		covered.resize(data.lake.size())
@@ -19,7 +19,7 @@ func test_lakes_are_large_main_island_lakes() -> void:
 
 ## Finding the features again from the same island gives the same features.
 func test_same_island_gives_same_features() -> void:
-	for island_seed: int in FEATURE_SEEDS:
+	for island_seed: int in mini(FEATURE_SEEDS, SEEDS):
 		var data: IslandData = island(island_seed)
 		var again := IslandData.new()
 		again.height = data.height
@@ -33,7 +33,7 @@ func test_same_island_gives_same_features() -> void:
 
 ## A fork is where a river runs into an earlier one, so it lies on land on two rivers' cells.
 func test_river_forks_lie_where_two_rivers_meet() -> void:
-	for island_seed: int in FEATURE_SEEDS:
+	for island_seed: int in mini(FEATURE_SEEDS, SEEDS):
 		var data: IslandData = island(island_seed)
 		for fork: int in data.river_forks:
 			expect(data.river_forks.count(fork) == 1, "seed %d: fork %d is listed twice" % [island_seed, fork])
@@ -48,7 +48,7 @@ func test_river_forks_lie_where_two_rivers_meet() -> void:
 ## The forest is one connected area of forest cells on the main island, and a big one.
 func test_forest_is_one_connected_area_of_forest() -> void:
 	var size: int = IslandData.SIZE
-	for island_seed: int in FEATURE_SEEDS:
+	for island_seed: int in mini(FEATURE_SEEDS, SEEDS):
 		var data: IslandData = island(island_seed)
 		var inside: Dictionary[int, bool] = {}
 		for i: int in data.forest:
@@ -75,7 +75,7 @@ const COVE_REACH: int = 80
 
 func test_coves_are_sea_the_main_island_wraps_round() -> void:
 	var size: int = IslandData.SIZE
-	for island_seed: int in FEATURE_SEEDS:
+	for island_seed: int in mini(FEATURE_SEEDS, SEEDS):
 		var data: IslandData = island(island_seed)
 		for cove: int in data.coves:
 			expect(data.height[cove] <= 0.0 and data.main_island[cove] == 0, "seed %d: cove %d is not sea" % [island_seed, cove])

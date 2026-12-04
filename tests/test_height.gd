@@ -1,16 +1,8 @@
 extends "res://tests/test_case.gd"
 
-func test_same_seed_gives_same_island() -> void:
-	var a: IslandData = IslandGenerator.generate(7)
-	var b: IslandData = island(7)
-	expect(a.height == b.height, "seed 7 gave two different heights")
-	expect(a.moisture == b.moisture, "seed 7 gave two different moistures")
-	expect(a.material == b.material, "seed 7 gave two different materials")
-	expect(a.main_island == b.main_island, "seed 7 gave two different main islands")
-
-
+## test_generator.gd checks that the same seed gives the same island.
 func test_different_seeds_differ() -> void:
-	expect(island(7).height != island(8).height, "seeds 7 and 8 gave the same island")
+	expect(island(0).height != island(1).height, "seeds 0 and 1 gave the same island")
 
 
 func test_islands_have_sea_edges_and_a_summit() -> void:
