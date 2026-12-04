@@ -25,8 +25,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	if not OS.has_feature("web") and saved_fullscreen(SETTINGS):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	# Compatibility, the web build's renderer, blits the bars over the game whatever the order, so
-	# there the bars stay black.
+	# Compatibility, the web build's renderer, blits the bars over the game whatever the order. There
+	# game/web_shell.html sizes the canvas to the picture instead, and the page's sea shows around it.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		return
 	_bars = RenderingServer.viewport_create()
@@ -59,6 +59,7 @@ func _process(_delta: float) -> void:
 
 ## The picture, in game pixels, that fills window at a whole scale. It shows more of the island in a
 ## window wider or taller than BASE times the scale, up to WIDEST, and the bars take what is left.
+## game/web_shell.html repeats this to size the canvas, so change both together.
 static func picture(window: Vector2i) -> Vector2i:
 	# The largest scale that still shows all of BASE, and the smallest that keeps the picture
 	# within WIDEST. The smaller of the two keeps the most of the window filled.
