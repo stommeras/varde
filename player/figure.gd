@@ -28,6 +28,8 @@ const BOB: float = 0.1
 ## push harder into its walk.
 const LEAN: float = 0.12
 ## World units from a hip to its knee, and from the knee to the ankle at the middle of the boot.
+## A share of HEIGHT, so the legs scale with the figure. Changing the share alone would lift the
+## feet off the ground or sink them, since the hips stay where they are.
 const LEG: float = 0.16 * HEIGHT
 ## How far the legs swing forward and back from the hips, in radians. Raising it lengthens the stride.
 const LEG_SWING: float = 0.55
