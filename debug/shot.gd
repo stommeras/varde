@@ -54,9 +54,10 @@ func _initialize() -> void:
 		OS.execute("hyprctl", ["dispatch", HYPR_MOVE % OS.get_process_id()], output)
 		if not output.is_empty() and not String(output[0]).begins_with("ok"):
 			printerr("the window stays where Hyprland put it: %s" % output[0])
-	# Muted and not turned down, so the sound still plays through every bus and the pause menu's
-	# slider shows the player's volume.
-	AudioServer.set_bus_mute(PauseMenu.MASTER_BUS, true)
+	# Muted and not turned down, so the sound still plays through every bus and the settings menu's
+	# slider shows the player's volume. GameWindow's script comes in by path, since an autoload's
+	# global name is unknown when the tests load this script.
+	AudioServer.set_bus_mute(preload("res://game/game_window.gd").MASTER_BUS, true)
 	_run()
 
 
