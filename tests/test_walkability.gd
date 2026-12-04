@@ -7,7 +7,7 @@ const MIN_REACHABLE: float = 0.95
 
 ## The whole walk of seeds 0 to 4 takes about as long as generating them, so this test uses those.
 func test_start_is_walkable_and_reaches_most_of_the_main_island() -> void:
-	for island_seed: int in 5:
+	for island_seed: int in mini(5, SEEDS):
 		var data: IslandData = island(island_seed)
 		var start: int = data.start
 		expect(start >= 0 and data.main_island[start] == 1 and data.material[start] == Ramps.Terrain.BEACH,
@@ -18,7 +18,7 @@ func test_start_is_walkable_and_reaches_most_of_the_main_island() -> void:
 		var land: int = 0
 		for i: int in data.main_island.size():
 			land += int(data.main_island[i] == 1 and not Walkability.blocked(data, i))
-		var reached: PackedInt32Array = Walkability.reachable(data, start)
+		var reached: PackedInt32Array = reachable(island_seed)
 		var share: float = float(reached.size()) / land
 		print("seed %d: %.1f%% of the main island's open land reachable" % [island_seed, share * 100.0])
 		expect(share >= MIN_REACHABLE, "seed %d: only %.1f%% of the main island's open land is reachable" % [island_seed, share * 100.0])
@@ -83,9 +83,10 @@ func test_steps_block_water_lakes_and_cliffs() -> void:
 
 
 ## The generator's cliff grid is the one the final heights give, so the shader draws the cells
-## walking blocks even after WaysUp raised some.
+## walking blocks even after WaysUp raised some. Rebuilding the grid takes about 1 s, so this checks
+## two islands.
 func test_cliffs_match_the_final_heights() -> void:
-	for island_seed: int in [0, 7]:
+	for island_seed: int in mini(2, SEEDS):
 		var data: IslandData = island(island_seed)
 		var cliff: PackedByteArray = data.cliff
 		Walkability.mark_cliffs(data)
