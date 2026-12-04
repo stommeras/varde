@@ -31,6 +31,7 @@ var _god := GodMode.new()
 var _reading := Reading.new()
 var _sun := Sun.new()
 var _glow := Glow.new()
+var _wind := WindSound.new()
 ## False while the island generates. Leaving then would join the generator thread on the main thread
 ## and freeze the window for the rest of the load, about 3 s, so the menu waits for the island.
 var _loaded: bool = false
@@ -57,6 +58,8 @@ func _ready() -> void:
 	_player.terrain = _terrain
 	_player.sun = _sun
 	add_child(_player)
+	_wind.player = _player
+	add_child(_wind)
 	_survey.player = _player
 	_survey.camera = _camera
 	_survey.terrain = _terrain
@@ -165,6 +168,7 @@ func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _mse
 	_survey.start(loaded_island)
 	_god.start(loaded_island)
 	_map.start(_terrain)
+	_wind.start(loaded_island)
 	_loaded = true
 	_sun.hour = Sun.START_HOUR
 	_sun.running = true
