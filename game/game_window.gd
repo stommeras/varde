@@ -10,12 +10,10 @@ const SETTINGS: String = "user://settings.cfg"
 ## whole numbers, and Godot clears the rest of the window to black, a color no project setting
 ## changes. This viewport clears to the default clear color instead, the sea beyond the island's edge.
 var _bars: RID
-## The window size the bars last covered.
 var _covered := Vector2i.ZERO
 
 
 func _ready() -> void:
-	# F11 works in the pause menu too.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	if not OS.has_feature("web") and saved_fullscreen(SETTINGS):

@@ -47,7 +47,7 @@ spill/         varde-web.zip from the latest release, unpacked
 
 It runs after every release, and on every push to `main` that changes `site/` or `game/backdrop.png`. A fix to the page goes live when it merges, with no tag. The page follows `main` and the game follows the latest tag, so describe a new key or feature on the page only once it is released. To deploy by hand, run the `site` workflow from the Actions tab.
 
-The download buttons point at `releases/latest/download/varde-linux.zip` and `varde-windows.zip`, so they always fetch the newest release without changing the page. The game's own loading page, `game/web_shell.html`, reads `fonts/` and `backdrop.png` from one folder up, so it needs this layout. Served on its own it falls back to Georgia on the sea. The page takes its colors from the `MAP` ramps in `world/ramps.gd`. When the ramps change, change the page to match.
+The download buttons point at `releases/latest/download/varde-linux.zip` and `varde-windows.zip`, so they always fetch the newest release without changing the page. The game's own loading page, `game/web_shell.html`, reads `fonts/` and `backdrop.png` from one folder up, so it needs this layout. Served on its own it falls back to Georgia on the sea. Both pages take their colors from the ramps in `world/ramps.gd`, mostly `MAP`. When the ramps change, change the pages to match.
 
 The web build uses threads, so every page sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Without them the browser gives the page no `SharedArrayBuffer` and the game doesn't start. GitHub Pages can't send these headers, which is why the site is on Vercel.
 

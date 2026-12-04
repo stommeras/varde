@@ -1,10 +1,4 @@
 <!DOCTYPE html>
-<!--
-  The page around the web build, set as html/custom_html_shell in export_presets.cfg. While the game
-  downloads it shows the landing page's card over the backdrop, with the paper and ink of the MAP
-  ramps in world/ramps.gd, and a progress bar in the same ink. The font and the backdrop come from the
-  site one folder up, so a build served without the site falls back to Georgia on the sea.
--->
 <html lang="nb">
 <head>
 <meta charset="utf-8">
@@ -34,7 +28,6 @@
     --marker: #a8342e;
   }
   html, body, #canvas { margin: 0; padding: 0; border: 0; }
-  /* The darkest sea, the color the game fills the bars around itself with. */
   body { background: var(--sea); overflow: hidden; touch-action: none; }
   #canvas { display: block; }
   #canvas:focus { outline: none; }
