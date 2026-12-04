@@ -1,10 +1,17 @@
 extends Node
-## The window around every scene, loaded as the GameWindow autoload. It fills the bars around the
-## game with the darkest sea, and F11 toggles fullscreen. The desktop builds remember fullscreen
-## between runs. The web build always starts windowed, since a browser enters fullscreen only on a
-## key press or a click.
+## The window around every scene, loaded as the GameWindow autoload. It sizes the game's picture to
+## the window, fills the bars around it with the darkest sea, and F11 toggles fullscreen. The desktop
+## builds remember fullscreen between runs. The web build always starts windowed, since a browser
+## enters fullscreen only on a key press or a click.
 
 const SETTINGS: String = "user://settings.cfg"
+## The smallest picture the game draws, in game pixels. Every layout fits it, and GameCamera's zoom
+## counts cells over its height.
+const BASE := Vector2i(960, GameCamera.BASE_HEIGHT)
+## The largest picture the game draws. A bigger window scales up by whole numbers instead, so a 4K
+## screen shows 1280×720 at 3× and not 1920×1080 at 2×. Raising it lets big screens see more of the
+## island in smaller pixels.
+const WIDEST := Vector2i(1280, 720)
 
 ## A tiny viewport stretched over the whole window and drawn before the game. The game scales by
 ## whole numbers, and Godot clears the rest of the window to black, a color no project setting
@@ -42,9 +49,23 @@ func _exit_tree() -> void:
 # emits size_changed, and NOTIFICATION_WM_SIZE_CHANGED doesn't reach an autoload.
 func _process(_delta: float) -> void:
 	var window: Vector2i = DisplayServer.window_get_size()
-	if _bars.is_valid() and window != _covered:
-		_covered = window
+	if window == _covered:
+		return
+	_covered = window
+	get_tree().root.content_scale_size = picture(window)
+	if _bars.is_valid():
 		RenderingServer.viewport_attach_to_screen(_bars, Rect2(Vector2.ZERO, window))
+
+
+## The picture, in game pixels, that fills window at a whole scale. It shows more of the island in a
+## window wider or taller than BASE times the scale, up to WIDEST, and the bars take what is left.
+static func picture(window: Vector2i) -> Vector2i:
+	# The largest scale that still shows all of BASE, and the smallest that keeps the picture
+	# within WIDEST. The smaller of the two keeps the most of the window filled.
+	var fits: int = mini(window.x / BASE.x, window.y / BASE.y)
+	var stays_within: int = maxi(ceili(float(window.x) / WIDEST.x), ceili(float(window.y) / WIDEST.y))
+	var scale: int = maxi(1, mini(fits, stays_within))
+	return (window / scale).clamp(BASE, WIDEST)
 
 
 func _shortcut_input(event: InputEvent) -> void:

@@ -4,10 +4,13 @@ extends Camera3D
 ## turns it in quarter turns, and keeps focus in the middle of the screen. The game scene and the
 ## debug view both place it with place().
 
-## Cells of ground from the top to the bottom of the screen, recorded in SPEC.md. Raising it shows more
+## Cells of ground per 540 pixels of screen height, recorded in SPEC.md. Raising it shows more
 ## of the island at less detail, lowering it shows less, closer up. Milestone 2 chose 80 by eye, where
 ## the figure was only about 6×12 pixels, so the game moved to 40.
 const ZOOM: float = 40.0
+## Pixels of screen height that zoom counts its cells over. A taller picture keeps the same cells
+## per pixel and shows more of the island, so a 1440p screen at 2× sees 720 pixels' worth.
+const BASE_HEIGHT: int = 540
 ## The zooms the player steps between with the mouse wheel or + and -, closest first. 80 puts the
 ## fog's edge at sea level on screen, and 30 shows the way through cliffs closer up. Past 80 the
 ## figure shrinks below about 6×12 pixels, and the survey's pull-out to 120 would lose its reward.
@@ -35,7 +38,7 @@ const TURN_SECONDS: float = 0.4
 ## at 0 it cuts straight to the new step.
 const STEP_SECONDS: float = 0.3
 
-## Cells of flat ground at sea level from the top to the bottom of the screen.
+## Cells of flat ground at sea level over BASE_HEIGHT pixels of screen.
 var zoom: float = ZOOM
 ## The index in STEPS of the zoom the player chose, which a survey and god mode come back to.
 var step: int = STEPS.find(ZOOM)
@@ -118,7 +121,7 @@ func place() -> void:
 	rotation = Vector3(tilt - PI / 2.0, heading, 0.0)
 	# Flat ground along the view shrinks by cos(tilt) on screen, so the view is that much
 	# shorter than the ground it covers.
-	size = zoom * cos(tilt)
+	size = zoom * cos(tilt) * get_window().content_scale_size.y / BASE_HEIGHT
 	# Godot ignores the sun's shadow distance for an orthographic camera and fits the shadow map around
 	# the camera's whole depth range, so a range deeper than the terrain spreads the map thin. A ray
 	# through the screen's center meets focus, and the rays through the top and bottom edges meet the

@@ -10,7 +10,7 @@ extends Sprite2D
 ## Text the seed comes from, as if typed into the seed field. Chosen by eye from frames of a few
 ## candidates.
 const SEED_TEXT: String = "varde"
-## Cells of ground from the top to the bottom of the screen. Far above the game's zoom, so the island
+## Cells of ground per 540 pixels of screen height. Far above the game's zoom, so the island
 ## reads as a whole. Raising it shows more island, smaller. Render the image again after changing it.
 const ZOOM: float = 256.0
 ## The hour the backdrop's light stands still at. 16:30 puts the sun 120° along its path, in the
@@ -47,11 +47,11 @@ var _center: Vector2
 var _heading: float
 
 
-## Cells of ground one image pixel covers, across and down, for a screen screen_height pixels tall.
-## Ground along z shows cos(tilt) as long on screen, so a pixel down covers more of it.
-static func pixel_cells(screen_height: float) -> Vector2:
+## Cells of ground one image pixel covers, across and down. Ground along z shows cos(tilt) as long
+## on screen, so a pixel down covers more of it.
+static func pixel_cells() -> Vector2:
 	var tilt: float = deg_to_rad(GameCamera.TILT_DEGREES)
-	var across: float = ZOOM * cos(tilt) / screen_height
+	var across: float = ZOOM * cos(tilt) / GameCamera.BASE_HEIGHT
 	return Vector2(across, across / cos(tilt))
 
 
@@ -59,9 +59,9 @@ static func pixel_cells(screen_height: float) -> Vector2:
 ## the grid, and its top reaches a summit's height times tan(tilt) further north, since high ground
 ## shows that much north of its cell. Snapped to the camera's pixel grid, so the live view lines up
 ## with the image.
-static func top_left(screen_height: float) -> Vector2:
+static func top_left() -> Vector2:
 	var tilt: float = deg_to_rad(GameCamera.TILT_DEGREES)
-	return Vector2(0.0, snappedf(-IslandTerrain.SUMMIT_HEIGHT * tan(tilt), pixel_cells(screen_height).y))
+	return Vector2(0.0, snappedf(-IslandTerrain.SUMMIT_HEIGHT * tan(tilt), pixel_cells().y))
 
 
 func _ready() -> void:
@@ -110,7 +110,7 @@ func _place() -> void:
 	var screen: Vector2 = get_viewport_rect().size
 	# Whole pixels, so the dither pattern doesn't shimmer. The camera snaps itself.
 	position = (screen / 2.0 - _center).round()
-	var ground: Vector2 = top_left(screen.y) + _center * pixel_cells(screen.y)
+	var ground: Vector2 = top_left() + _center * pixel_cells()
 	_camera.focus = Vector3(ground.x, 0.0, ground.y)
 	_camera.place()
 

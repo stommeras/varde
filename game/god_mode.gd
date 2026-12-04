@@ -15,7 +15,7 @@ const START_SPEED: int = 3
 const FAST_TIME: float = 60.0
 ## Zoom factor per notch of the mouse wheel.
 const ZOOM_STEP: float = 1.25
-## Closest and furthest zoom, in cells from the top to the bottom of the screen. At 400 most of the
+## Closest and furthest zoom, in cells per 540 pixels of screen height. At 400 most of the
 ## island fits on screen.
 const ZOOM_MIN: float = 10.0
 const ZOOM_MAX: float = 400.0

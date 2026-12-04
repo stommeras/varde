@@ -30,8 +30,8 @@ func _initialize() -> void:
 	# so the moving foam and ripples meet at the seams. Past the grid's edge there is no sea, only the
 	# clear color with a hard edge against the shallows, so the image stops at the grid.
 	var screen: Vector2i = root.content_scale_size
-	var cells: Vector2 = Backdrop.pixel_cells(screen.y)
-	var corner: Vector2 = Backdrop.top_left(screen.y)
+	var cells: Vector2 = Backdrop.pixel_cells()
+	var corner: Vector2 = Backdrop.top_left()
 	var size := Vector2i((Vector2(IslandData.SIZE, IslandData.SIZE) - corner) / cells)
 	_crop = Rect2i(Vector2i.ZERO, size)
 	_cols = ceili(float(size.x) / screen.x)

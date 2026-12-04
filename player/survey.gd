@@ -48,7 +48,7 @@ const BUILD_SECONDS: float = 1.5
 const SUMMIT_BUILD_SECONDS: float = 3.0
 ## Seconds the camera takes to pull out at the start.
 const ZOOM_SECONDS: float = 2.0
-## Cells from the top to the bottom of the screen at the furthest pull-out. At 120 it shows three
+## Cells per 540 pixels of screen height at the furthest pull-out. At 120 it shows three
 ## times the walking view, and from the summit the survey's radius. At 80 the pull-out was too tame,
 ## and at 160 the figure and the varde shrank to a few pixels.
 const SURVEY_ZOOM: float = 120.0
@@ -69,7 +69,7 @@ const RINGS: int = 48
 
 ## The index in the island's peaks of the true summit, the highest peak.
 const SUMMIT: int = 0
-## Cells from the top to the bottom of the screen at the end of a run. At 800 nearly the whole island
+## Cells per 540 pixels of screen height at the end of a run. At 800 nearly the whole island
 ## fits and the ground details still give the land its texture. At 1100 the whole grid fit, but the
 ## details covered the land in specks, and at 400, god mode's furthest zoom, the island's edges stayed
 ## off screen.
