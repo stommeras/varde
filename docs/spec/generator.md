@@ -35,8 +35,9 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
   cliffs cut a peak off, WaysUp (`generator/ways_up.gd`) raises the fewest, lowest wall cells it
   can. It never moves a top and never raises water.
 - **Water.** Every river runs downhill to the sea or into an earlier river. A river that meets a pit
-  fills it as a lake and runs on, so inland water is never a pool of sea. Lakes block walking and
-  rivers don't.
+  fills it as a lake and runs on, so inland water is never a pool of sea. The land falls all the way
+  to the coast, so a river that reaches the sea runs into it through a mouth in the beach, not into
+  a still pool behind it. Lakes block walking and rivers don't.
 - **Snow.** Only massifs reach the snow, and dry peaks stay bare rock, so only some high peaks have
   snow.
 - **The landing.** The landing beach lies far from the summit, so the walk there is long. The start

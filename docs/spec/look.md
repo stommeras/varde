@@ -73,6 +73,9 @@ wall reads apart from rock the player can climb, also in shadow.
 - Rivers and lakes darken from the bank toward the middle, so a wide river reads as deep and a
   stream stays light. On rivers the crests streak downstream, so a river reads as moving water.
   Rivers run over cliffs as waterfalls, and lakes are flat.
+- A river's current runs on into the sea past its mouth, `Rivers.PLUME_CELLS` cells, and the surf
+  thins out where it runs, so the coast's foam doesn't close the mouth and the river doesn't look
+  dammed.
 
 ## Fog
 
