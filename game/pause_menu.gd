@@ -30,6 +30,7 @@ const CONTROLS: Array[Dictionary] = [
 	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]]]},
 	{"text": "CONTROL_ZOOM", "actions": [&"zoom_in", &"zoom_out"], "keys": [[[KEY_PLUS, KEY_MINUS]]], "wheel": true},
 	{"text": "CONTROL_PAUSE", "actions": [&"ui_cancel"], "keys": [[[KEY_ESCAPE]]]},
+	{"text": "CONTROL_FULLSCREEN", "actions": [&"fullscreen"], "keys": [[[KEY_F11]]]},
 ]
 
 var _resume := Button.new()

@@ -24,7 +24,6 @@ var _fade: Tween
 
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_backdrop)
 	_veil.color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
