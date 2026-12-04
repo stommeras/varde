@@ -50,7 +50,7 @@ GOD_NEAREST,"Nærmeste topp: #%d, %s %s, %d moh, primærfaktor %d m"
 GOD_HEIGHT,Høyde: %d moh
 GOD_SLOPE,Bratthet: %d° (grense %d°)
 GOD_FPS,Bilder/s: %d
-GOD_PICTURE,Bilde: %d×%d ×%d i vinduet %d×%d
+GOD_PICTURE,"Bilde: %d×%d ×%d, vindu: %d×%d"
 MATERIAL_WATER,vann
 MATERIAL_BEACH,strand
 MATERIAL_GRASS,gress
