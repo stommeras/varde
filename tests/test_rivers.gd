@@ -56,9 +56,11 @@ func test_depth_and_flow_follow_the_rivers() -> void:
 				expect(flow.dot(way) > 0.0, "seed %d: river %d runs upstream at step %d" % [island_seed, r, k])
 
 
-## A river that reaches the sea runs into it as moving water, so its mouth opens onto the coast. A
-## flat strip of land along the coast once turned the last stretch of most rivers into a still lake
-## that ran parallel to the shore before it touched the sea, which read as a pool behind the beach.
+## A river that reaches the sea runs into it as moving water and its current carries on past the
+## mouth, so the mouth opens onto the coast. A flat strip of land along the coast once turned the
+## last stretch of most rivers into a still lake that ran parallel to the shore before it touched the
+## sea, which read as a pool behind the beach. With no current past the mouth, the coast's surf ran
+## across it.
 func test_rivers_run_into_the_sea() -> void:
 	# Land cells before the sea that must be running water. A hollow a few cells up can still fill as a
 	# puddle the river crosses, as on seed 2, which reads as part of the channel.
@@ -73,6 +75,10 @@ func test_rivers_run_into_the_sea() -> void:
 				continue
 			mouths += 1
 			expect(_open_sea(data, path[-1]), "seed %d: river %d ends in a basin closed off from the sea" % [island_seed, r])
+			# The current runs on past the mouth, so the shader keeps the surf off it.
+			var out: int = _down_sea_floor(data, path[-1], 4)
+			var current := Vector2(data.river_flow[out * 2] - 127, data.river_flow[out * 2 + 1] - 127) / 127.0
+			expect(current.length() > 0.4, "seed %d: river %d's current is %.2f 4 cells out to sea" % [island_seed, r, current.length()])
 			for k: int in range(maxi(path.size() - 1 - MOUTH, 0), path.size() - 1):
 				var i: int = path[k]
 				var flow := Vector2(data.river_flow[i * 2] - 127, data.river_flow[i * 2 + 1] - 127)
@@ -102,3 +108,22 @@ static func _open_sea(data: IslandData, sea: int) -> bool:
 				seen[n] = true
 				queue.append(n)
 	return queue.size() >= 20000
+
+
+## The cell steps cells down the steepest slope of the sea floor from cell, or the last one before
+## the floor stops falling.
+static func _down_sea_floor(data: IslandData, cell: int, steps: int) -> int:
+	var size: int = IslandData.SIZE
+	for step: int in steps:
+		var next: int = -1
+		var steepest: float = 0.0
+		for k: int in 8:
+			var n: int = IslandData.index(cell % size + Rivers.NEIGHBOR_X[k], cell / size + Rivers.NEIGHBOR_Y[k])
+			var drop: float = (data.height[cell] - data.height[n]) / Rivers.NEIGHBOR_DISTANCE[k]
+			if drop > steepest:
+				steepest = drop
+				next = n
+		if next < 0:
+			return cell
+		cell = next
+	return cell

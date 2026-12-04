@@ -38,6 +38,15 @@ const FLOW_SMOOTHING: int = 2
 ## in them, inland pools of surf behind a strip of beach.
 const SEA_PIT_CELLS: int = 2000
 
+## Cells a river's flow carries on into the sea past its mouth, fading out. The shader drops the surf
+## where the flow is and runs the river's ripples instead, so the mouth opens onto the sea. Without
+## it, the coast's line of foam and the bands rolling in ran across the mouth as if the beach were
+## unbroken. Raising it carries the current farther out.
+const PLUME_CELLS: int = 14
+## Steps into the sea over which the plume widens by one more cell on each side. Lowering it fans
+## the current out faster.
+const PLUME_SPREAD: int = 4
+
 ## The eight neighbors as column and row offsets, with the distance to each, so diagonal slopes
 ## aren't overstated.
 const NEIGHBOR_X: Array[int] = [-1, 0, 1, -1, 1, -1, 0, 1]
@@ -60,6 +69,9 @@ var _flow := PackedVector2Array()
 var _fresh_water := PackedByteArray()
 ## The cells below sea level that a lake raised above it, which turn from sea to land.
 var _raised := PackedInt32Array()
+## How strongly a river's current runs on each sea cell in front of its mouth, from 1 at the mouth's
+## middle to 0 at the plume's end and sides. See _plume_from.
+var _plume := PackedFloat32Array()
 
 
 func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
@@ -68,6 +80,7 @@ func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
 	_owner.resize(height.size())
 	_flood_mark.resize(height.size())
 	_fresh_water.resize(height.size())
+	_plume.resize(height.size())
 
 
 ## Traces the rivers of data from its height and main island, fills data.height flat where they made
@@ -295,6 +308,8 @@ func _paint(rivers: Array[PackedInt32Array]) -> PackedByteArray:
 			var next: int = path[mini(k + 1, path.size() - 1)]
 			var previous: int = path[maxi(k - 1, 0)] if next == i else i
 			var step := Vector2(next % size - previous % size, next / size - previous / size).normalized()
+			if k == path.size() - 1 and _height[i] <= 0.0:
+				_plume_from(i, radius, step)
 			for dy: int in range(-radius, radius + 1):
 				for dx: int in range(-radius, radius + 1):
 					# The extra radius rounds the disc, so radius 1 is a plus instead of a lone cell.
@@ -303,6 +318,40 @@ func _paint(rivers: Array[PackedInt32Array]) -> PackedByteArray:
 						_fresh_water[cell] = 1
 						_flow[cell] += step
 	return _fresh_water
+
+
+## Carries a river's current on from its mouth, the sea cell mouth, PLUME_CELLS cells down the sea
+## floor, so it runs straight out from the coast. step is the river's way at the mouth. Fills _flow
+## and _plume over a disc that starts as wide as the river and widens as it goes, and fades along
+## and across, so the surf closes in again at the plume's sides and end.
+func _plume_from(mouth: int, radius: int, step: Vector2) -> void:
+	var size: int = IslandData.SIZE
+	var cell: int = mouth
+	for k: int in PLUME_CELLS:
+		var x: int = cell % size
+		var y: int = cell / size
+		var reach: int = radius + 1 + k / PLUME_SPREAD
+		var along: float = 1.0 - float(k) / PLUME_CELLS
+		for dy: int in range(-reach, reach + 1):
+			for dx: int in range(-reach, reach + 1):
+				var across: float = 1.0 - float(dx * dx + dy * dy) / ((reach + 1) * (reach + 1))
+				var n: int = IslandData.index(x + dx, y + dy)
+				if across > 0.0 and _height[n] <= 0.0:
+					_plume[n] = maxf(_plume[n], along * across)
+					_flow[n] += step
+		# Down the steepest slope of the sea floor, which runs out from the coast.
+		var next: int = -1
+		var steepest: float = 0.0
+		for j: int in 8:
+			var n: int = IslandData.index(x + NEIGHBOR_X[j], y + NEIGHBOR_Y[j])
+			var drop: float = (_height[cell] - _height[n]) / NEIGHBOR_DISTANCE[j]
+			if drop > steepest:
+				steepest = drop
+				next = n
+		if next < 0:
+			return
+		step = Vector2(next % size - x, next / size - y).normalized()
+		cell = next
 
 
 ## Cells from each fresh water cell to the nearest cell that isn't fresh water, counting corner
@@ -345,14 +394,16 @@ static func _on_bank(fresh_water: PackedByteArray, cell: int) -> bool:
 ## The way the water runs on each river cell, two bytes per cell for an RG8 texture: x east and y
 ## south, each from -1 at 0 to +1 at 254, so 127 is still. Lakes and dry land are still. Each cell
 ## takes the mean of the steps around it within FLOW_SMOOTHING cells, so the direction turns
-## smoothly instead of in 45° steps.
+## smoothly instead of in 45° steps. On the sea, the way shortens with the plume's strength, so the
+## current fades out into the sea.
 func _flow_bytes(lake: PackedByteArray) -> PackedByteArray:
 	var size: int = IslandData.SIZE
 	var bytes := PackedByteArray()
 	bytes.resize(_flow.size() * 2)
 	bytes.fill(127)
 	for i: int in _flow.size():
-		if _fresh_water[i] == 0 or lake[i] == 1:
+		var sea: bool = _height[i] <= 0.0
+		if lake[i] == 1 or (_fresh_water[i] == 0 and not sea) or (sea and _plume[i] == 0.0):
 			continue
 		var x: int = i % size
 		var y: int = i / size
@@ -360,7 +411,7 @@ func _flow_bytes(lake: PackedByteArray) -> PackedByteArray:
 		for dy: int in range(-FLOW_SMOOTHING, FLOW_SMOOTHING + 1):
 			for dx: int in range(-FLOW_SMOOTHING, FLOW_SMOOTHING + 1):
 				sum += _flow[IslandData.index(x + dx, y + dy)]
-		var way: Vector2 = sum.normalized()
+		var way: Vector2 = sum.normalized() * (_plume[i] if sea else 1.0)
 		bytes[i * 2] = roundi(way.x * 127.0) + 127
 		bytes[i * 2 + 1] = roundi(way.y * 127.0) + 127
 	return bytes

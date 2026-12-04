@@ -33,7 +33,8 @@ var lake: PackedByteArray
 ## wide river or lake, and 0 off the water. See Rivers.depth().
 var water_depth: PackedByteArray
 ## The way the water runs on each river cell, two bytes per cell, x east then y south, each from -1
-## at 0 to +1 at 254. Lakes and land hold 127, still. See Rivers._flow_bytes().
+## at 0 to +1 at 254. Lakes and land hold 127, still. In the sea in front of a river's mouth the way
+## is shorter than 1, and shrinks to still as the current fades out. See Rivers._flow_bytes().
 var river_flow: PackedByteArray
 ## 1 on every land cell next to a step steeper than the walk limit and 0 elsewhere. The player can't
 ## stand on it, and the terrain shader draws it as cliff rock. Walkability.mark_cliffs() builds it.
