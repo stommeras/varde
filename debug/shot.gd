@@ -19,7 +19,8 @@ extends SceneTree
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
 ##   out=<file>     where to save, /tmp/varde/shot.png by default. More than one frame adds _0, _1...
 ## The tool reaches into Game's private nodes on purpose, since the state it sets has no other way in.
-## It never writes the player's saved run.
+## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
+## special workspace varde-shot.
 
 const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|end] [wait=<s>] [frames=<n>] [out=<file.png>]"
 const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "god", "glow", "pad", "screen", "wait", "frames", "out"]
@@ -27,6 +28,10 @@ const SCREENS: PackedStringArray = ["pause", "map", "title", "end"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
 const WINDOW := Vector2i(1920, 1080)
+
+## Hyprland's Lua dispatch that moves this window to the special workspace without following it.
+## Single quotes, since OS.execute wraps each argument in double quotes when it reads the output.
+const HYPR_MOVE: String = "hl.dsp.window.move({ workspace = 'special:varde-shot', follow = false, window = 'pid:%d' })"
 
 var _args: Dictionary[String, String] = {}
 
@@ -41,6 +46,17 @@ func _initialize() -> void:
 	# A window on a workspace nobody looks at gets no frame callbacks, and with vsync Godot then
 	# draws one frame a second, so a 2 s wait took 15 s on Hyprland.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# Godot can't render offscreen, and Hyprland ignores a minimize, so on Hyprland the window moves
+	# itself to a special workspace, which shows only when toggled. A window rule can't do it, as it
+	# can't tell this window from an F5 run.
+	if OS.has_environment("HYPRLAND_INSTANCE_SIGNATURE"):
+		var output: Array = []
+		OS.execute("hyprctl", ["dispatch", HYPR_MOVE % OS.get_process_id()], output)
+		if not output.is_empty() and not String(output[0]).begins_with("ok"):
+			printerr("the window stays where Hyprland put it: %s" % output[0])
+	# Muted and not turned down, so the sound still plays through every bus and the pause menu's
+	# slider shows the player's volume.
+	AudioServer.set_bus_mute(PauseMenu.MASTER_BUS, true)
 	_run()
 
 
