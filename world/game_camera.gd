@@ -81,6 +81,23 @@ func step_zoom(count: int) -> void:
 	_step_time = 0.0
 
 
+## Quarter turns counterclockwise from north the camera is turning to, or stands at.
+func quarters() -> int:
+	return _quarters
+
+
+## Stands the camera at once at quarter_turns from north and the zoom of zoom_step, as a saved run
+## left it.
+func resume(quarter_turns: int, zoom_step: int) -> void:
+	_quarters = quarter_turns
+	heading = target_heading()
+	_turn_time = TURN_SECONDS
+	step = clampi(zoom_step, 0, STEPS.size() - 1)
+	zoom = STEPS[step]
+	tilt_degrees = TILTS[step]
+	_step_time = STEP_SECONDS
+
+
 ## The heading the camera is turning to, or stands at, in radians as heading counts them.
 func target_heading() -> float:
 	return _quarters * PI / 2.0

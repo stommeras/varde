@@ -7,6 +7,8 @@ extends Node3D
 ## on or reads the note on the shipwreck or an old varde beside it, and M opens the map.
 ## The clock runs from Sun.START_HOUR once the island shows and stops at the second F on the summit.
 ## G toggles god mode in debug builds. Ending the run on the summit fades to the end screen.
+## The run saves to RunSave's one slot when the player quits, closes the window or leaves the tab, after
+## each note read and survey, and every SAVE_SECONDS. Ending the run deletes the save.
 
 const TITLE_SCREEN: String = "res://game/title_screen.tscn"
 ## Seconds after the player first sees a cell at which a thing on it shows. The fog over a cell takes
@@ -17,11 +19,16 @@ const SHOW_SECONDS: float = 0.5
 const FADE_LAYER: int = 20
 ## Seconds the game takes to fade out after the final reveal. Raising it makes the last fade calmer.
 const FADE_SECONDS: float = 1.5
+## Seconds between saves while the player walks. It bounds what a crash or a closed browser tab can
+## lose, since a tab can close without warning. Lowering it writes the save more often, about 30 KB.
+const SAVE_SECONDS: float = 30.0
 
 ## The island and its terrain chunk meshes. The title screen sets them before it adds the scene.
 ## Running the scene on its own leaves them empty and generates seed 0.
 var island: IslandData
 var meshes: Array[ArrayMesh]
+## The saved run to continue on the island, or null for a new run. The title screen sets it.
+var save: RunSave
 var _terrain := IslandTerrain.new()
 var _camera := GameCamera.new()
 var _menu := PauseMenu.new()
@@ -79,6 +86,14 @@ func _ready() -> void:
 	add_child(_menu)
 	_survey.summit_reached.connect(_on_summit_reached)
 	_survey.ended.connect(_on_ended)
+	_survey.peak_surveyed.connect(_save)
+	_reading.opened.connect(_save)
+	_menu.quitting.connect(_save)
+	var timer := Timer.new()
+	timer.wait_time = SAVE_SECONDS
+	timer.timeout.connect(_save)
+	add_child(timer)
+	timer.start()
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = FADE_LAYER
 	_fade.color = Ramps.RAMPS[Ramps.Terrain.WATER][0]
@@ -170,12 +185,61 @@ func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _mse
 	_wind.start(loaded_island)
 	_loaded = true
 	_sun.hour = Sun.START_HOUR
+	if save != null and save.fits(loaded_island):
+		_restore(save)
 	_sun.running = true
+
+
+# Puts the run back as save left it. The island and the nodes on it are already placed for a new run.
+func _restore(from: RunSave) -> void:
+	_terrain.knowledge.restore(from.levels)
+	_player.resume(from.position, from.facing, from.walked)
+	_camera.resume(from.quarters, from.zoom_step)
+	_sun.hour = from.hour
+	var built: Dictionary[int, Vector3] = {}
+	for i: int in from.built_peaks.size():
+		built[from.built_peaks[i]] = from.built_at[i]
+	_survey.restore(built)
+	_reading.found_vardes = from.found_vardes
+	_reading.read_notes = from.read_notes
+
+
+func _notification(what: int) -> void:
+	# Leaving the tab is the last sure chance to save in the web build, which can close without a word.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_save()
+
+
+# Writes the run to the save slot. Before the island shows there is nothing to save, and once the run
+# has ended there is nothing to continue. A survey under way counts as not started, since it can't
+# resume halfway, so the player surveys that peak again.
+func _save() -> void:
+	if not _loaded or stats != null:
+		return
+	var to := RunSave.new()
+	to.island_seed = island.island_seed
+	to.peak_count = island.peaks.size()
+	to.varde_count = island.vardes.size()
+	to.levels = _terrain.knowledge.levels
+	to.hour = _sun.hour
+	to.position = _player.grid_position
+	to.facing = _player.facing_direction
+	for peak: int in _survey.built:
+		if _survey.surveying() != peak:
+			to.built_peaks.append(peak)
+			to.built_at.append(_survey.built[peak])
+	to.found_vardes = _reading.found_vardes
+	to.read_notes = _reading.read_notes
+	to.walked = _player.walked_path.points
+	to.quarters = _camera.quarters()
+	to.zoom_step = _camera.step
+	to.write()
 
 
 func _on_summit_reached() -> void:
 	# The build, the pull-out and the reveal play in the light the run ended in.
 	_sun.running = false
+	RunSave.erase()
 	# One more for the varde the player is about to build on the summit.
 	stats = RunStats.record(island, _terrain.knowledge, _survey.varde_cells().size() + 1, _reading.found_vardes.size())
 

@@ -87,6 +87,21 @@ func mark_all(level: Level, at: float = now) -> void:
 			_dirty = true
 
 
+## Replaces the levels with saved ones, for a run the player continues. The fog over every known cell
+## counts as cleared long ago, so the run opens with its map already drawn.
+func restore(saved: PackedByteArray) -> void:
+	levels = saved.duplicate()
+	var times := PackedFloat32Array()
+	times.resize(levels.size())
+	times.fill(NEVER)
+	for cell: int in levels.size():
+		if levels[cell] != Level.UNKNOWN:
+			times[cell] = LONG_AGO
+	reveal_bytes = times.to_byte_array()
+	_dirty = true
+	_reveal_dirty = true
+
+
 ## Sends the levels and reveal times to the textures if any changed since the last call. Call it
 ## once a frame at most, after all the marking, because every call that finds a change uploads a
 ## whole grid, 1 MB of levels and 4 MB of reveal times.
