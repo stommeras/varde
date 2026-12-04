@@ -24,5 +24,5 @@ func test_cell_of_names() -> void:
 	expect(Shot.cell_of(data, "peak1") == data.peaks[1].cell, "peak1")
 	expect(Shot.cell_of(data, "varde0") == data.vardes[0], "varde0")
 	expect(Shot.cell_of(data, "3,2") == IslandData.index(3, 2), "x,y")
-	for bad: String in ["peak999", "varde", "north", "1,2,3"]:
+	for bad: String in ["peak999", "peak-1", "varde-1", "varde", "north", "1,2,3", "5000,3", "-1,0", "3,1024"]:
 		expect(Shot.cell_of(data, bad) == -1, "%s should name no cell" % bad)

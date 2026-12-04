@@ -85,12 +85,16 @@ static func cell_of(island: IslandData, where: String) -> int:
 		return island.wreck
 	var xy: PackedStringArray = where.split(",")
 	if xy.size() == 2 and xy[0].is_valid_int() and xy[1].is_valid_int():
-		return IslandData.index(xy[0].to_int(), xy[1].to_int())
+		var x: int = xy[0].to_int()
+		var y: int = xy[1].to_int()
+		if x < 0 or y < 0 or x >= IslandData.SIZE or y >= IslandData.SIZE:
+			return -1
+		return IslandData.index(x, y)
 	for kind: String in ["peak", "varde"]:
 		var number: String = where.trim_prefix(kind)
 		if where.begins_with(kind) and number.is_valid_int():
 			var cells: Array = island.peaks.map(func(peak: Peak) -> int: return peak.cell) if kind == "peak" else Array(island.vardes)
-			return cells[number.to_int()] if number.to_int() < cells.size() else -1
+			return cells[number.to_int()] if number.to_int() >= 0 and number.to_int() < cells.size() else -1
 	return -1
 
 
