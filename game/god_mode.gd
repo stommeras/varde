@@ -70,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	if key.physical_keycode == KEY_G:
-		_toggle()
+		toggle()
 	elif not player.god:
 		return
 	elif key.physical_keycode >= KEY_1 and key.physical_keycode < KEY_1 + SPEEDS.size():
@@ -88,7 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _toggle() -> void:
+## Turns god mode on or off, as G does.
+func toggle() -> void:
 	player.god = not player.god
 	player.god_speed = SPEEDS[_speed]
 	_panel.visible = player.god

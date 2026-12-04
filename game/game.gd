@@ -29,6 +29,8 @@ var island: IslandData
 var meshes: Array[ArrayMesh]
 ## The saved run to continue on the island, or null for a new run. The title screen sets it.
 var save: RunSave
+## False while debug/shot.gd captures frames, so a capture never overwrites the player's saved run.
+var saves: bool = true
 var _terrain := IslandTerrain.new()
 var _camera := GameCamera.new()
 var _menu := PauseMenu.new()
@@ -214,7 +216,7 @@ func _notification(what: int) -> void:
 # has ended there is nothing to continue. A survey under way counts as not started, since it can't
 # resume halfway, so the player surveys that peak again.
 func _save() -> void:
-	if not _loaded or stats != null:
+	if not saves or not _loaded or stats != null:
 		return
 	var to := RunSave.new()
 	to.island_seed = island.island_seed
