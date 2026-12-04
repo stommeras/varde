@@ -123,11 +123,15 @@ func _update_rings() -> void:
 ## The panel's text for the player's cell.
 func info() -> String:
 	var at: Vector2 = player.grid_position
+	var picture: Vector2i = get_window().content_scale_size
+	var window: Vector2i = DisplayServer.window_get_size()
 	var cell: int = IslandData.index(int(at.x), int(at.y))
 	var lines: PackedStringArray = [
 		# Cells per second times meters per cell, times 3.6 for km/h.
 		tr("GOD_MODE") % [SPEEDS[_speed], Player.SPEED * SPEEDS[_speed] * IslandData.METERS_PER_CELL * 3.6],
 		tr("GOD_FPS") % Engine.get_frames_per_second(),
+		tr("GOD_PICTURE") % [picture.x, picture.y, mini(window.x / picture.x, window.y / picture.y),
+				window.x, window.y],
 		"%s: %d" % [tr("SEED"), _island.island_seed],
 		tr("GOD_CELL") % [int(at.x), int(at.y)],
 		tr("GOD_HEIGHT") % IslandData.meters(_island.height[cell]),

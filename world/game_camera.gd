@@ -125,10 +125,10 @@ func place() -> void:
 	# Godot ignores the sun's shadow distance for an orthographic camera and fits the shadow map around
 	# the camera's whole depth range, so a range deeper than the terrain spreads the map thin. A ray
 	# through the screen's center meets focus, and the rays through the top and bottom edges meet the
-	# same height zoom * sin(tilt) / 2 nearer and farther. Along a ray, sea level lies focus.y / cos(tilt)
+	# same height size * tan(tilt) / 2 nearer and farther. Along a ray, sea level lies focus.y / cos(tilt)
 	# farther than focus and the summit the rest of its height nearer. The camera sits NEAR_GAP in front
 	# of the nearest of them.
-	var reach: float = zoom * sin(tilt) / 2.0
+	var reach: float = size * tan(tilt) / 2.0
 	var nearest: float = reach + (summit_height - focus.y) / cos(tilt) + DEPTH_MARGIN
 	near = NEAR_GAP
 	far = NEAR_GAP + nearest + reach + focus.y / cos(tilt) + DEPTH_MARGIN
