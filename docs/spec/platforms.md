@@ -52,12 +52,8 @@ code comments at each one say why.
   seed field, layer buttons and a free camera, and a 3D view with sliders for the resolution, zoom,
   tilt, summit height and time of day. "Vis alt" marks every cell seen.
 - **God mode** (`game/god_mode.gd`) is in debug builds only, and G turns it on and off. It shows the
-  whole island as seen, on the terrain and the map, without marking any cell, and pauses line of
-  sight, so leaving it shows the fog as the player left it. A survey in god mode still marks what it
-  reaches. The player walks through anything at a speed that keys 1 to 5 set, the mouse wheel zooms
-  far out, T jumps to the nearest unsurveyed peak, N runs time fast, and every unsurveyed peak shows
-  its zone ring. A panel in the top left corner shows the seed, the cell, its height, slope,
-  moisture and material, whether it is walkable, the surveyed peaks and the nearest unsurveyed one,
-  the time and light, and the picture's size and scale. It gives heights and distances in meters.
+  whole island without marking any cell, so leaving it shows the fog as the player left it. The
+  player walks through anything, fast, and a panel shows what lies under them. The comment at the
+  top of the file lists the keys.
 - **`debug/shot.gd`** sets up a game state, saves frames and quits. The comment at its top lists its
   arguments.
