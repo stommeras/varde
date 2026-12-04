@@ -2,10 +2,11 @@ class_name PadButton
 extends Control
 ## One gamepad button or stick drawn in pixels from the rock ramp, as KeyCap draws a key. The face
 ## button and Back and Start show the labels the last pad used prints on them (Gamepad.family), so
-## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo.
+## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo,
+## and the top one Y, a triangle and X.
 
-## The buttons and sticks a PadButton can draw. A is the bottom face button.
-enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, BACK, START, LB, RB, LT, RT }
+## The buttons and sticks a PadButton can draw. A is the bottom face button and Y the top one.
+enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, Y, BACK, START, LB, RB, LT, RT }
 
 ## Pixels down every glyph, the same as a KeyCap, so they line up with the keys and labels in a row.
 const HEIGHT: int = KeyCap.FACE + KeyCap.DEPTH + 2
@@ -76,6 +77,20 @@ func _draw() -> void:
 					_letter("B", middle, rock[0])
 				_:
 					_letter("A", middle, rock[0])
+		Glyph.Y:
+			draw_circle(middle, 10.0, rock[0])
+			draw_circle(middle, 9.0, rock[4])
+			match _drawn:
+				Gamepad.Family.PLAYSTATION:
+					# The pixel font has no triangle glyph either.
+					var at: Vector2 = middle.floor() + Vector2(0.5, 0.5)
+					var triangle := PackedVector2Array([at + Vector2(0, -CROSS - 1.0), at + Vector2(CROSS + 1.0, CROSS), at + Vector2(-CROSS - 1.0, CROSS)])
+					triangle.append(triangle[0])
+					draw_polyline(triangle, rock[0], 1.0)
+				Gamepad.Family.NINTENDO:
+					_letter("X", middle, rock[0])
+				_:
+					_letter("Y", middle, rock[0])
 		Glyph.LB, Glyph.RB:
 			var bumper := Rect2(Vector2(0, (HEIGHT - BUMPER.y) / 2), BUMPER)
 			_rounded(bumper, BUMPER.y / 2, false, rock)

@@ -38,7 +38,8 @@ red, the others are darker paper, and the least likely choice is a smaller key i
 ## Controls
 
 WASD or the arrow keys walk, relative to the camera. Q and E turn the camera, F surveys or reads,
-the mouse wheel or + and - zoom, M or Tab opens the map, Escape pauses and F11 toggles fullscreen.
+the mouse wheel or + and - zoom, M or Tab opens the map, L steps through the notes on the map,
+Escape pauses and F11 toggles fullscreen.
 Tests check that every key and button the pause menu shows is bound to its action.
 
 The game plays with a gamepad in every build, including the web build.
@@ -49,9 +50,9 @@ The game plays with a gamepad in every build, including the web build.
 - A, the bottom face button, surveys and reads. View or Back opens the map, and Start pauses.
 - B closes the map, a note and the pause menu, and does nothing in the run, so it can't pause by
   accident. Start closes the map and a note as Escape does, so the pause menu never opens over them.
-- On the map the right stick pans and the triggers zoom.
-- The seed field takes text, so a gamepad player leaves it empty for a random island. The list of
-  read notes on the map still needs the mouse.
+- On the map the right stick pans and the triggers zoom, and Y, the top face button, shows the next
+  note in the list. Past the last note it hides the note.
+- The seed field takes text, so a gamepad player leaves it empty for a random island.
 - While the player uses a gamepad, prompts and the controls list draw the buttons with the labels
   the pad prints (`game/pad_button.gd`).
 - God mode stays on the keyboard.
@@ -69,8 +70,9 @@ the run going on behind it on both sides, so the player can walk with it open.
   their own stand out among a line of old ones.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
-- A list beside the sheet holds the notes read, and a click shows one again with a ring around its
-  cell.
+- A list beside the sheet holds the notes read, and a click, L or Y shows one again with a ring
+  around its cell. The shown note's title turns red, and L or Y, drawn before the list's heading,
+  steps to the next one.
 - Unknown land is blank paper. Seen land is washed toward its ground's color, with the coast, rivers
   and lakes in ink and contour lines, so known land reads apart from unknown.
 

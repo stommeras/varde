@@ -15,6 +15,7 @@ extends SceneTree
 ##   glow=<x>       glow strength times x, so glow=0 turns it off and glow=2 doubles it
 ##   pad=<family>   gamepad prompts for xbox, playstation or nintendo, in place of keys
 ##   screen=<name>  pause, map, title or end, in front of the island
+##   notes=<n>      the first n notes read, the wreck's first. The map screen shows the last of them.
 ##   wait=<s>       seconds to let the view settle before the first frame, 2 by default
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
 ##   out=<file>     where to save, /tmp/varde/shot.png by default. More than one frame adds _0, _1...
@@ -22,8 +23,8 @@ extends SceneTree
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.
 
-const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|end] [wait=<s>] [frames=<n>] [out=<file.png>]"
-const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "god", "glow", "pad", "screen", "wait", "frames", "out"]
+const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
+const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "god", "glow", "pad", "screen", "notes", "wait", "frames", "out"]
 const SCREENS: PackedStringArray = ["pause", "map", "title", "end"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
@@ -111,7 +112,7 @@ func _run() -> void:
 		var game: Game = await _load_game()
 		if game == null:
 			return
-		_set_up(game)
+		await _set_up(game)
 	await create_timer(float(_args.get("wait", "2"))).timeout
 	_save_frames()
 
@@ -157,11 +158,18 @@ func _set_up(game: Game) -> void:
 	if _args.has("pad"):
 		Gamepad.active = true
 		Gamepad.family = Gamepad.Family[_args["pad"].to_upper()]
+	var reading: Reading = game._reading
+	for cell: int in game.island.notes.keys().slice(0, int(_args.get("notes", "0"))):
+		reading.read_notes.append(cell)
 	match _args.get("screen", ""):
 		"pause":
 			game._menu.open()
 		"map":
 			game._map.open()
+			if not reading.read_notes.is_empty():
+				# After a frame, so the list has buttons to mark.
+				await process_frame
+				game._map._show_note(reading.read_notes[-1])
 		"end":
 			# As the second F on the summit records the run, without the walk up and the pull-out.
 			game.stats = RunStats.record(game.island, game._terrain.knowledge, game._survey.varde_cells().size() + 1, game._reading.found_vardes.size())

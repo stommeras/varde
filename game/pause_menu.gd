@@ -40,6 +40,7 @@ const CONTROLS: Array[Dictionary] = [
 	},
 	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.A]]},
 	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]], [[KEY_TAB]]], "pad": [[PadButton.Glyph.BACK]]},
+	{"text": "CONTROL_NOTES", "actions": [&"next_note"], "keys": [[[KEY_L]]], "pad": [[PadButton.Glyph.Y]]},
 	{
 		"text": "CONTROL_ZOOM",
 		"actions": [&"zoom_in", &"zoom_out"],

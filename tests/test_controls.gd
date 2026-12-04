@@ -61,6 +61,7 @@ func _shown_pad(row: Dictionary) -> Array[PadButton.Glyph]:
 const GLYPH_BUTTONS: Dictionary = {
 	PadButton.Glyph.DPAD: [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT],
 	PadButton.Glyph.A: [JOY_BUTTON_A],
+	PadButton.Glyph.Y: [JOY_BUTTON_Y],
 	PadButton.Glyph.BACK: [JOY_BUTTON_BACK],
 	PadButton.Glyph.START: [JOY_BUTTON_START],
 	PadButton.Glyph.LB: [JOY_BUTTON_LEFT_SHOULDER],

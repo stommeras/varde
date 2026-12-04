@@ -10,7 +10,8 @@ extends CanvasLayer
 ## looks, and a small cairn shows each varde the player has built. A hollow cairn shows each old
 ## varde the player has found, and only those, so a survey doesn't give away a marked way up. God
 ## mode shows them all. A list beside the sheet names the notes the player has read, and a click on
-## one shows it again under the list, with a red ring around its cell on the map.
+## one shows it again under the list, with a red ring around its cell on the map. L or Y shows the
+## next note in the list, and after the last one hides it, so a gamepad reads them too.
 
 const SHADER: Shader = preload("res://map/map.gdshader")
 ## The sheet's side as a share of the screen's height. Raising it covers more of the run.
@@ -88,6 +89,8 @@ var _shown_all: bool = false
 var _list := PanelContainer.new()
 var _notes := VBoxContainer.new()
 var _note_text := Label.new()
+var _key := KeyCap.new(KEY_L)
+var _button := PadButton.new(PadButton.Glyph.Y)
 ## The cell of the note shown under the list, or -1.
 var _shown_note: int = -1
 
@@ -140,9 +143,15 @@ func _build_list() -> void:
 	add_child(_list)
 	var column := VBoxContainer.new()
 	_list.add_child(column)
+	# The key or button that steps through the notes stands before the heading, as on a prompt.
+	var heading_row := HBoxContainer.new()
+	heading_row.add_theme_constant_override("separation", 6)
+	heading_row.add_child(_key)
+	heading_row.add_child(_button)
 	var heading := Label.new()
 	heading.text = tr("NOTES")
-	column.add_child(heading)
+	heading_row.add_child(heading)
+	column.add_child(heading_row)
 	column.add_child(_notes)
 	_note_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note_text.hide()
@@ -221,6 +230,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		close()
+	elif event.is_action_pressed("next_note"):
+		get_viewport().set_input_as_handled()
+		var at: int = reading.read_notes.find(_shown_note)
+		# Past the last note, the same cell again hides it.
+		_show_note(reading.read_notes[at + 1] if at + 1 < reading.read_notes.size() else _shown_note)
 	elif event.is_action_pressed("zoom_in"):
 		_set_zoom(_zoom + 1)
 	elif event.is_action_pressed("zoom_out"):
@@ -233,6 +247,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_key.visible = not Gamepad.active
+	_button.visible = Gamepad.active
 	var stick: Vector2 = Input.get_vector("pan_left", "pan_right", "pan_up", "pan_down")
 	if stick != Vector2.ZERO:
 		_follow = false
@@ -262,10 +278,10 @@ func _list_notes() -> void:
 		# Without focus, so the arrow keys keep walking the figure instead of moving through the list.
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(_show_note.bind(reading.read_notes[i]))
-		button.add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.INK][1])
 		button.add_theme_color_override("font_hover_color", Ramps.MAP[Ramps.MapPart.MARKER][1])
 		button.add_theme_color_override("font_pressed_color", Ramps.MAP[Ramps.MapPart.MARKER][1])
 		_notes.add_child(button)
+	_mark_shown()
 	_list.visible = titles.size() > 0
 
 
@@ -274,7 +290,15 @@ func _show_note(cell: int) -> void:
 	_note_text.visible = _shown_note >= 0
 	if _shown_note >= 0:
 		_note_text.text = reading.note_at(_shown_note)
+	_mark_shown()
 	_view.queue_redraw()
+
+
+# Keeps the shown note's title red, so a gamepad player sees where in the list they are.
+func _mark_shown() -> void:
+	for i: int in _notes.get_child_count():
+		var shown: bool = reading.read_notes[i] == _shown_note
+		_notes.get_child(i).add_theme_color_override("font_color", Ramps.MAP[Ramps.MapPart.MARKER if shown else Ramps.MapPart.INK][1])
 
 
 func _on_view_input(event: InputEvent) -> void:
