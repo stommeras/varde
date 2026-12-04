@@ -4,16 +4,11 @@ A calm, run-based exploration game made in Godot 4. Each run generates an island
 
 ## Conventions
 
-- Write all code in GDScript with static types. Use C# or a GDExtension only for a step that GDScript makes too slow, and say which step and how slow.
+- `CODING_STANDARDS.md` holds the code rules that no check enforces. Read it before you write or review code. `tests/test_conventions.gd` and the GDScript warnings that `project.godot` sets to error enforce the rest, and their failure messages say what to fix.
 - Nothing is drawn by hand. The generator, shaders and code produce terrain, sprites and effects. Add an image file only when code can't produce it, and say why.
-- The same seed must always give the same island. Pass a seeded `RandomNumberGenerator` or seed value through the generator. Never call the global `randi()` or `randf()` there.
-- Keep `generator/` free of nodes and scenes. It takes a seed and returns `IslandData`, so it runs in tests and on a background thread.
 - Generator tests live in `tests/` and run headless with `godot --headless -s tests/run.gd`. The full suite generates 10 islands and takes about 2.5 minutes, so while you work run one file with `-- test_peaks` after the command, or set `VARDE_TEST_SEEDS=3` to check 3 islands. Run the full suite once before you open a PR. On a fresh clone, run `godot --headless --import` once first, so Godot registers the `class_name` classes and imports the translations. A change is done when the tests pass and the project opens without errors.
-- Write all in-game text in Norwegian bokmål. UI text goes through `tr()` with a key and lives in the translation CSV, never as a literal in a script or scene. Varde note templates live in one file per language.
-- Every color comes from the ramps in `world/ramps.gd`. When the look needs a new color, add it to a ramp or change a ramp, so shaders and scripts never hold a color of their own. Glow is the one exception. Its halo blends colors that are in no ramp, but it starts from a ramp color pushed past full brightness by `glow_source` or `glow_glint` (`world/glow.gd`).
 - Work on a branch named `<type>/<short-description>` (for example `feat/river-tracing`) and merge to `main` through a pull request. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`), using the same types as the branch names.
 - Track work in GitHub issues. Name the issue a PR finishes with `Closes #<number>` in the PR body, or `Part of #<number>` if it finishes only part.
-- Comment the why, not the what. Give every class and public function a `##` doc comment. Explain each tuning constant (what raising or lowering it does), non-obvious math, and workarounds for engine quirks. Don't write comments that restate the code.
 
 ## Workflow
 
@@ -33,8 +28,5 @@ A version tag like `v0.4.0` builds the Linux, Windows and web builds and puts th
 
 ## Gotchas
 
-- `Material` is a built-in Godot class. Don't name an enum or class after a built-in, and don't name a variable `seed`, which shadows the global `seed()`.
 - A typed `const` dictionary of `PackedColorArray` values loads wrong colors, and `PackedColorArray(...)` isn't a constant expression. Use a `static var`.
-- Each script has a `.uid` file next to it. Commit it, and delete it with the script.
 - Godot rewrites `project.godot` while the editor is open. Change project settings in the editor, not in the file, unless the editor is closed.
-- Leave throwaway debug scripts in `tests/` only while you use them, and delete them with their `.uid` file.
