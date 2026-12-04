@@ -16,8 +16,12 @@ const PEAK: float = 0.9
 ## thud, too long and the faded part sounds hollow.
 const SEAM_SECONDS: float = 0.5
 
-## The two layers of wind. LOW is a steady rumble that is always there, HIGH a whistle that WindSound
-## brings in with gusts and height.
+## Seconds a breath of wind takes to swell and die away. Raising it makes each breath slower and
+## more like a gust.
+const BREATH_SECONDS: float = 3.0
+
+## The two layers of wind. LOW is a rumble and HIGH a whistle, and WindSound brings both in with
+## gusts and height.
 enum WindLayer { LOW, HIGH }
 
 ## Hz the low layer's filter lets through. Raising it turns the rumble into a hiss.
@@ -47,6 +51,22 @@ static func wind(rng_seed: int, layer: WindLayer) -> PackedFloat32Array:
 		WindLayer.HIGH:
 			samples = _high_wind(rng, count + seam)
 	return _normalized(_looped(samples, seam))
+
+
+## One breath of wind, a soft swell of whistle over rumble that starts and ends in silence. Each
+## variant of rng_seed is a different breath, so repeats don't stand out.
+static func breath(rng_seed: int, variant: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([rng_seed, "breath", variant])
+	var count: int = int(BREATH_SECONDS * RATE)
+	var high := _normalized(_high_wind(rng, count))
+	var low := _normalized(_low_wind(rng, count))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	for i: int in count:
+		var swell: float = sin(PI * i / (count - 1))
+		samples[i] = (high[i] + low[i]) * swell * swell
+	return _normalized(samples)
 
 
 # Renders seam samples past the loop and fades them into its start, so the last sample leads on to
@@ -116,8 +136,8 @@ static func _normalized(samples: PackedFloat32Array) -> PackedFloat32Array:
 	return samples
 
 
-## A looping 16-bit sound of samples.
-static func wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+## A 16-bit sound of samples, looping unless looping is false.
+static func wav(samples: PackedFloat32Array, looping: bool = true) -> AudioStreamWAV:
 	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
 	for i: int in samples.size():
@@ -126,6 +146,7 @@ static func wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = RATE
 	stream.data = data
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = samples.size()
+	if looping:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = samples.size()
 	return stream

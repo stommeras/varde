@@ -11,10 +11,9 @@ func test_the_wind_grows_with_gusts() -> void:
 		expect(WindSound.level(layer, 1.0, 0.5) > WindSound.level(layer, 0.0, 0.5), "layer %d is no louder in a gust" % layer)
 
 
-func test_the_whistle_is_faint_on_a_calm_shore() -> void:
-	var whistle: float = WindSound.level(Synth.WindLayer.HIGH, 0.0, 0.0)
-	expect(whistle < 0.25 * WindSound.level(Synth.WindLayer.HIGH, 1.0, 1.0), "the whistle on a calm shore is %f of a summit gale's" % whistle)
-	expect(WindSound.level(Synth.WindLayer.LOW, 0.0, 0.0) > 0.0, "the shore is silent in calm air")
+func test_calm_air_is_silent() -> void:
+	for layer: Synth.WindLayer in Synth.WindLayer.values():
+		expect(WindSound.level(layer, 0.0, 1.0) == 0.0, "layer %d plays in calm air on the summit" % layer)
 
 
 func test_the_wind_loops_as_a_sound() -> void:

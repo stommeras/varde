@@ -26,3 +26,15 @@ func test_the_wind_loops_without_a_click() -> void:
 		steps.sort()
 		var seam: float = absf(samples[0] - samples[-1])
 		expect(seam <= steps[int(steps.size() * 0.99)], "layer %d jumps %f at the seam" % [layer, seam])
+
+
+func test_a_breath_swells_from_silence_and_back() -> void:
+	var samples := Synth.breath(5, 0)
+	expect(is_equal_approx(samples.size() / float(Synth.RATE), Synth.BREATH_SECONDS), "the breath lasts %f s" % (samples.size() / float(Synth.RATE)))
+	var loudest: float = 0.0
+	for sample: float in samples:
+		loudest = maxf(loudest, absf(sample))
+	expect(loudest < 1.0 and loudest > 0.5, "the breath peaks at %f" % loudest)
+	expect(absf(samples[0]) < 0.01 and absf(samples[-1]) < 0.01, "the breath starts at %f and ends at %f" % [samples[0], samples[-1]])
+	expect(Synth.breath(5, 0) == samples, "two renders of the same breath differ")
+	expect(Synth.breath(5, 1) != samples, "two variants of a breath are the same")
