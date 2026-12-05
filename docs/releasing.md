@@ -61,11 +61,10 @@ $ mkdir -p build/linux build/windows build/site/spill
 $ godot --headless --export-release Linux build/linux/varde.x86_64
 $ godot --headless --export-release Windows build/windows/varde.exe
 $ godot --headless --export-release Web build/site/spill/index.html
-$ cp -r site/index.html site/vercel.json site/fonts game/backdrop.png build/site/
 $ python3 site/serve.py
 ```
 
-A local copy of the page shows `__VERSION__` where the site shows the tag. `site/serve.py` serves `build/site/` at http://localhost:8000 with the two headers the game needs. After changing only `site/index.html`, copy it again and reload. The exports don't need to run again.
+`site/serve.py` serves the site at http://localhost:8000 with the two headers the game needs. It takes the page, fonts and pictures straight from `site/`, the backdrop from `game/` and the game from `build/site/spill/`, so an edit to the page shows when you reload. To work on the page alone, skip the exports and run only the last command. The play button then finds no game. The local page shows `__VERSION__` where the site shows the tag.
 
 The desktop builds carry the game data inside the executable, so each one is a single file of about 75 MB (Linux) or 110 MB (Windows). They use Forward+, and the web build uses Compatibility. [docs/spec/platforms.md](spec/platforms.md) describes how the two renderers are kept alike.
 

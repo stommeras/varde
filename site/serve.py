@@ -1,18 +1,36 @@
-"""Serves build/site on http://localhost:8000 with the headers that site/vercel.json sends.
+"""Serves the site from the repository on http://localhost:8000, laid out as the site workflow lays it out.
+
+The page, fonts and pictures come straight from site/ and the backdrop from game/, so an edit shows on
+reload with nothing to copy. The game comes from build/site/spill, where the Web export goes. Without
+an export, the play button finds nothing.
 
 The web build uses threads, so the browser only starts it on a page that sends
-Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy. A plain `python3 -m http.server`
-leaves them out, and the game stops on a SharedArrayBuffer error.
+Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, as site/vercel.json does. A plain
+`python3 -m http.server` leaves them out, and the game stops on a SharedArrayBuffer error.
 """
 
 import http.server
 import pathlib
 from functools import partial
 
-SITE = pathlib.Path(__file__).resolve().parent.parent / "build" / "site"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+# Paths the site workflow copies from outside site/, by their path on the site.
+ELSEWHERE = {
+    "/backdrop.png": ROOT / "game" / "backdrop.png",
+    "/spill": ROOT / "build" / "site" / "spill",
+}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path: str) -> str:
+        served = pathlib.Path(super().translate_path(path))
+        relative = "/" + served.relative_to(SITE).as_posix()
+        for prefix, source in ELSEWHERE.items():
+            if relative == prefix or relative.startswith(prefix + "/"):
+                return str(source) + relative[len(prefix):]
+        return str(served)
+
     def end_headers(self) -> None:
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
