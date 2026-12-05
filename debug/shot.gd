@@ -15,7 +15,8 @@ extends SceneTree
 ##   god=1          god mode, as G turns it on: no fog, every zone ring and the info panel
 ##   glow=<x>       glow strength times x, so glow=0 turns it off and glow=2 doubles it
 ##   pad=<family>   gamepad prompts for xbox, playstation or nintendo, in place of keys
-##   screen=<name>  pause, map, title or end, in front of the island
+##   screen=<name>  pause, map, title or end, in front of the island, or new, the title screen's
+##                  new-island card
 ##   notes=<n>      the first n notes read, the wreck's first. The map screen shows the last of them.
 ##   wait=<s>       seconds to let the view settle before the first frame, 2 by default
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
@@ -28,9 +29,9 @@ extends SceneTree
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.
 
-const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
+const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
 const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "god", "glow", "pad", "screen", "notes", "wait", "frames", "out"]
-const SCREENS: PackedStringArray = ["pause", "map", "title", "end"]
+const SCREENS: PackedStringArray = ["pause", "map", "title", "new", "end"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
 const WINDOW := Vector2i(1920, 1080)
@@ -111,8 +112,11 @@ func _run() -> void:
 	await process_frame
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(WINDOW)
-	if _args.get("screen") == "title":
-		root.add_child(load(Game.TITLE_SCREEN).instantiate())
+	if _args.get("screen") in ["title", "new"]:
+		var title: Control = load(Game.TITLE_SCREEN).instantiate()
+		root.add_child(title)
+		if _args["screen"] == "new":
+			title._show_new(true)
 	else:
 		var game: Game = await _load_game()
 		if game == null:

@@ -1,9 +1,9 @@
 extends Control
 ## The title screen, and the game's main scene. The backdrop island pans behind the menu. "Ny øy"
-## swaps the buttons for the new-island card, with a seed field, "Utforsk" and "Tilbake". "Utforsk"
-## generates an island from the seed, or from a random seed when the field is empty, with the backdrop
-## dimmed behind the loading bar, and then starts the run. When a run is saved, "Fortsett å utforske"
-## stands above "Ny øy" and continues it, and the new-island card warns that "Utforsk" deletes it.
+## swaps the buttons for the new-island card, with a seed field, "Start ny øy" and "Tilbake".
+## "Start ny øy" generates an island from the seed, or from a random seed when the field is empty,
+## with the backdrop dimmed behind the loading bar, and then starts the run. When a run is saved, "Fortsett å utforske"
+## stands above "Ny øy" and continues it, and the new-island card warns that "Start ny øy" deletes it.
 ## "Innstillinger" opens the SettingsMenu in place of the buttons, so the player can set the volume
 ## before a run. The buttons stand on a PaperUI card under the title.
 
@@ -137,7 +137,7 @@ func _build_new_card(card: PanelContainer) -> void:
 
 
 # Shows the new-island card in place of the buttons, or the buttons again with "Ny øy" focused.
-# "Utforsk" takes the focus, so A or Enter twice starts a random island.
+# "Start ny øy" takes the focus, so A or Enter twice starts a random island.
 func _show_new(on: bool) -> void:
 	_column.visible = not on
 	_new_card.visible = on
