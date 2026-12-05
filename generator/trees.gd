@@ -33,8 +33,8 @@ const NOISE_FREQUENCY: float = 0.04
 const GRASS_SHARE: float = 0.02
 ## Share of marsh cells with a lone birch, a little above grass, since birch likes wet ground.
 const MARSH_SHARE: float = 0.03
-## Share of cells just above MOUNTAIN_M with a mountain birch. It falls to 0 at the tree line, so the
-## trees thin out on the way up instead of ending along a line.
+## Share of cells just above MOUNTAIN_M with a mountain birch, before MOUNTAIN_ROCK cuts it on rock.
+## It falls to 0 at the tree line, so the trees thin out on the way up instead of ending along a line.
 const MOUNTAIN_SHARE: float = 0.08
 ## MOUNTAIN_SHARE's factor on bare rock, where mountain birch finds little soil. At 1 the birches
 ## speckled the grey slopes around the tops like confetti, and at 0 the rock stood bare. Raising it
