@@ -124,7 +124,9 @@ them.
   fluff by day.
 - Wind lines are nearly straight, with a wave of about 2 pixels each way at zoom 40, and drift at
   most about 23 pixels a second. With a 6-pixel wave the curve reshaped as a line grew, which read
-  as the lines jumping between shapes.
+  as the lines jumping between shapes. A line keeps 0.6 to 1.2 units above the ground and drapes
+  over it along its length, so it climbs a slope and arches over a ridge. A flat line slid level
+  until the ground pushed its head up, and looked like it floated up the mountain.
 - Water glints thin out with the square of the zoom past the farthest game step, so the sea keeps
   as many glints per cell on the title screen as in play. A flat sea under an orthographic camera
   glints evenly instead of in a sun path, so the share stays low enough not to read as stars.

@@ -173,6 +173,9 @@ func _particles(kind: Kind, material: ShaderMaterial) -> GPUParticles3D:
 		# Enough segments that the wave bends smoothly, a few pixels each at the longest.
 		plane.subdivide_width = 64
 		draw.set_shader_parameter("wave_amplitude", WAVE)
+		# The line drapes over the ground, so the draw pass reads the same heights as the particles.
+		draw.set_shader_parameter("height_map", material.get_shader_parameter("height_map"))
+		draw.set_shader_parameter("summit", material.get_shader_parameter("summit"))
 		mesh = plane
 	else:
 		var quad := QuadMesh.new()
