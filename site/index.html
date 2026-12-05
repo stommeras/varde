@@ -71,9 +71,11 @@
     box-shadow: 6px 6px 0 var(--ink);
     padding: 28px 28px 20px;
   }
-  /* On a wider window the island lies behind the cards at twice its size, with sharp pixels. Each
-     image pixel is one pixel of the game's 960 by 540 picture, so this is the size the title screen
-     shows it at on a 1080p screen. It pans
+  /* On a wider window the island lies behind the cards at one and a half times its size, with sharp
+     pixels. Each image pixel is one pixel of the game's 960 by 540 picture, so twice its size would
+     match the title screen on a 1080p screen, and 1.5 shows more of the island. At 1.5 every other
+     pixel is doubled on a screen with one device pixel per CSS pixel, and the pixels come out even on
+     a high-density screen. It pans
      from north-west to south-east as the page scrolls, much as the title screen's view drifts over
      it. The pan stays inside the island's land, so no band of open sea shows at the window's top or
      bottom: the window's edges start and end at the land's edges, or stay on the middle where the
@@ -84,14 +86,14 @@
   @media (min-width: 700px) {
     body { padding: 0 16px 32px; background: var(--sea); }
     body::before {
-      --w: max(6108px, 130vw);
+      --w: max(4581px, 130vw);
       --h: calc(var(--w) / 1.288);
       /* Where the main island's land starts and ends in backdrop.png, as shares of the image. */
       --land-left: 0.18;
       --land-right: 0.87;
       --land-top: 0.25;
       --land-bottom: 0.78;
-      --pan: 0.18;
+      --pan: 0.24;
       /* The image point at the window's top left corner: in the middle, and at each end of the pan. */
       --mid-x: calc(var(--w) * (var(--land-left) + var(--land-right)) / 2 - 50vw);
       --mid-y: calc(var(--h) * (var(--land-top) + var(--land-bottom)) / 2 - 50vh);
