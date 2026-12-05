@@ -42,10 +42,11 @@ index.html     site/index.html, in bokmål, with __VERSION__ replaced by the lat
 vercel.json    the headers
 fonts/         site/fonts, Literata and its license
 backdrop.png   game/backdrop.png, the title screen's backdrop
+shots/         site/shots, pictures from debug/shot.gd as lossless WebP
 spill/         varde-web.zip from the latest release, unpacked
 ```
 
-It runs after every release, and on every push to `main` that changes `site/` or `game/backdrop.png`. A fix to the page goes live when it merges, with no tag. The page follows `main` and the game follows the latest tag, so describe a new key or feature on the page only once it is released. To deploy by hand, run the `site` workflow from the Actions tab.
+It runs after every release, and on every push to `main` that changes `site/` or `game/backdrop.png`. A fix to the page goes live when it merges, with no tag. The page follows `main` and the game follows the latest tag, so describe a new feature on the page only once it is released. The page's "Nytt i versjon" list covers the latest milestone, so rewrite it in the PR that follows the milestone's release. To deploy by hand, run the `site` workflow from the Actions tab.
 
 The download buttons point at `releases/latest/download/varde-linux.zip` and `varde-windows.zip`, so they always fetch the newest release without changing the page. The game's own loading page, `game/web_shell.html`, reads `fonts/` and `backdrop.png` from one folder up, so it needs this layout. Served on its own it falls back to Georgia on the sea. Both pages take their colors from the ramps in `world/ramps.gd`, mostly `MAP`. When the ramps change, change the pages to match.
 
