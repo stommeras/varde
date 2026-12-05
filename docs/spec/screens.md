@@ -12,8 +12,8 @@ red, the others are darker paper, and the least likely choice is a smaller key i
 
 - **Title screen** (`game/title_screen.gd`). It shows "Ny øy", "Innstillinger" and "Avslutt", with
   "Fortsett å utforske" above them as the red key when a run is saved. "Ny øy" opens a card with a
-  seed field and "Utforsk", which holds the focus, so two presses start a random island. With a
-  saved run, the card warns that the run will be lost, and "Utforsk" is the confirmation. The web
+  seed field and "Start ny øy", which holds the focus, so two presses start a random island. With a
+  saved run, the card warns that the run will be lost, and "Start ny øy" is the confirmation. The web
   build hides "Avslutt", since a page can't close its own tab.
 - **Seeds.** An empty field gives a random seed under `IslandLoader.RANDOM_SEEDS`, short enough to
   read off the screen and type back in. A number is the seed itself, and any other text is hashed
