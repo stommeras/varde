@@ -8,11 +8,11 @@ extends Node
 const NOISE_SEED: int = 152
 ## Volume, from 0 to 1, of each layer at sea level and on the summit in a full gust. Raising the
 ## summit values makes the mountains windier, raising the sea-level ones makes gusts on the shore
-## louder. At 0.5 and 0.6 on the summit the wind roared like a wind tunnel, and at 0.3 and 0.35 a
-## gust still sounded too strong. A full gust now plays at about -36 dB on the shore and -27 dB on
-## the summit, a few dB over a breath.
-const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.06, Synth.WindLayer.HIGH: 0.03 }
-const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.15, Synth.WindLayer.HIGH: 0.18 }
+## louder. At 0.5 and 0.6 on the summit the wind roared like a wind tunnel, and at 0.15 and 0.18 a
+## gust at full volume still sounded too intense. A full gust now plays at about -42 dB on the shore
+## and -33 dB on the summit, a few dB over a breath.
+const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.03, Synth.WindLayer.HIGH: 0.015 }
+const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.075, Synth.WindLayer.HIGH: 0.09 }
 ## Seconds each of swell()'s two stages takes to close about two thirds of the gap to a rising and
 ## a falling gust. A gust goes from calm to full in about a second, which the leaves show well
 ## but which made the sound start and stop abruptly. At 1.5 and 2.5 a gust swells in over about 5 s
@@ -20,9 +20,9 @@ const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.15, 
 const SWELL_RISE: float = 1.5
 const SWELL_FALL: float = 2.5
 ## The whistle's playback speed in calm air and in a full gust. A faster whistle sounds higher and
-## harder, so raising GUST_PITCH makes gusts shriek more.
+## harder, so raising GUST_PITCH makes gusts shriek more. At 1.15 gusts sounded shrill.
 const CALM_PITCH: float = 0.9
-const GUST_PITCH: float = 1.15
+const GUST_PITCH: float = 1.05
 ## Different breaths to pick from. More variants repeat less often and take longer to render.
 const BREATH_VARIANTS: int = 4
 ## The range in seconds between two breaths. Lowering it fills the calm with more breaths.
@@ -30,9 +30,10 @@ const BREATH_GAP_MIN: float = 15.0
 const BREATH_GAP_MAX: float = 40.0
 ## A breath plays only while the gust is under this. Above it the gust's own sound takes over.
 const BREATH_GUST: float = 0.1
-## Volume of a breath at sea level and on the summit. Raising them makes the calm less calm.
-const BREATH_SEA_LEVEL: float = 0.06
-const BREATH_SUMMIT: float = 0.12
+## Volume of a breath at sea level and on the summit. Raising them makes the calm less calm. Halved
+## with the gusts, so a gust still plays a few dB over a breath.
+const BREATH_SEA_LEVEL: float = 0.03
+const BREATH_SUMMIT: float = 0.06
 
 ## The player whose height raises the wind.
 var player: Player

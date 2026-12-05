@@ -30,6 +30,9 @@ whistle with a wandering band come in, louder with height. Both follow the gust 
   each gust in and out more slowly (`WindSound.swell()`).
 - The filters are baked into the buffers, so the wind grows brighter by shifting the mix from the
   rumble to the whistle. Gusts also play the whistle faster, which raises its pitch.
+- A full gust plays at about -42 dB on the shore and -33 dB on the summit, and the whistle speeds
+  up to 1.05 times. At 6 dB louder and 1.15 times the wind sounded intense and shrill at full
+  volume.
 - In calm air a soft breath of wind plays now and then, picked from a few rendered variants.
 - The wind keeps playing while the pause menu is open, so the volume slider can be heard.
 
