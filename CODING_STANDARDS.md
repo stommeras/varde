@@ -17,7 +17,7 @@ Nothing is drawn by hand. The generator, shaders and code produce terrain, sprit
 
 ## Colors
 
-Every color comes from the ramps in `world/ramps.gd`. When the look needs a new color, add it to a ramp or change a ramp, so shaders and scripts never hold a color of their own. Glow is the one exception. Its halo blends colors that are in no ramp, but it starts from a ramp color pushed past full brightness by `glow_source` or `glow_glint` (`world/glow.gd`).
+Every color comes from the ramps in `world/ramps.gd`. When the look needs a new color, add it to a ramp or change a ramp, so shaders and scripts never hold a color of their own. Glow is the one exception. Its halo blends colors that are in no ramp, but it starts from a ramp color pushed past full brightness by `glow_source` or `glow_glint` (`world/glow.gd`), or by `Lamp.GLOW` for the lamp's glass and embers.
 
 The test catches color literals in `.gd` files only. In a shader, a `vec3` or `vec4` used as a color must come from a uniform or a global that a script sets from a ramp.
 

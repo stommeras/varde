@@ -18,8 +18,9 @@ uniform int steps = 3;
 uniform int part = 0;
 // True on the head, which paints eyes and hair over the skin.
 uniform bool face = false;
-// True on the lamp's glass, which no light falls on. It shines in lamp_tint_bright by itself.
-uniform bool glow = false;
+// How far past full brightness the lamp's glass shines in lamp_tint_bright, which no light falls on.
+// The lamp sets it from the zoom. 0 on every other part.
+uniform float glow = 0.0;
 // Ramp position, from 0 to 1, of faces turned away from the sun, as in the terrain shader. The
 // figure's ramps are short, so at the terrain's 0.3 the shade side dithers between the dark and middle
 // steps. Raising it lightens the shade side.
@@ -65,15 +66,15 @@ void fragment() {
 			row = 1.0;
 		}
 	}
-	ALBEDO = glow ? vec3(0.0) : vec3(1.0);
-	EMISSION = glow ? lamp_tint_bright * glow_source : vec3(0.0);
+	ALBEDO = glow > 0.0 ? vec3(0.0) : vec3(1.0);
+	EMISSION = lamp_tint_bright * glow;
 	vec3 world_position = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_pixel = screen_pixel(world_position, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }
 
 void light() {
 	// Each light adds its share, the sun or moon and then the lamp. The glass takes none.
-	if (!glow) {
+	if (glow <= 0.0) {
 		DIFFUSE_LIGHT += figure_light(NORMAL, LIGHT, ATTENUATION, LIGHT_IS_DIRECTIONAL, ATTENUATION * LIGHT_COLOR.r / PI, VIEW_MATRIX, ramps, int(row), steps, shade, shadow_steps, darken, dither_band, world_pixel);
 	}
 }
