@@ -36,6 +36,9 @@ const int TRIES = 24;
 // At 8 a line holds more than one S bend of its path and reaches across a sixth of the screen.
 // Raising it draws longer ribbons.
 const float LINE_LENGTH = 8.0;
+// The least world units a wind line keeps above the ground. Each line keeps between this and twice
+// it. Raising it lifts the lines off the ground.
+const float LINE_CLEARANCE = 0.6;
 // Seconds a particle takes to dither in at the start of its life and out at the end. Raising them
 // makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
@@ -119,7 +122,7 @@ float spawn_height(vec2 point, float random) {
 	float height = texelFetch(height_map, cell, 0).r;
 	int ground = ground_kind(cell);
 	if (kind == WIND_LINE) {
-		return 0.6 + random;
+		return 0.0;
 	} else if (kind == LEAF) {
 		float crown = texelFetch(crown_map, cell, 0).r * 25.5;
 		return crown > 0.0 ? crown + random * 0.4 - 0.2 : -1.0;
@@ -167,7 +170,11 @@ void process() {
 	vec3 position = TRANSFORM[3].xyz;
 	float ground = ground_at(position.xz);
 	if (kind == WIND_LINE) {
+		// A wind line keeps the same height above the ground, so it follows a slope up and down instead
+		// of flying level until the ground pushes it up.
 		VELOCITY = wind * (LINE_SPEED + LINE_GUST * wind_gust);
+		TRANSFORM[3].y = ground + LINE_CLEARANCE + fract(phase) * LINE_CLEARANCE;
+		position.y = TRANSFORM[3].y;
 	} else if (kind == LEAF) {
 		VELOCITY = position.y > ground + 0.02
 			? wind * (LEAF_DRIFT + LEAF_GUST * wind_gust) + across * sin(age * 3.0 + phase) * LEAF_FLUTTER + vec3(0.0, -LEAF_FALL, 0.0)

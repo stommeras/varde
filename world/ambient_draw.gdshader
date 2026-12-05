@@ -19,6 +19,15 @@ uniform float wave_amplitude = 0.0;
 // the line slides along them, so the line keeps its curve as it moves instead of wriggling. A
 // ripple that ran along the line on its own clock looked like a tail. Lowering it bends the path more often.
 uniform float wavelength = 7.0;
+// The island's heights and the summit in world units, as ambient.gdshader has them. A wind line
+// follows the ground's rise and fall along its length, instead of lying flat as the slope climbs
+// through it.
+uniform sampler2D height_map : filter_linear, repeat_disable;
+uniform float summit = 1.0;
+
+float ground_at(vec2 point) {
+	return max(texture(height_map, point / vec2(textureSize(height_map, 0))).r, 0.0) * summit;
+}
 
 // How far along a flat particle's length a pixel lies, from 0 at the tail to 1 at the head.
 varying float along_line;
@@ -37,6 +46,10 @@ void vertex() {
 		// into a hook.
 		float bend = wave_amplitude * clamp(stretch / wavelength, 0.0, 1.0);
 		VERTEX.z += sin(along * TAU / wavelength + INSTANCE_CUSTOM.x) * bend;
+		// The head keeps its height above the ground, so each vertex rises or sinks by how much the
+		// ground under it lies above or below the ground under the head.
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		VERTEX.y += ground_at(world.xz) - ground_at(MODEL_MATRIX[3].xz);
 	} else {
 		// The particle's position with the camera's axes, scaled as the particle is.
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
