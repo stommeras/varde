@@ -19,6 +19,10 @@ const SPRING_HEIGHT: float = 0.2
 ## Fewest cells between two springs. Lowering it lets springs bunch up on one mountain, so their
 ## rivers run side by side before they join.
 const SPRING_SPACING: float = 60.0
+## Fewest cells between a spring and a top. A spring on the summit ran its river through the zone
+## ring, down the snow of the top the run ends on. Twice Peak.ZONE_RADIUS keeps the river out of the
+## ring and the first steps below it.
+const SPRING_TOP_CLEARANCE: int = 10
 ## Random cells to try before giving up on placing all SPRINGS. Islands with little high ground get
 ## fewer springs.
 const SPRING_TRIES: int = 20000
@@ -110,7 +114,8 @@ static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	data.river_flow = tracer._flow_bytes(data.lake)
 
 
-## Picks spring cells on the main island's high ground, at least SPRING_SPACING apart.
+## Picks spring cells on the main island's high ground, at least SPRING_SPACING apart and
+## SPRING_TOP_CLEARANCE from any top.
 static func _springs(data: IslandData, rng: RandomNumberGenerator) -> PackedInt32Array:
 	var springs := PackedInt32Array()
 	var places: Array[Vector2] = []
@@ -126,10 +131,30 @@ static func _springs(data: IslandData, rng: RandomNumberGenerator) -> PackedInt3
 			if other.distance_to(place) < SPRING_SPACING:
 				crowded = true
 				break
-		if not crowded:
+		if not crowded and not _near_top(data.height, int(place.x), int(place.y)):
 			springs.append(i)
 			places.append(place)
 	return springs
+
+
+## Whether a top lies within SPRING_TOP_CLEARANCE cells of x, y. The peaks aren't found until after
+## the rivers, and finding them here would add almost half a second, so it looks for the highest
+## cell in a circle one cell wider instead. Within the clearance, that cell is a top. On the rim,
+## the ground rises on beyond it, so no top lies within the clearance.
+static func _near_top(height: PackedFloat32Array, x: int, y: int) -> bool:
+	var r: int = SPRING_TOP_CLEARANCE + 1
+	var highest: float = -INF
+	var highest_distance: int = 0
+	for dy: int in range(-r, r + 1):
+		for dx: int in range(-r, r + 1):
+			var d2: int = dx * dx + dy * dy
+			if d2 > r * r or x + dx < 0 or y + dy < 0 or x + dx >= IslandData.SIZE or y + dy >= IslandData.SIZE:
+				continue
+			var h: float = height[IslandData.index(x + dx, y + dy)]
+			if h > highest:
+				highest = h
+				highest_distance = d2
+	return highest_distance <= SPRING_TOP_CLEARANCE * SPRING_TOP_CLEARANCE
 
 
 ## The cells of one river from spring down to the first cell of the open sea, or to the first cell

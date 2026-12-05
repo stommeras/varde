@@ -37,7 +37,8 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
 - **Water.** Every river runs downhill to the sea or into an earlier river. A river that meets a pit
   fills it as a lake and runs on, so inland water is never a pool of sea. The land falls all the way
   to the coast, so a river that reaches the sea runs into it through a mouth in the beach, not into
-  a still pool behind it. Lakes block walking and rivers don't.
+  a still pool behind it. Lakes block walking and rivers don't. No spring lies within
+  `Rivers.SPRING_TOP_CLEARANCE` cells of a top, so no river runs through a peak's zone ring.
 - **Snow.** Only massifs reach the snow, and dry peaks stay bare rock, so only some high peaks have
   snow.
 - **The landing.** The landing beach lies far from the summit, so the walk there is long. The start

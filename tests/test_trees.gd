@@ -43,6 +43,10 @@ func test_vardes_landing_and_tops_stay_open() -> void:
 
 func test_hidden_vardes_stand_among_trees() -> void:
 	var hidden: int = 0
+	# Neighbors that can grow a spruce, and how many of them did, over every hidden varde. Each grows
+	# one by chance, so a single varde against a cliff can come out bare, but the share holds.
+	var open: int = 0
+	var grown_open: int = 0
 	for island_seed: int in SEEDS:
 		var data: IslandData = island(island_seed)
 		var grown: Dictionary[int, bool] = {}
@@ -54,9 +58,12 @@ func test_hidden_vardes_stand_among_trees() -> void:
 				continue
 			hidden += 1
 			var cell: int = data.vardes[i]
-			var around: int = 0
 			for n: int in [cell - size - 1, cell - size, cell - size + 1, cell - 1, cell + 1, cell + size - 1, cell + size, cell + size + 1]:
-				around += int(grown.has(n))
-			# A neighbor on a cliff, in a river or above the forest grows no spruce, so not all 8 do.
-			expect(around >= 3, "seed %d: hidden varde %d has %d trees around it" % [island_seed, i, around])
+				# A neighbor on a cliff, in a river or above the forest grows no spruce.
+				if data.cliff[n] == 1 or data.fresh_water[n] == 1 or IslandData.meters(data.height[n]) >= Trees.MOUNTAIN_M or n in data.vardes:
+					continue
+				open += 1
+				grown_open += int(grown.has(n))
+	var share: float = float(grown_open) / maxi(open, 1)
+	expect(share >= Trees.HIDDEN_COVER - 0.1, "%d of %d open cells around hidden vardes grow a tree" % [grown_open, open])
 	expect(hidden > 0, "no hidden varde on seeds 0 to 9")
