@@ -54,17 +54,25 @@ The web build uses threads, so every page sends `Cross-Origin-Opener-Policy: sam
 
 ## Build it locally
 
-You need Godot 4.7.2 and its export templates (Editor → Manage Export Templates).
+You need Godot 4.7.2 and its export templates (Editor → Manage Export Templates). In a fresh clone or worktree, run `godot --headless --import` first.
+
+To play your local changes in the browser, export the web build and serve the site:
 
 ```console
-$ mkdir -p build/linux build/windows build/site/spill
-$ godot --headless --export-release Linux build/linux/varde.x86_64
-$ godot --headless --export-release Windows build/windows/varde.exe
+$ mkdir -p build/site/spill
 $ godot --headless --export-release Web build/site/spill/index.html
 $ python3 site/serve.py
 ```
 
-`site/serve.py` serves the site at http://localhost:8000 with the two headers the game needs. It takes the page, fonts and pictures straight from `site/`, the backdrop from `game/` and the game from `build/site/spill/`, so an edit to the page shows when you reload. To work on the page alone, skip the exports and run only the last command. The play button then finds no game. The local page shows `__VERSION__` where the site shows the tag.
+`site/serve.py` serves the site at http://localhost:8000 with the two headers the game needs. Give it a port, as in `python3 site/serve.py 8765`, to run a second copy beside one on 8000. It takes the page, fonts and pictures straight from `site/`, the backdrop from `game/` and the game from `build/site/spill/`. A change to the page shows when you reload, and a change to the game shows after you export again. To work on the page alone, skip the export, and the play button then finds no game. The local page shows `__VERSION__` where the site shows the tag.
+
+The desktop builds are only needed to try the downloads:
+
+```console
+$ mkdir -p build/linux build/windows
+$ godot --headless --export-release Linux build/linux/varde.x86_64
+$ godot --headless --export-release Windows build/windows/varde.exe
+```
 
 The desktop builds carry the game data inside the executable, so each one is a single file of about 75 MB (Linux) or 110 MB (Windows). They use Forward+, and the web build uses Compatibility. [docs/spec/platforms.md](spec/platforms.md) describes how the two renderers are kept alike.
 
