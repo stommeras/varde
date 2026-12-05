@@ -135,7 +135,7 @@ them.
   water and snow, and the zone ring's pulse. The halo is the one place a color outside the ramps
   shows. It is computed at the base resolution, so it scales up in whole pixels. Glow is faint by
   day and full at night. The lamp's halo keeps its size on screen at every zoom. Closer in, the
-  glass glows dimmer by the pixels it gains, and further out than zoom 30 the lantern grows so the
+  glass glows dimmer by how much wider it gets on screen, and further out than zoom 30 the lantern grows so the
   glass never shrinks below the pixels it has there.
 
 ## Font

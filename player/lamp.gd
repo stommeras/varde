@@ -20,11 +20,12 @@ const FALLOFF: float = 1.0
 ## the screen at zoom 40.
 const ENERGY: float = 1.5
 ## How far past full brightness the glass and embers draw at GLOW_ZOOM. The bloom adds up over the
-## glass's pixels, so closer in the glass draws dimmer by the share of pixels it gains, and further
+## glass's pixels, so closer in the glass draws dimmer by how much wider it gets on screen, and further
 ## out the lantern grows to keep its pixels, since a glass under a pixel drops in and out of the
 ## picture. At a fixed 80 the glass bloomed into a ball that hid the lantern at zoom 30 and closer,
 ## and past 40 the lantern vanished. At 35 the ball came back at zoom 30, and at 12 no halo showed.
-## Raising it widens the halo.
+## Dimming by the pixels the glass gains, its width squared, left no halo at zoom 10, and by the
+## square root of its width the ball came back. Raising it widens the halo.
 const GLOW: float = 25.0
 ## The zoom GLOW holds at, in cells per 540 pixels of height. At 20 the lantern grew to 4 times its
 ## size at zoom 80 and looked bigger than the figure's chest. Lowering it grows the lantern further
@@ -128,11 +129,10 @@ func _process(delta: float) -> void:
 	(_embers.process_material as ParticleProcessMaterial).gravity = Vector3(push.x, EMBER_LIFT, push.y)
 
 
-## How far past full brightness the glass draws at zoom: GLOW, divided by the pixels the glass gains
-## closer in than GLOW_ZOOM.
+## How far past full brightness the glass draws at zoom: GLOW, divided by how much wider the glass
+## gets on screen closer in than GLOW_ZOOM.
 static func glow_at(zoom: float) -> float:
-	var ratio: float = minf(zoom, GLOW_ZOOM) / GLOW_ZOOM
-	return GLOW * ratio * ratio
+	return GLOW * minf(zoom, GLOW_ZOOM) / GLOW_ZOOM
 
 
 ## Takes the lamp out as share rises from 0 toward 1, and puts it away at 0.
