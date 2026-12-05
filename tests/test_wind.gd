@@ -37,3 +37,19 @@ func test_the_wind_turns_slowly() -> void:
 		widest = maxf(widest, absf(Wind.direction(0).angle_to(Wind.direction(second))))
 		expect(is_equal_approx(Wind.direction(second).length(), 1.0), "the direction isn't a unit vector at %d s" % second)
 	expect(widest > deg_to_rad(30.0), "the wind turns only %f° in 20 minutes" % rad_to_deg(widest))
+
+
+func test_a_gust_rolls_downwind() -> void:
+	for second: int in range(0, 600, 7):
+		var heading: Vector2 = Wind.direction(second)
+		var upwind: Vector2 = Wind.CENTER - heading * 40.0
+		var downwind: Vector2 = Wind.CENTER + heading * 40.0
+		var later: float = second + 80.0 / Wind.TRAVEL
+		# The wind turns a little in those 10 s, which moves the downwind point's lag by a hair.
+		expect(absf(Wind.gust_at(second, upwind) - Wind.gust_at(later, downwind)) < 0.05,
+				"the gust 80 units upwind at %d s doesn't reach downwind %f s later" % [second, later - second])
+
+
+func test_the_ring_holds_every_gust_on_the_island() -> void:
+	var ticks: float = 2.0 * Wind.MOST_LAG * Wind.RING_RATE + 4.0
+	expect(ticks < Wind.RING_SIZE, "the ring holds %d ticks of the %d the island's lag needs" % [Wind.RING_SIZE, ceili(ticks)])

@@ -2,19 +2,19 @@ shader_type particles;
 // Spawns and moves one Ambient.Kind of particle in the area around the camera. A spawn tries random
 // cells until it finds one of the kind's ground that the fog has cleared from, and stays empty if
 // none comes up, so the particles gather where their ground is. A particle that drifts over fog
-// dies. Every kind moves with the wind that Wind sets.
+// dies. Every kind moves with the wind that Wind sets, as strong as the gust over where it is.
 //
 // CUSTOM holds x: the particle's random phase, y: its age in seconds, z: its ramp position from 0 to
 // 1, w: a wind line's length so far.
 
 #include "res://world/ground.gdshaderinc"
-
-global uniform vec2 wind_direction;
-global uniform float wind_gust;
+#include "res://world/wind.gdshaderinc"
 
 uniform int kind = 0;
-// The share of spawns that try to find a cell at all, from Ambient.rate().
-uniform float rate = 1.0;
+// The share of spawns that show, from Ambient.rate(), in calm air and in a full gust. A spawn blends
+// them by the gust over its cell, squared for snow as Ambient.rate() squares it.
+uniform float rate_calm = 1.0;
+uniform float rate_gust = 1.0;
 // The middle of the spawn area and how far it reaches each way, in cells.
 uniform vec2 area_center = vec2(0.0);
 uniform float area_reach = 40.0;
@@ -32,10 +32,11 @@ uniform int grass_ground = 2;
 
 // Random cells a spawn tries. Raising it fills sparse ground, such as lone birches, more fully.
 const int TRIES = 24;
-// World units of a wind line at the middle of its life. It grows from nothing and shrinks back.
-// At 8 a line holds more than one S bend of its path and reaches across a sixth of the screen.
-// Raising it draws longer ribbons.
-const float LINE_LENGTH = 8.0;
+// Ambient.LINE_LENGTH, the most world units of a wind line. A line grows behind its head from
+// nothing, and in its last LINE_SHRINK seconds its tail catches up with the head, so it streaks past
+// instead of fading. Raising LINE_SHRINK makes lines leave more slowly.
+uniform float line_length = 5.0;
+const float LINE_SHRINK = 0.5;
 // The least world units a wind line keeps above the ground. Each line keeps between this and twice
 // it. Raising it lifts the lines off the ground.
 const float LINE_CLEARANCE = 0.6;
@@ -43,20 +44,22 @@ const float LINE_CLEARANCE = 0.6;
 // makes particles appear and vanish more softly, and shortens the time they show fully.
 const float FADE_IN = 0.2;
 const float FADE_OUT = 0.4;
-// Seconds a wind line takes to dither out at the end of its life. Longer than FADE_OUT, so a long
-// line thins away instead of blinking out. Raising it fades the lines more slowly.
-const float LINE_FADE_OUT = 1.5;
 
 // Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
 // carries that kind further downwind.
-const float LINE_SPEED = 0.75;
-const float LINE_GUST = 1.0;
+const float LINE_SPEED = 2.0;
+const float LINE_GUST = 8.0;
 const float LEAF_DRIFT = 0.3;
 const float LEAF_GUST = 3.0;
 const float SNOW_SPEED = 2.0;
 const float SNOW_GUST = 5.0;
 const float FLUFF_SPEED = 0.4;
 const float FLUFF_GUST = 1.5;
+// The least and most share of the line speed a wind line moves at, picked once per line, so some
+// lines lag and some race. In a full gust lines move 7.5 to 12.5 units a second, against the
+// figure's walk of 5 and the gust's own TRAVEL of 8. Widening the range spreads the speeds further.
+const float LINE_SLOWEST = 0.75;
+const float LINE_FASTEST = 1.25;
 // How fast a leaf falls, and how far across the wind it flutters each way. Raising the fall shortens
 // its flight, raising the flutter widens its zigzag.
 const float LEAF_FALL = 0.45;
@@ -144,20 +147,26 @@ void start() {
 	ACTIVE = false;
 	CUSTOM = vec4(next_random(state) * 100.0, 0.0, next_random(state), 0.0);
 	VELOCITY = vec3(0.0);
-	if (next_random(state) < rate) {
+	// A first roll against the higher rate skips the search where nothing could show, and the second
+	// takes the rest of the way to the rate over the cell found.
+	float most = max(rate_calm, rate_gust);
+	if (next_random(state) < most) {
 		for (int i = 0; i < TRIES; i++) {
 			vec2 point = area_center + (vec2(next_random(state), next_random(state)) * 2.0 - 1.0) * area_reach;
 			float above = spawn_height(point, next_random(state));
 			if (above >= 0.0) {
-				TRANSFORM = mat4(1.0);
-				TRANSFORM[3].xyz = vec3(point.x, ground_at(point) + above, point.y);
-				ACTIVE = true;
+				float gust = wind_gust_at(point);
+				if (next_random(state) * most < mix(rate_calm, rate_gust, kind == SPINDRIFT ? gust * gust : gust)) {
+					TRANSFORM = mat4(1.0);
+					TRANSFORM[3].xyz = vec3(point.x, ground_at(point) + above, point.y);
+					ACTIVE = true;
+					if (kind == SPRAY) {
+						VELOCITY = vec3(wind_direction.x, 0.0, wind_direction.y) * (SPRAY_WIND + gust) + vec3(0.0, SPRAY_JUMP + CUSTOM.z, 0.0);
+					}
+				}
 				break;
 			}
 		}
-	}
-	if (kind == SPRAY) {
-		VELOCITY = vec3(wind_direction.x, 0.0, wind_direction.y) * (SPRAY_WIND + wind_gust) + vec3(0.0, SPRAY_JUMP + CUSTOM.z, 0.0);
 	}
 }
 
@@ -169,24 +178,25 @@ void process() {
 	vec3 across = vec3(-wind_direction.y, 0.0, wind_direction.x);
 	vec3 position = TRANSFORM[3].xyz;
 	float ground = ground_at(position.xz);
+	float gust = wind_gust_at(position.xz);
 	if (kind == WIND_LINE) {
 		// A wind line keeps the same height above the ground, so it follows a slope up and down instead
 		// of flying level until the ground pushes it up.
-		VELOCITY = wind * (LINE_SPEED + LINE_GUST * wind_gust);
+		VELOCITY = wind * (LINE_SPEED + LINE_GUST * gust) * mix(LINE_SLOWEST, LINE_FASTEST, fract(phase * 10.0));
 		TRANSFORM[3].y = ground + LINE_CLEARANCE + fract(phase) * LINE_CLEARANCE;
 		position.y = TRANSFORM[3].y;
 	} else if (kind == LEAF) {
 		VELOCITY = position.y > ground + 0.02
-			? wind * (LEAF_DRIFT + LEAF_GUST * wind_gust) + across * sin(age * 3.0 + phase) * LEAF_FLUTTER + vec3(0.0, -LEAF_FALL, 0.0)
+			? wind * (LEAF_DRIFT + LEAF_GUST * gust) + across * sin(age * 3.0 + phase) * LEAF_FLUTTER + vec3(0.0, -LEAF_FALL, 0.0)
 			: vec3(0.0);
 	} else if (kind == SPINDRIFT) {
-		VELOCITY = wind * (SNOW_SPEED + SNOW_GUST * wind_gust) + vec3(0.0, SNOW_LIFT * (1.0 - age / LIFETIME), 0.0);
+		VELOCITY = wind * (SNOW_SPEED + SNOW_GUST * gust) + vec3(0.0, SNOW_LIFT * (1.0 - age / LIFETIME), 0.0);
 	} else if (kind == SPRAY) {
 		VELOCITY.y -= SPRAY_GRAVITY * DELTA;
 	} else if (kind == FIREFLY) {
 		VELOCITY = vec3(sin(age * 0.7 + phase), sin(age * 1.3 + phase) * 0.3, cos(age * 0.9 + phase)) * FIREFLY_WANDER + wind * FIREFLY_WIND;
 	} else if (kind == FLUFF) {
-		VELOCITY = wind * (FLUFF_SPEED + FLUFF_GUST * wind_gust) + vec3(0.0, sin(age * 1.1 + phase) * FLUFF_BOB, 0.0);
+		VELOCITY = wind * (FLUFF_SPEED + FLUFF_GUST * gust) + vec3(0.0, sin(age * 1.1 + phase) * FLUFF_BOB, 0.0);
 	}
 	TRANSFORM[3].y = max(position.y, ground + 0.01);
 	if (clear_of(ivec2(floor(position.xz))) < 1.0) {
@@ -197,10 +207,14 @@ void process() {
 	float position_on_ramp = mix(RAMP_LOW, 1.0, CUSTOM.z);
 	if (kind == WIND_LINE) {
 		// The particle is the line's head. The line grows behind it as fast as the head moves, until it
-		// reaches LINE_LENGTH, so the tail stays still and then follows the head along the same path.
-		// A line that grew from its middle moved its tail backward and looked like a whipped rope.
-		CUSTOM.w = min(CUSTOM.w + length(VELOCITY) * DELTA, LINE_LENGTH);
-		shown = clamp(min(age / FADE_IN, (LIFETIME - age) / LINE_FADE_OUT), 0.0, 1.0) * 0.8;
+		// reaches line_length, so the tail stays still and then follows the head along the same path.
+		// A line that grew from its middle moved its tail backward and looked like a whipped rope. At
+		// the end the tail closes on the head, reaching it as the line dies.
+		float left = LIFETIME - age;
+		CUSTOM.w = left < LINE_SHRINK
+				? CUSTOM.w * max(left, 0.0) / (left + DELTA)
+				: min(CUSTOM.w + length(VELOCITY) * DELTA, line_length);
+		shown = clamp(age / FADE_IN, 0.0, 1.0) * 0.8;
 		TRANSFORM[0].xyz = wind * CUSTOM.w;
 		TRANSFORM[1].xyz = vec3(0.0, 1.0, 0.0);
 		TRANSFORM[2].xyz = across;

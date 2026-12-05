@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	# the linear color.
 	var ember: Color = Ramps.LAMP[2].srgb_to_linear() * glow
 	_spark.albedo_color = Color(ember.r, ember.g, ember.b).linear_to_srgb()
-	var push: Vector2 = Wind.direction(Wind.now) * lerpf(EMBER_WIND_CALM, EMBER_WIND_GUST, Wind.gust(Wind.now))
+	var push: Vector2 = Wind.direction(Wind.now) * lerpf(EMBER_WIND_CALM, EMBER_WIND_GUST, Wind.gust_at(Wind.now, Vector2(global_position.x, global_position.z)))
 	(_embers.process_material as ParticleProcessMaterial).gravity = Vector3(push.x, EMBER_LIFT, push.y)
 
 

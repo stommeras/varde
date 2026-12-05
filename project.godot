@@ -182,7 +182,15 @@ wind_direction={
 "type": "vec2",
 "value": Vector2(1, 0)
 }
-wind_gust={
+wind_gusts={
+"type": "sampler2D",
+"value": ""
+}
+wind_gust_slot={
+"type": "float",
+"value": 0.0
+}
+wind_gust_lag={
 "type": "float",
 "value": 0.0
 }

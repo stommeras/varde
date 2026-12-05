@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode ambient_light_disabled;
 
 #include "res://world/ground.gdshaderinc"
+#include "res://world/wind.gdshaderinc"
 
 // Ramps.FIGURE as Figure.ramps() builds it, one row per Ramps.FigurePart.
 uniform sampler2D figure_ramps : filter_nearest, repeat_disable;
@@ -21,8 +22,6 @@ uniform float show_after = 0.5;
 // Seconds a tree takes to dither in. Raising it makes trees appear more slowly.
 uniform float fade_seconds = 0.5;
 
-global uniform vec2 wind_direction;
-global uniform float wind_gust;
 // World units a crown three units up leans downwind in calm air and in a full gust. The lean grows
 // with the square of the height, so the trunk's foot stays put. At the walking zoom a pixel is about
 // 0.075 units, so calm air moves a spruce's top by a pixel and a gust by about three.
@@ -56,7 +55,7 @@ void vertex() {
 	// and scales, so the push goes back through the inverse of its basis.
 	float bend = VERTEX.y * VERTEX.y / 9.0;
 	float swing = 0.6 + 0.4 * sin(TIME * sway_speed + dot(foot, vec2(0.37, 0.53)));
-	vec3 push = vec3(wind_direction.x, 0.0, wind_direction.y) * mix(sway_calm, sway_gust, wind_gust) * swing * bend;
+	vec3 push = vec3(wind_direction.x, 0.0, wind_direction.y) * mix(sway_calm, sway_gust, wind_gust_at(foot)) * swing * bend;
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * push;
 	if (shown <= 0.0) {
 		// All vertices on one point draw nothing.

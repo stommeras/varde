@@ -23,10 +23,10 @@ in code, it may use a CC0 recording, and the issue for that sound says why.
 ## Wind
 
 The wind is quiet in calm air and sounds in gusts (`audio/wind_sound.gd`). In a gust a rumble and a
-whistle with a wandering band come in, louder with height. Both follow `Wind.gust()` on the clock
-that moves the trees and particles, so a gust is heard as the leaves blow.
+whistle with a wandering band come in, louder with height. Both follow the gust over the figure
+(`Wind.gust_at()`), so a gust is heard as it reaches the trees around the figure.
 
-- `Wind.gust()` goes from calm to full in about a second, which sounded abrupt, so the sound eases
+- A gust goes from calm to full in about a second, which sounded abrupt, so the sound eases
   each gust in and out more slowly (`WindSound.swell()`).
 - The filters are baked into the buffers, so the wind grows brighter by shifting the mix from the
   rumble to the whistle. Gusts also play the whistle faster, which raises its pitch.

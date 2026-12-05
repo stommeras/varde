@@ -11,7 +11,8 @@ extends SceneTree
 ##   zoom=<cells>   cells per 540 pixels of height. One of GameCamera.STEPS brings its tilt, and any
 ##                  other value keeps the tilt of the nearest step, as god mode's free zoom does.
 ##   turn=<n>       quarter turns of the camera, counterclockwise from north, as Q makes them
-##   wind=<s>      seconds on the wind's clock, so wind=0 opens in a full gust with wind lines
+##   wind=<s>      seconds on the wind's clock as the gust over the player feels it, so wind=0
+##                  opens in a full gust with wind lines and wind=-6 just before one arrives
 ##   god=1          god mode, as G turns it on: no fog, every zone ring and the info panel
 ##   glow=<x>       glow strength times x, so glow=0 turns it off and glow=2 doubles it
 ##   pad=<family>   gamepad prompts for xbox, playstation or nintendo, in place of keys
@@ -159,7 +160,10 @@ func _set_up(game: Game) -> void:
 	camera.resume(int(_args.get("turn", "0")), nearest)
 	camera.zoom = zoom
 	if _args.has("wind"):
-		game._terrain.ambient.time = float(_args["wind"])
+		# The clock the gust over the player is on, which runs behind the island middle's by the
+		# gust's lag, the inverse of Wind.gust_at().
+		var wind: float = float(_args["wind"])
+		game._terrain.ambient.time = wind + (game._player.grid_position - Wind.CENTER).dot(Wind.direction(wind)) / Wind.TRAVEL
 	if _args.has("glow"):
 		var glow: Glow = game._glow
 		glow.sun = null
