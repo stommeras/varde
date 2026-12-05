@@ -36,6 +36,10 @@ const MARSH_SHARE: float = 0.03
 ## Share of cells just above MOUNTAIN_M with a mountain birch. It falls to 0 at the tree line, so the
 ## trees thin out on the way up instead of ending along a line.
 const MOUNTAIN_SHARE: float = 0.08
+## MOUNTAIN_SHARE's factor on bare rock, where mountain birch finds little soil. At 1 the birches
+## speckled the grey slopes around the tops like confetti, and at 0 the rock stood bare. Raising it
+## puts more birches on rock.
+const MOUNTAIN_ROCK: float = 0.3
 ## Chance that a cell next to a hidden varde grows a spruce, whatever the forest's share there, so
 ## the varde stands among trees and shows only up close.
 const HIDDEN_COVER: float = 0.85
@@ -69,6 +73,8 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 		if meters >= MOUNTAIN_M:
 			kind = Kind.MOUNTAIN_BIRCH
 			chance = MOUNTAIN_SHARE * (line - meters) / (line - MOUNTAIN_M)
+			if ground == Ramps.Terrain.ROCK:
+				chance *= MOUNTAIN_ROCK
 		elif cover[i] == 1:
 			kind = Kind.SPRUCE
 			chance = HIDDEN_COVER
