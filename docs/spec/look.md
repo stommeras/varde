@@ -118,17 +118,28 @@ them.
 ## Wind, particles and glow
 
 - The wind (`world/wind.gd`) wanders around a west wind, as on the Norwegian coast, and gusts in
-  stormy and calm spells. Two global shader parameters carry it to every shader, so the trees,
-  particles and the lamp's embers lean the same way at the same time.
+  stormy and calm spells. The gusts are patches about 70 units wide in a pattern that the wind
+  blows across the island at 6 units a second, so a gust crosses the walking view in about 11
+  seconds. The trees bow and the wind lines run in a patch that sweeps over the screen, and the
+  sound swells as it reaches the figure. When a gust struck the whole island at once, nothing on
+  screen read as a gust passing. A gust replayed from the island's middle with a lag along the
+  heading stalled or ran backward far from the middle whenever the wind turned. The drifting
+  pattern passes every point at the same speed. Global shader parameters carry the heading, the
+  pattern and how far it has drifted to every shader, so the trees, particles, embers and sound
+  agree.
 - Particles (`world/ambient.gd`) spawn only on cells of their own ground that the fog has cleared
   from, so a lone birch drops a leaf now and then while a snowfield streams. They are wind lines in
   gusts, falling birch leaves, snow blown off the peaks, sea spray, fireflies at night and seed
   fluff by day.
-- Wind lines are nearly straight, with a wave of about 2 pixels each way at zoom 40, and drift at
-  most about 23 pixels a second. With a 6-pixel wave the curve reshaped as a line grew, which read
-  as the lines jumping between shapes. A line keeps 0.6 to 1.2 units above the ground and drapes
-  over it along its length, so it climbs a slope and arches over a ridge. A flat line slid level
-  until the ground pushed its head up, and looked like it floated up the mountain.
+- Wind lines are short streaks that come only where a gust is passing. Each one grows behind its
+  head to at most 5 units, about 65 pixels at zoom 40, and its tail catches up with the head in its
+  last half second, so it streaks past instead of fading. A full gust sends lines at 5.25 to 8.75
+  units a second, each at its own speed, against the figure's walk of 5. At 1.75 units a second
+  the lines looked like drifting smoke. A line bows to one side by up to 4 pixels, in a curve that
+  grows with its length. A wave pinned to the ground reshaped as a line slid along it and read as
+  the line jumping between shapes. A line keeps 0.6 to 1.2 units above the ground and drapes over
+  it along its length, so it climbs a slope and arches over a ridge. A flat line slid level until
+  the ground pushed its head up, and looked like it floated up the mountain.
 - Water glints thin out with the square of the zoom past the farthest game step, so the sea keeps
   as many glints per cell on the title screen as in play. A flat sea under an orthographic camera
   glints evenly instead of in a sun path, so the share stays low enough not to read as stars.

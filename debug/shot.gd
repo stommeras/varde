@@ -11,7 +11,9 @@ extends SceneTree
 ##   zoom=<cells>   cells per 540 pixels of height. One of GameCamera.STEPS brings its tilt, and any
 ##                  other value keeps the tilt of the nearest step, as god mode's free zoom does.
 ##   turn=<n>       quarter turns of the camera, counterclockwise from north, as Q makes them
-##   wind=<s>      seconds on the wind's clock, so wind=0 opens in a full gust with wind lines
+##   wind=<s>      seconds on the wind's clock, which sets the heading and how stormy the spell is,
+##                  with the strongest gust over the player at the first frame. wind=0 is stormy.
+##   gust=<s>       seconds until that gust reaches the player, so gust=6 shows it on the way
 ##   god=1          god mode, as G turns it on: no fog, every zone ring and the info panel
 ##   glow=<x>       glow strength times x, so glow=0 turns it off and glow=2 doubles it
 ##   pad=<family>   gamepad prompts for xbox, playstation or nintendo, in place of keys
@@ -29,8 +31,8 @@ extends SceneTree
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.
 
-const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
-const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "god", "glow", "pad", "screen", "notes", "wait", "frames", "out"]
+const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
+const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "notes", "wait", "frames", "out"]
 const SCREENS: PackedStringArray = ["pause", "map", "title", "new", "end"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
@@ -160,6 +162,9 @@ func _set_up(game: Game) -> void:
 	camera.zoom = zoom
 	if _args.has("wind"):
 		game._terrain.ambient.time = float(_args["wind"])
+		Wind.advance(game._terrain.ambient.time)
+		# The wait runs the clock too, so the gust starts that much further upwind.
+		Wind.place_gust(game._player.grid_position, float(_args.get("gust", "0")) + float(_args.get("wait", "2")))
 	if _args.has("glow"):
 		var glow: Glow = game._glow
 		glow.sun = null

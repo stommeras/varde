@@ -1,8 +1,8 @@
 class_name WindSound
 extends Node
 ## The sound of the wind. Calm air is quiet but for a soft breath now and then, and gusts bring in a
-## rumble and a whistle that grow with height. The gusts follow Wind.gust() on the clock Ambient
-## keeps, eased by swell(), so a gust is heard as the leaves and snow blow.
+## rumble and a whistle that grow with height. The gusts follow Wind.gust_at() over the player, on
+## the clock Ambient keeps, eased by swell(), so a gust is heard as the leaves around the player blow.
 
 ## The seed of the wind's noise. The wind doesn't depend on the island (see Wind), so it is fixed.
 const NOISE_SEED: int = 152
@@ -14,7 +14,7 @@ const NOISE_SEED: int = 152
 const SEA_LEVEL: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.06, Synth.WindLayer.HIGH: 0.03 }
 const SUMMIT: Dictionary[Synth.WindLayer, float] = { Synth.WindLayer.LOW: 0.15, Synth.WindLayer.HIGH: 0.18 }
 ## Seconds each of swell()'s two stages takes to close about two thirds of the gap to a rising and
-## a falling gust. Wind.gust() goes from calm to full in about a second, which the leaves show well
+## a falling gust. A gust goes from calm to full in about a second, which the leaves show well
 ## but which made the sound start and stop abruptly. At 1.5 and 2.5 a gust swells in over about 5 s
 ## and dies away over about 8 s. Raising them makes the wind smoother and short gusts quieter.
 const SWELL_RISE: float = 1.5
@@ -87,7 +87,7 @@ static func _ease(value: float, target: float, delta: float) -> float:
 ## Starts the wind over island.
 func start(island: IslandData) -> void:
 	_island = island
-	_swell = Vector2.ONE * Wind.gust(Wind.now)
+	_swell = Vector2.ONE * Wind.gust_at(player.grid_position)
 	if not island.peaks.is_empty():
 		_summit = maxf(island.height[island.peaks[0].cell] * IslandTerrain.SUMMIT_HEIGHT, 0.001)
 	_apply(0.0)
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 
 
 func _apply(delta: float) -> void:
-	_swell = swell(_swell, Wind.gust(Wind.now), delta)
+	_swell = swell(_swell, Wind.gust_at(player.grid_position), delta)
 	var gust: float = _swell.y
 	var height: float = clampf(Player.height_at(_island, player.grid_position) / _summit, 0.0, 1.0)
 	for layer: Synth.WindLayer in _players:

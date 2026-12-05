@@ -12,13 +12,13 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform bool billboard = true;
 // True for a light of its own, which skips the light's tint, as for a firefly at night.
 uniform bool glows = false;
-// How far a flat particle, a wind line, strays to each side of its path, in world units. A pixel at
-// zoom 40 is about 0.075 units, so 0.45 swings it 6 pixels each way. Raising it curves the path more.
-uniform float wave_amplitude = 0.0;
-// World units from one bend of the path to the next but one. The bends stay put on the ground while
-// the line slides along them, so the line keeps its curve as it moves instead of wriggling. A
-// ripple that ran along the line on its own clock looked like a tail. Lowering it bends the path more often.
-uniform float wavelength = 7.0;
+// World units the middle of a flat particle, a wind line, bows out to one side at its full length.
+// Each line bows to its own side and by its own share. A shorter line bows less, so the curve grows
+// smoothly with the line. A wave pinned to the ground reshaped as the line slid along it and read as
+// the line jumping between shapes. A pixel at zoom 40 is about 0.075 units. Raising it curves more.
+uniform float bow = 0.0;
+// The length at which a wind line bows fully, Ambient.LINE_LENGTH.
+uniform float full_length = 1.0;
 // The island's heights and the summit in world units, as ambient.gdshader has them. A wind line
 // follows the ground's rise and fall along its length, instead of lying flat as the slope climbs
 // through it.
@@ -37,15 +37,11 @@ void vertex() {
 	if (!billboard) {
 		// The mesh runs along x from -0.5 to 0.5, which the particle's transform stretches along the
 		// wind, and z runs across it at world scale. Moved back half its length, so the particle is the
-		// line's head. The bend depends only on where along the wind the vertex lies on the ground,
-		// plus the particle's phase from INSTANCE_CUSTOM.x.
+		// line's head. The side and share of the bow come from the particle's phase in INSTANCE_CUSTOM.x.
 		VERTEX.x -= 0.5;
-		float stretch = max(length(MODEL_MATRIX[0].xyz), 0.0001);
-		float along = dot(MODEL_MATRIX[3].xyz, MODEL_MATRIX[0].xyz / stretch) + VERTEX.x * stretch;
-		// A line shorter than a wavelength, as it grows in and shrinks out, bends less, or it curled
-		// into a hook.
-		float bend = wave_amplitude * clamp(stretch / wavelength, 0.0, 1.0);
-		VERTEX.z += sin(along * TAU / wavelength + INSTANCE_CUSTOM.x) * bend;
+		float stretch = length(MODEL_MATRIX[0].xyz);
+		float side = fract(INSTANCE_CUSTOM.x * 3.0) * 2.0 - 1.0;
+		VERTEX.z += sin(UV.x * PI) * bow * side * clamp(stretch / full_length, 0.0, 1.0);
 		// The head keeps its height above the ground, so each vertex rises or sinks by how much the
 		// ground under it lies above or below the ground under the head.
 		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
