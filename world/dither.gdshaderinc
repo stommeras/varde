@@ -17,13 +17,24 @@ float dither(vec2 pixel) {
 	return (BAYER[cell.y * 4 + cell.x] + 0.5) / 16.0;
 }
 
+// The camera's center sits on a whole pixel count. Along an even side of the picture it lies on a
+// border between pixels, so pixel centers fall halfway between counts, but along an odd side it lies
+// on a pixel's center, and so do the counts. A browser window gives the web build odd sides. There
+// floor() flipped between neighbors from frame to frame, so the dither flashed as the camera moved,
+// and sprites snapped to whole pixels drew smeared into one row. This is the half pixel that moves
+// odd sides back to the even case.
+vec2 odd_half(vec2 viewport_size) {
+	return 0.5 * mod(viewport_size, 2.0);
+}
+
 // A dither pattern fixed to the screen stays still while the land slides under it, so panning
 // shimmers. Counting pixels along the camera's right and up axes from the world origin moves the
 // pattern with the land. An orthographic projection[1][1] is 2 / the view's height in world units.
 // The camera moves in whole pixels, so each pixel's count stays put as it pans.
 vec2 screen_pixel(vec3 world_position, mat4 inv_view, mat4 projection, vec2 viewport_size) {
 	float pixel_size = 2.0 / (projection[1][1] * viewport_size.y);
-	return vec2(dot(world_position, inv_view[0].xyz), dot(world_position, inv_view[1].xyz)) / pixel_size;
+	vec2 count = vec2(dot(world_position, inv_view[0].xyz), dot(world_position, inv_view[1].xyz)) / pixel_size;
+	return count + odd_half(viewport_size);
 }
 
 // The light's tint and strength, which Sun sets for the hour. The tint steps from light_tint_from to

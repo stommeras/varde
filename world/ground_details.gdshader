@@ -122,8 +122,10 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	} else {
 		// The camera moves in whole pixels, so a base snapped to whole pixels in view space puts each
-		// texel of the sprite on one screen pixel.
-		base_view.xy = round(base_view.xy / pixel_size) * pixel_size;
+		// texel of the sprite on one screen pixel. The view's origin is the screen's center, which
+		// along an odd side of the picture is a pixel's center, so the snap moves half a pixel there.
+		vec2 half_pixel = odd_half(VIEWPORT_SIZE);
+		base_view.xy = (round(base_view.xy / pixel_size - half_pixel) + half_pixel) * pixel_size;
 		vec2 corner = vec2(UV.x - 0.5, 1.0 - UV.y) * float(sprite_pixels) * pixel_size;
 		// Up the screen by corner.y, along the world's up axis, so the sprite stands upright in depth
 		// too. A flat card facing the camera would sink into ground that rises behind it more steeply
