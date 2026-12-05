@@ -55,36 +55,47 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    min-height: 100vh;
     font: 17px/1.6 "Literata", Georgia, serif;
     color: var(--ink);
-    /* On a phone the whole island sits above the card, and the card scrolls up over it. */
-    background: var(--sea) url("backdrop.png") center top / min(150vw, 3054px) auto no-repeat;
-    padding: min(80vw, 640px) 16px 32px;
+    /* On a phone or a tall window the whole island sits above the cards, and the cards scroll up
+       over its south coast. */
+    --island: max(100vw, min(150vw, 1100px));
+    background: var(--sea) url("backdrop.png") center top / var(--island) auto no-repeat;
+    padding: calc(var(--island) / 1.288 * 0.72) 16px 32px;
   }
-  main {
+  .card {
     max-width: 560px;
-    margin: 0 auto;
+    margin: 0 auto 24px;
     background: var(--paper);
     border: 2px solid var(--ink);
     box-shadow: 6px 6px 0 var(--ink);
     padding: 28px 28px 20px;
   }
-  /* On a wide screen the whole island fills the window, and the card sits at the side like the
-     legend on a map. The image only ever shrinks, so smooth scaling keeps its pixels even. */
-  @media (min-width: 1000px) {
+  /* On a wide window the island fills the window right of the first card and stays put while the
+     page scrolls. The card sits over the sea like the legend on a map, and the second card's top
+     shows at the bottom of the window, so the reader sees there is more. The image is as tall as the
+     window or taller, and plain sea fades in over its left edge. It only ever shrinks, so smooth
+     scaling keeps its pixels even. */
+  @media (min-width: 1000px) and (min-aspect-ratio: 3/2) {
     body {
+      --legend: calc(2.5vw + 230px);
+      padding: 0 5vw 32px;
+      background:
+        linear-gradient(to right, var(--sea) var(--legend), transparent calc(var(--legend) + 160px)) fixed,
+        var(--sea) url("backdrop.png") right center / max(100vw - var(--legend), 100vh * 1.288) auto no-repeat fixed;
+    }
+    .first {
+      min-height: calc(100vh - 56px);
       display: flex;
       align-items: center;
-      padding: 32px 5vw;
-      background-position: right center;
-      background-size: min(100vw - 440px, 3054px, 100vh * 1.288) auto;
-      background-attachment: fixed;
+      padding: 32px 0 56px;
     }
-    main { margin: 0; flex: 0 0 520px; }
+    .card { margin: 0; max-width: 460px; }
+    .more { max-width: 720px; }
   }
   h1 { font-size: 52px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 14px; }
   h2 { font-size: 17px; margin: 28px 0 10px; }
+  .more h2:first-child { margin-top: 0; }
   p { margin: 0 0 12px; }
   a { color: var(--water); }
   a:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; }
@@ -142,8 +153,11 @@
 </head>
 <body>
 <main>
+<div class="first">
+<section class="card">
   <h1>Varde</h1>
   <p>Et rolig utforskingsspill. Hver runde lager en ny øy. Du går i land med et blankt kart og følger gamle varder opp til den ekte toppen, mens kartet fyller seg ut med det du ser.</p>
+  <p>Øya lages fra et frø, et tall du kan skrive inn under «Ny øy». Samme frø gir samme øy.</p>
   <p>Spillet er ikke ferdig, og hver versjon viser hvor langt det har kommet.</p>
 
   <a class="play" href="spill/">Spill i nettleseren</a>
@@ -156,7 +170,10 @@
     <a href="https://github.com/stommeras/varde/releases/latest/download/varde-linux.zip">Linux</a>
   </div>
   <p class="small" style="margin-top: 10px">Pakk ut zip-filen og start <code>varde.exe</code> eller <code>varde.x86_64</code>. Spillet er ikke signert, så Windows kan advare. Velg «Mer informasjon» og så «Kjør likevel».</p>
+</section>
+</div>
 
+<section class="card more">
   <h2>Nytt i versjon 0.6</h2>
   <ul>
     <li>Dag og natt. Om natten ser du bare så langt oljelampa lyser.</li>
@@ -191,8 +208,10 @@
   </div>
 
   <footer>
+    Fant du en feil, eller har du noe å si om spillet? <a href="https://github.com/stommeras/varde/issues/new">Skriv det på GitHub</a>.<br>
     Laget av Steffen Tømmerås. <a href="https://github.com/stommeras/varde">Koden</a> og <a href="https://github.com/stommeras/varde/releases">alle versjoner</a> ligger på GitHub.
   </footer>
+</section>
 </main>
 </body>
 </html>
