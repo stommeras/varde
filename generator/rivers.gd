@@ -19,6 +19,10 @@ const SPRING_HEIGHT: float = 0.2
 ## Fewest cells between two springs. Lowering it lets springs bunch up on one mountain, so their
 ## rivers run side by side before they join.
 const SPRING_SPACING: float = 60.0
+## Fewest cells between a spring and a peak's top. A spring on the summit ran its river through
+## the zone ring, down the snow of the top the run ends on. Twice Peak.ZONE_RADIUS keeps the spring
+## out of the ring and the first steps below it.
+const SPRING_TOP_CLEARANCE: float = 2.0 * Peak.ZONE_RADIUS
 ## Random cells to try before giving up on placing all SPRINGS. Islands with little high ground get
 ## fewer springs.
 const SPRING_TRIES: int = 20000
@@ -83,8 +87,9 @@ func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
 	_plume.resize(height.size())
 
 
-## Traces the rivers of data from its height and main island, fills data.height flat where they made
-## lakes, and stores data.rivers, data.fresh_water, data.lake, data.water_depth and data.river_flow. Spring places and river bends come from rng.
+## Traces the rivers of data from its height, main island and peaks, fills data.height flat where
+## they made lakes, and stores data.rivers, data.fresh_water, data.lake, data.water_depth and
+## data.river_flow. Spring places and river bends come from rng.
 static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	var tracer := Rivers.new(data.height, rng)
 	var rivers: Array[PackedInt32Array] = []
@@ -110,7 +115,8 @@ static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	data.river_flow = tracer._flow_bytes(data.lake)
 
 
-## Picks spring cells on the main island's high ground, at least SPRING_SPACING apart.
+## Picks spring cells on the main island's high ground, at least SPRING_SPACING apart and
+## SPRING_TOP_CLEARANCE from any peak's top.
 static func _springs(data: IslandData, rng: RandomNumberGenerator) -> PackedInt32Array:
 	var springs := PackedInt32Array()
 	var places: Array[Vector2] = []
@@ -126,10 +132,18 @@ static func _springs(data: IslandData, rng: RandomNumberGenerator) -> PackedInt3
 			if other.distance_to(place) < SPRING_SPACING:
 				crowded = true
 				break
-		if not crowded:
+		if not crowded and not _near_top(data, place):
 			springs.append(i)
 			places.append(place)
 	return springs
+
+
+## Whether place lies within SPRING_TOP_CLEARANCE cells of a peak's top.
+static func _near_top(data: IslandData, place: Vector2) -> bool:
+	for peak: Peak in data.peaks:
+		if place.distance_to(Vector2(peak.cell % IslandData.SIZE, peak.cell / IslandData.SIZE)) < SPRING_TOP_CLEARANCE:
+			return true
+	return false
 
 
 ## The cells of one river from spring down to the first cell of the open sea, or to the first cell

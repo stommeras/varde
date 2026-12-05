@@ -14,6 +14,9 @@ func test_every_river_reaches_the_sea() -> void:
 			var spring: int = path[0]
 			expect(data.height[spring] >= Rivers.SPRING_HEIGHT and data.main_island[spring] == 1,
 				"seed %d: river %d starts at height %f" % [island_seed, r, data.height[spring]])
+			for peak: Peak in data.peaks:
+				var apart: float = Vector2(spring % size, spring / size).distance_to(Vector2(peak.cell % size, peak.cell / size))
+				expect(apart >= Rivers.SPRING_TOP_CLEARANCE, "seed %d: river %d starts %.1f cells from a top" % [island_seed, r, apart])
 			var mouth: int = path[-1]
 			var joins: bool = owner.has(mouth) and owner[mouth] < r + 1
 			expect(data.height[mouth] <= 0.0 or joins, "seed %d: river %d ends on land at height %f" % [island_seed, r, data.height[mouth]])
