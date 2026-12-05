@@ -44,7 +44,8 @@ func test_vardes_landing_and_tops_stay_open() -> void:
 func test_hidden_vardes_stand_among_trees() -> void:
 	var hidden: int = 0
 	# Neighbors that can grow a spruce, and how many of them did, over every hidden varde. Each grows
-	# one by chance, so a single varde against a cliff can come out bare, but the share holds.
+	# one at Trees.HIDDEN_COVER, so a varde against a cliff with few such neighbors can come out
+	# with only one or two, but the share over all of them holds.
 	var open: int = 0
 	var grown_open: int = 0
 	for island_seed: int in SEEDS:
@@ -52,18 +53,26 @@ func test_hidden_vardes_stand_among_trees() -> void:
 		var grown: Dictionary[int, bool] = {}
 		for cell: int in data.trees:
 			grown[cell] = true
+		var kept: PackedByteArray = Trees._open_cells(data)
 		var size: int = IslandData.SIZE
 		for i: int in data.vardes.size():
 			if data.varde_kinds[i] != Trail.Kind.HIDDEN:
 				continue
 			hidden += 1
 			var cell: int = data.vardes[i]
+			var can_grow: int = 0
+			var around: int = 0
 			for n: int in [cell - size - 1, cell - size, cell - size + 1, cell - 1, cell + 1, cell + size - 1, cell + size, cell + size + 1]:
-				# A neighbor on a cliff, in a river or above the forest grows no spruce.
-				if data.cliff[n] == 1 or data.fresh_water[n] == 1 or IslandData.meters(data.height[n]) >= Trees.MOUNTAIN_M or n in data.vardes:
+				# The cells Trees.place skips, and those above MOUNTAIN_M, where only mountain birch grows.
+				if kept[n] == 1 or data.cliff[n] == 1 or data.fresh_water[n] == 1 or data.height[n] <= 0.0 \
+						or data.material[n] not in Trees.GROUNDS or IslandData.meters(data.height[n]) >= Trees.MOUNTAIN_M:
 					continue
-				open += 1
-				grown_open += int(grown.has(n))
+				can_grow += 1
+				around += int(grown.has(n))
+			open += can_grow
+			grown_open += around
+			if can_grow >= 3:
+				expect(around >= 1, "seed %d: hidden varde %d has none of %d trees around it" % [island_seed, i, can_grow])
 	var share: float = float(grown_open) / maxi(open, 1)
 	expect(share >= Trees.HIDDEN_COVER - 0.1, "%d of %d open cells around hidden vardes grow a tree" % [grown_open, open])
 	expect(hidden > 0, "no hidden varde on seeds 0 to 9")

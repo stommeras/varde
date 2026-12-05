@@ -18,7 +18,7 @@ design targets. Each step's file in `generator/` starts with a comment on how it
 The steps are numbered by what they make, and code comments cite these numbers: height (1), moisture
 (2), material (3), rivers (4), peaks and ways up (5), summit, landing and route (6), old vardes (7),
 notes (8) and trees (9). `generator/island_generator.gd` runs them in this order: height with its
-massifs, erosion and crags, moisture, material and the main island, rivers, peaks, contenders,
+massifs, erosion and crags, moisture, material and the main island, peaks, rivers, contenders,
 cliffs, the landing, WaysUp, features, the route with the old vardes, notes and trees.
 
 ## Guarantees
@@ -38,7 +38,7 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
   fills it as a lake and runs on, so inland water is never a pool of sea. The land falls all the way
   to the coast, so a river that reaches the sea runs into it through a mouth in the beach, not into
   a still pool behind it. Lakes block walking and rivers don't. No spring lies within
-  `Rivers.SPRING_TOP_CLEARANCE` cells of a top, so no river runs through a peak's zone ring.
+  `Rivers.SPRING_TOP_CLEARANCE` cells of a peak's top, so no river starts in a zone ring.
 - **Snow.** Only massifs reach the snow, and dry peaks stay bare rock, so only some high peaks have
   snow.
 - **The landing.** The landing beach lies far from the summit, so the walk there is long. The start

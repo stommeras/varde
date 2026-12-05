@@ -28,13 +28,16 @@ static func generate(island_seed: int, on_step: Callable = Callable()) -> Island
 	started = _record(data, "material", started, on_step)
 	data.main_island = MainIsland.generate(data.height)
 	started = _record(data, "main_island", started, on_step)
+	# The peaks come before the rivers, which keep their springs off the tops. A lake fills a pit
+	# only up to the lowest cell of its rim, so it moves no top and no saddle, and the rivers leave
+	# the peaks as they were.
+	data.peaks = Peaks.generate(data.height, data.main_island)
+	started = _record(data, "peaks", started, on_step)
 	# Its own generator too, so moving the springs leaves the steps after it as they were.
 	var river_rng := RandomNumberGenerator.new()
 	river_rng.seed = rng.randi()
 	Rivers.generate(data, river_rng)
 	started = _record(data, "rivers", started, on_step)
-	data.peaks = Peaks.generate(data.height, data.main_island)
-	started = _record(data, "peaks", started, on_step)
 	var contender_rng := RandomNumberGenerator.new()
 	contender_rng.seed = rng.randi()
 	data.contenders = Contenders.rescale(data, contender_rng)
