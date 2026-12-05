@@ -1,6 +1,8 @@
 class_name Ramps
 ## Every color in the game. Shaders and scripts read from here, never from their own literals.
 ## Each ramp runs from darkest to lightest, and lighting snaps to these steps.
+## The ramps are static vars because PackedColorArray(...) isn't a constant expression, and a typed
+## const dictionary given array literals keeps them as plain Arrays.
 
 ## FOAM, FOG and CLIFF are the values no cell holds. The terrain shader draws foam in bands along the
 ## shore, fog over every cell the player doesn't know yet, land and sea alike, and cliff over the

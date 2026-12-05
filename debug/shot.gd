@@ -20,6 +20,10 @@ extends SceneTree
 ##   wait=<s>       seconds to let the view settle before the first frame, 2 by default
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
 ##   out=<file>     where to save, /tmp/varde/shot.png by default. More than one frame adds _0, _1...
+## When no argument sets the state you need, add one here.
+## To compare values, run it once per value and join the frames with ImageMagick (PIL isn't installed):
+##   for g in 0 1 2; do godot --path . -s debug/shot.gd -- seed=4 hour=22 glow=$g out=/tmp/varde/glow_$g.png; done
+##   magick montage -label '%t' /tmp/varde/glow_{0,1,2}.png -tile 3x1 -geometry +4+4 /tmp/varde/glow.png
 ## The tool reaches into Game's private nodes on purpose, since the state it sets has no other way in.
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.

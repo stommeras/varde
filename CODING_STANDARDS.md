@@ -11,6 +11,10 @@ Write code in GDScript. Use C# or a GDExtension only for a step that GDScript ma
 - The same seed must always give the same island. Pass a seeded `RandomNumberGenerator` or a seed value down through the generator. The test catches calls to the global random functions, but not a `RandomNumberGenerator` left unseeded or seeded from the clock.
 - `generator/` takes a seed and returns `IslandData`, so it runs in tests and on a background thread. Keep nodes and scenes out of it. The test catches a script that extends a node, but not code that creates or loads one.
 
+## Art
+
+Nothing is drawn by hand. The generator, shaders and code produce terrain, sprites and effects. Add an image file only when code can't produce it, and say why in the PR.
+
 ## Colors
 
 Every color comes from the ramps in `world/ramps.gd`. When the look needs a new color, add it to a ramp or change a ramp, so shaders and scripts never hold a color of their own. Glow is the one exception. Its halo blends colors that are in no ramp, but it starts from a ramp color pushed past full brightness by `glow_source` or `glow_glint` (`world/glow.gd`).
