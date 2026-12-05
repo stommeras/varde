@@ -21,3 +21,10 @@ func test_glow_grows_through_the_evening_and_fades_through_the_morning() -> void
 func test_the_intensity_follows_the_darkness() -> void:
 	expect(is_equal_approx(Glow.intensity(12.0), Glow.DAY_INTENSITY), "noon glows at %f" % Glow.intensity(12.0))
 	expect(is_equal_approx(Glow.intensity(1.0), Glow.NIGHT_INTENSITY), "01:00 glows at %f" % Glow.intensity(1.0))
+
+
+func test_the_lamp_glass_glows_less_as_it_covers_more_pixels() -> void:
+	expect(is_equal_approx(Lamp.glow_at(Lamp.GLOW_ZOOM), Lamp.GLOW), "the glass glows at %f at GLOW_ZOOM" % Lamp.glow_at(Lamp.GLOW_ZOOM))
+	var half: float = Lamp.glow_at(Lamp.GLOW_ZOOM / 2.0)
+	expect(is_equal_approx(half, Lamp.GLOW / 4.0), "at half the zoom, four times the pixels glow at %f" % half)
+	expect(Lamp.glow_at(GameCamera.STEPS[-1]) == Lamp.GLOW, "past GLOW_ZOOM the lantern grows and the glow holds")

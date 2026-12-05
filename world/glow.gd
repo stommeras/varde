@@ -6,10 +6,9 @@ extends WorldEnvironment
 ## bloom. The halo is computed at the game's 960×540, so it scales up in whole pixels like the rest.
 ## Glow is faint by day and full at night, following sun's hour.
 
-## How far past full brightness a point of light draws: the lamp's glass and embers and the
-## fireflies. Each is a pixel or two across, and the blur spreads its light over a hundred, so the
-## glass showed no halo at 12 and only a faint one at 40. At 150 its halo covered the figure's arm
-## and chest. Raising it widens and brightens their halos.
+## How far past full brightness a point of light draws, the fireflies. Each is a pixel or two
+## across, and the blur spreads its light over a hundred, so at 12 they showed no halo. Raising it
+## widens and brightens their halos. The lamp scales its own with the zoom, as Lamp.GLOW.
 const SOURCE: float = 80.0
 ## How far past full brightness a glint on water or sparkle on snow draws, before the light's tint.
 ## Kept under SOURCE, so glints read as light catching the surface and not as lamps. The night tint
