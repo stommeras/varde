@@ -60,6 +60,7 @@ var _light := OmniLight3D.new()
 var _embers := GPUParticles3D.new()
 var _glass: ShaderMaterial = Figure.lit(Ramps.FigurePart.BOOTS)
 var _spark := StandardMaterial3D.new()
+var _ember_quad := QuadMesh.new()
 var _noise := FastNoiseLite.new()
 var _time: float = 0.0
 
@@ -95,12 +96,11 @@ func _init() -> void:
 	process.initial_velocity_max = 0.6
 	process.gravity = Vector3(0, EMBER_LIFT, 0)
 	_embers.process_material = process
-	var quad := QuadMesh.new()
-	quad.size = Vector2(EMBER_SIZE, EMBER_SIZE)
+	_ember_quad.size = Vector2(EMBER_SIZE, EMBER_SIZE)
 	_spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_spark.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	quad.material = _spark
-	_embers.draw_pass_1 = quad
+	_ember_quad.material = _spark
+	_embers.draw_pass_1 = _ember_quad
 	add_child(_embers)
 	_noise.frequency = 1.0
 	set_lit(0.0)
@@ -113,7 +113,13 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d() as GameCamera
 	if camera != null:
 		zoom = camera.zoom
-	_lantern.scale = Vector3.ONE * maxf(zoom / GLOW_ZOOM, 1.0)
+	var grow: float = maxf(zoom / GLOW_ZOOM, 1.0)
+	_lantern.scale = Vector3.ONE * grow
+	# The flame and its embers stay in the glass as the lantern grows down from the hand, and the
+	# embers grow with it, since an ember under a pixel drops in and out like the glass.
+	_light.position.y = -0.095 * Figure.HEIGHT * grow
+	_embers.position.y = _light.position.y
+	_ember_quad.size = Vector2.ONE * EMBER_SIZE * grow
 	var glow: float = glow_at(zoom)
 	_glass.set_shader_parameter("glow", glow)
 	_time += delta * FLICKER_SPEED
