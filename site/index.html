@@ -71,27 +71,17 @@
     box-shadow: 6px 6px 0 var(--ink);
     padding: 28px 28px 20px;
   }
-  /* On a wide window the island fills the window right of the first card and stays put while the
-     page scrolls. The card sits over the sea like the legend on a map, and the second card's top
-     shows at the bottom of the window, so the reader sees there is more. The image is as tall as the
-     window or taller, and plain sea fades in over its left edge. It only ever shrinks, so smooth
-     scaling keeps its pixels even. */
-  @media (min-width: 1000px) and (min-aspect-ratio: 3/2) {
+  /* On a wider window the island fills the window behind the cards, zoomed in past its own edges,
+     and stays put while the page scrolls. The first card sits at the top, and the second card's top
+     shows at the bottom of the window, so the reader sees there is more. The image only ever
+     shrinks on a usual screen, so smooth scaling keeps its pixels even. */
+  @media (min-width: 700px) {
     body {
-      --legend: calc(2.5vw + 230px);
-      padding: 0 5vw 32px;
-      background:
-        linear-gradient(to right, var(--sea) var(--legend), transparent calc(var(--legend) + 160px)) fixed,
-        var(--sea) url("backdrop.png") right center / max(100vw - var(--legend), 100vh * 1.288) auto no-repeat fixed;
+      padding: 0 16px 32px;
+      background: var(--sea) url("backdrop.png") center / max(130vw, 100vh * 1.67) auto no-repeat fixed;
     }
-    .first {
-      min-height: calc(100vh - 56px);
-      display: flex;
-      align-items: center;
-      padding: 32px 0 56px;
-    }
-    .card { margin: 0; max-width: 460px; }
-    .more { max-width: 720px; }
+    .first { min-height: calc(100vh - 56px); padding: 32px 0 56px; }
+    .card { max-width: 600px; }
   }
   h1 { font-size: 52px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 14px; }
   h2 { font-size: 17px; margin: 28px 0 10px; }
