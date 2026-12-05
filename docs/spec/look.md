@@ -118,12 +118,15 @@ them.
 ## Wind, particles and glow
 
 - The wind (`world/wind.gd`) wanders around a west wind, as on the Norwegian coast, and gusts in
-  stormy and calm spells. A gust rolls downwind across the island at 6 units a second, so it
-  crosses the walking view in about 11 seconds. The trees bow and the wind lines run in a band that
-  sweeps over the screen, and the sound swells as the band reaches the figure. When a gust struck
-  the whole island at once, nothing on screen read as a gust passing. Global shader parameters
-  carry the heading and a ring of gust samples over time to every shader, and each point reads the
-  ring as far back as it lies downwind, so the trees, particles, embers and sound agree.
+  stormy and calm spells. The gusts are patches about 70 units wide in a pattern that the wind
+  blows across the island at 6 units a second, so a gust crosses the walking view in about 11
+  seconds. The trees bow and the wind lines run in a patch that sweeps over the screen, and the
+  sound swells as it reaches the figure. When a gust struck the whole island at once, nothing on
+  screen read as a gust passing. A gust replayed from the island's middle with a lag along the
+  heading stalled or ran backward far from the middle whenever the wind turned. The drifting
+  pattern passes every point at the same speed. Global shader parameters carry the heading, the
+  pattern and how far it has drifted to every shader, so the trees, particles, embers and sound
+  agree.
 - Particles (`world/ambient.gd`) spawn only on cells of their own ground that the fog has cleared
   from, so a lone birch drops a leaf now and then while a snowfield streams. They are wind lines in
   gusts, falling birch leaves, snow blown off the peaks, sea spray, fireflies at night and seed
