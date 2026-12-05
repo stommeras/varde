@@ -71,7 +71,9 @@
     box-shadow: 6px 6px 0 var(--ink);
     padding: 28px 28px 20px;
   }
-  /* On a wider window the island lies behind the cards at its own size, pixel for pixel, and pans
+  /* On a wider window the island lies behind the cards at twice its size, with sharp pixels. Each
+     image pixel is one pixel of the game's 960 by 540 picture, so this is the size the title screen
+     shows it at on a 1080p screen. It pans
      from north-west to south-east as the page scrolls, much as the title screen's view drifts over
      it. The pan stays inside the island's land, so no band of open sea shows at the window's top or
      bottom: the window's edges start and end at the land's edges, or stay on the middle where the
@@ -82,14 +84,14 @@
   @media (min-width: 700px) {
     body { padding: 0 16px 32px; background: var(--sea); }
     body::before {
-      --w: max(3054px, 130vw);
+      --w: max(6108px, 130vw);
       --h: calc(var(--w) / 1.288);
       /* Where the main island's land starts and ends in backdrop.png, as shares of the image. */
       --land-left: 0.18;
       --land-right: 0.87;
       --land-top: 0.25;
       --land-bottom: 0.78;
-      --pan: 0.35;
+      --pan: 0.18;
       /* The image point at the window's top left corner: in the middle, and at each end of the pan. */
       --mid-x: calc(var(--w) * (var(--land-left) + var(--land-right)) / 2 - 50vw);
       --mid-y: calc(var(--h) * (var(--land-top) + var(--land-bottom)) / 2 - 50vh);
@@ -105,6 +107,7 @@
       width: var(--w);
       height: var(--h);
       background: url("backdrop.png") 0 0 / 100% 100%;
+      image-rendering: pixelated;
       transform: translate(calc(-1 * var(--mid-x)), calc(-1 * var(--mid-y)));
     }
     .first { min-height: calc(100vh - 56px); padding: 32px 0 56px; }
