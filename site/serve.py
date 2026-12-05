@@ -1,4 +1,4 @@
-"""Serves the site from the repository on http://localhost:8000, laid out as the site workflow lays it out.
+"""Serves the site from the repository on http://localhost:8000, or the port given as the argument, laid out as the site workflow lays it out.
 
 The page, fonts and pictures come straight from site/ and the backdrop from game/, so an edit shows on
 reload with nothing to copy. The game comes from build/site/spill, where the Web export goes. Without
@@ -11,6 +11,7 @@ Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy, as site/vercel.json
 
 import http.server
 import pathlib
+import sys
 from functools import partial
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,4 +38,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-http.server.test(partial(Handler, directory=str(SITE)), port=8000)
+# An optional port, so a second copy can run beside one already on 8000.
+http.server.test(partial(Handler, directory=str(SITE)), port=int(sys.argv[1]) if len(sys.argv) > 1 else 8000)
