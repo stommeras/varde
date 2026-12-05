@@ -11,12 +11,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Varde</title>
-<meta name="description" content="Et rolig utforskingsspill. Hver runde lager en ny øy, og du følger gamle varder opp til den ekte toppen.">
+<meta name="description" content="Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy, og du følger gamle varder mot den høyeste toppen.">
 <!-- Link previews in chat apps. They need an absolute URL for the image. -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://varde.tommeras.no/">
 <meta property="og:title" content="Varde">
-<meta property="og:description" content="Et rolig utforskingsspill. Hver runde lager en ny øy, og du følger gamle varder opp til den ekte toppen.">
+<meta property="og:description" content="Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy, og du følger gamle varder mot den høyeste toppen.">
 <meta property="og:image" content="https://varde.tommeras.no/backdrop.png">
 <meta property="og:image:width" content="3054">
 <meta property="og:image:height" content="2371">
@@ -190,34 +190,34 @@
 <div class="first">
 <section class="card">
   <h1>Varde</h1>
-  <p>Et rolig utforskingsspill. Hver runde lager en ny øy. Du går i land med et blankt kart og følger gamle varder opp til den ekte toppen, mens kartet fyller seg ut med det du ser.</p>
-  <p>Øya lages fra et frø, et tall du kan skrive inn under «Ny øy». Samme frø gir samme øy.</p>
+  <p>Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy. Du går i land med et tomt kart og følger gamle varder mot den høyeste toppen. Det du ser, havner på kartet.</p>
+  <p>Hver øy lages ut fra et tall som kalles frø. Skriv inn samme frø under «Ny øy», så får du samme øy igjen.</p>
   <p>Spillet er ikke ferdig, og hver versjon viser hvor langt det har kommet.</p>
 
   <a class="play" href="spill/">Spill i nettleseren</a>
-  <p class="small">Versjon __VERSION__. Nettleseren laster ned rundt 40 MB første gang. Du spiller med tastatur eller spillkontroller, så spillet fungerer ikke på mobil. Tastene står i pausemenyen.</p>
-  <p class="small">Nettleseren tar vare på runden din, så den forsvinner hvis du sletter dataene for nettstedet.</p>
+  <p class="small">Versjon __VERSION__. Første gang laster nettleseren ned rundt 40 MB. Du trenger tastatur eller spillkontroller, så spillet virker ikke på mobil. Tastene finner du i pausemenyen.</p>
+  <p class="small">Nettleseren lagrer runden din. Sletter du dataene for nettstedet, forsvinner den.</p>
 
   <h2>Last ned</h2>
   <div class="downloads">
     <a href="https://github.com/stommeras/varde/releases/latest/download/varde-windows.zip">Windows</a>
     <a href="https://github.com/stommeras/varde/releases/latest/download/varde-linux.zip">Linux</a>
   </div>
-  <p class="small" style="margin-top: 10px">Pakk ut zip-filen og start <code>varde.exe</code> eller <code>varde.x86_64</code>. Spillet er ikke signert, så Windows kan advare. Velg «Mer informasjon» og så «Kjør likevel».</p>
+  <p class="small" style="margin-top: 10px">Pakk ut zip-filen og start <code>varde.exe</code> eller <code>varde.x86_64</code>. Spillet er ikke signert, så Windows kan komme med en advarsel. Velg «Mer informasjon» og deretter «Kjør likevel».</p>
 </section>
 </div>
 
 <section class="card more">
   <h2>Nytt i versjon 0.6</h2>
   <ul>
-    <li>Dag og natt. Om natten ser du bare så langt oljelampa lyser.</li>
-    <li>Trær, bredere elver og vind som blåser løv, snø og sjøsprøyt over øya.</li>
-    <li>Spillet lagrer runden, og du fortsetter der du slapp fra startskjermen.</li>
+    <li>Øya har dag og natt. Om natten ser du bare så langt som oljelampa lyser.</li>
+    <li>Det vokser trær på øya, elvene er bredere, og vinden blåser løv, snø og sjøsprøyt med seg.</li>
+    <li>Spillet lagrer runden, så du kan fortsette der du slapp. Velg «Fortsett å utforske» på startskjermen.</li>
     <li>Du kan spille med spillkontroller.</li>
-    <li>Kartet viser stien du har gått, og du kan lese lappene fra kartet.</li>
-    <li>Fullskjerm med F11, og lydstyrke under Innstillinger.</li>
+    <li>Kartet viser hvor du har gått, og du kan lese lappene du har funnet rett fra kartet.</li>
+    <li>F11 gir fullskjerm, og lydstyrken stiller du under «Innstillinger».</li>
   </ul>
-  <p class="small">Alle endringene står i <a href="https://github.com/stommeras/varde/releases">versjonene på GitHub</a>.</p>
+  <p class="small">Alle endringene finner du <a href="https://github.com/stommeras/varde/releases">på GitHub</a>.</p>
 
   <h2>Bilder</h2>
   <!-- A row that drifts sideways on its own and wraps around, and that the reader can also drag,
@@ -225,11 +225,11 @@
        one, and each opens at full size. Without the script it's a plain row to scroll. -->
   <div class="shots" tabindex="0" role="region" aria-label="Bilder fra spillet">
     <figure>
-      <a href="shots/land.webp"><img src="shots/land.webp" width="960" height="540" loading="lazy" alt="Spilleren står på en strand ved et vrak. Rundt stranden ligger øya i tåke."></a>
+      <a href="shots/land.webp"><img src="shots/land.webp" width="960" height="540" loading="lazy" alt="Spilleren står på en strand ved et vrak. Rundt stranden ligger resten av øya skjult i tåke."></a>
       <figcaption>Du går i land ved et vrak. Resten av øya ligger i tåke til du har sett den.</figcaption>
     </figure>
     <figure>
-      <a href="shots/skog.webp"><img src="shots/skog.webp" width="960" height="540" loading="lazy" alt="Nært bilde av spilleren ved vraket på stranden, med skog rett bak."></a>
+      <a href="shots/skog.webp"><img src="shots/skog.webp" width="960" height="540" loading="lazy" alt="Nærbilde av spilleren ved vraket, med skogen like bak stranden."></a>
       <figcaption>Skogen går helt ned til stranden der vraket ligger.</figcaption>
     </figure>
     <figure>
@@ -237,13 +237,13 @@
       <figcaption>Fra en topp kartlegger du alt du ser rundt deg.</figcaption>
     </figure>
     <figure>
-      <a href="shots/natt.webp"><img src="shots/natt.webp" width="960" height="540" loading="lazy" alt="Spilleren med oljelampe ved en gammel varde blant bjørker om natten. Månen kaster skygger fra trærne."></a>
-      <figcaption>Om natten lyser lampa bare opp et lite stykke rundt deg.</figcaption>
+      <a href="shots/natt.webp"><img src="shots/natt.webp" width="960" height="540" loading="lazy" alt="Spilleren med oljelampe ved en gammel varde blant bjørker om natten. Trærne kaster skygger i måneskinnet."></a>
+      <figcaption>En gammel varde i måneskinnet. Lampa lyser bare opp et lite stykke rundt deg.</figcaption>
     </figure>
   </div>
 
   <footer>
-    Fant du en feil, eller har du noe å si om spillet? <a href="https://github.com/stommeras/varde/issues/new">Skriv det på GitHub</a>.<br>
+    Fant du en feil, eller vil du si noe om spillet? <a href="https://github.com/stommeras/varde/issues/new">Si fra på GitHub</a>.<br>
     Laget av Steffen Tømmerås. <a href="https://github.com/stommeras/varde">Koden</a> og <a href="https://github.com/stommeras/varde/releases">alle versjoner</a> ligger på GitHub.
   </footer>
 </section>
