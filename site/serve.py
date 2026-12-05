@@ -1,4 +1,6 @@
-"""Serves the site from the repository on http://localhost:8000, or the port given as the argument, laid out as the site workflow lays it out.
+"""Serves the site from the repository, laid out as the site workflow lays it out.
+
+It listens on http://localhost:8000, or on the port given as the argument.
 
 The page, fonts and pictures come straight from site/ and the backdrop from game/, so an edit shows on
 reload with nothing to copy. The game comes from build/site/spill, where the Web export goes. Without
