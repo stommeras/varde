@@ -31,15 +31,15 @@ const STORMY_BAR: float = -0.4
 ## How far over the bar the gust noise must rise for a full gust. Lowering it makes gusts arrive more
 ## abruptly.
 const GUST_RISE: float = 0.4
-## World units a second a gust rolls downwind. At 8 a gust crosses the walking view in about 8 s, so
+## World units a second a gust rolls downwind. At 6 a gust crosses the walking view in about 11 s, so
 ## the trees bow and the wind lines run in a band that sweeps over the screen. Raising it makes a
 ## gust arrive everywhere more at once.
-const TRAVEL: float = 8.0
+const TRAVEL: float = 6.0
 ## Gust samples a second in the ring, and the ring's length. A gust swells over about a second, which
 ## 10 samples a second follow closely. The ring must hold the gusts from the island's upwind corner to
 ## its downwind one, MOST_LAG each way of now.
 const RING_RATE: float = 10.0
-const RING_SIZE: int = 2048
+const RING_SIZE: int = 4096
 ## Seconds a gust takes from the island's middle to its farthest corner, which is half a diagonal away.
 const MOST_LAG: float = IslandData.SIZE * 0.7072 / TRAVEL
 const CENTER := Vector2(IslandData.SIZE / 2.0, IslandData.SIZE / 2.0)

@@ -47,8 +47,8 @@ const float FADE_OUT = 0.4;
 
 // Speeds in world units a second, each in calm air and the extra a full gust adds. Raising one
 // carries that kind further downwind.
-const float LINE_SPEED = 2.0;
-const float LINE_GUST = 8.0;
+const float LINE_SPEED = 1.5;
+const float LINE_GUST = 5.5;
 const float LEAF_DRIFT = 0.3;
 const float LEAF_GUST = 3.0;
 const float SNOW_SPEED = 2.0;
@@ -56,8 +56,8 @@ const float SNOW_GUST = 5.0;
 const float FLUFF_SPEED = 0.4;
 const float FLUFF_GUST = 1.5;
 // The least and most share of the line speed a wind line moves at, picked once per line, so some
-// lines lag and some race. In a full gust lines move 7.5 to 12.5 units a second, against the
-// figure's walk of 5 and the gust's own TRAVEL of 8. Widening the range spreads the speeds further.
+// lines lag and some race. In a full gust lines move 5.25 to 8.75 units a second, against the
+// figure's walk of 5 and the gust's own TRAVEL of 6. Widening the range spreads the speeds further.
 const float LINE_SLOWEST = 0.75;
 const float LINE_FASTEST = 1.25;
 // How fast a leaf falls, and how far across the wind it flutters each way. Raising the fall shortens

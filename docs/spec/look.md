@@ -118,8 +118,8 @@ them.
 ## Wind, particles and glow
 
 - The wind (`world/wind.gd`) wanders around a west wind, as on the Norwegian coast, and gusts in
-  stormy and calm spells. A gust rolls downwind across the island at 8 units a second, so it
-  crosses the walking view in about 8 seconds. The trees bow and the wind lines run in a band that
+  stormy and calm spells. A gust rolls downwind across the island at 6 units a second, so it
+  crosses the walking view in about 11 seconds. The trees bow and the wind lines run in a band that
   sweeps over the screen, and the sound swells as the band reaches the figure. When a gust struck
   the whole island at once, nothing on screen read as a gust passing. Global shader parameters
   carry the heading and a ring of gust samples over time to every shader, and each point reads the
@@ -130,7 +130,7 @@ them.
   fluff by day.
 - Wind lines are short streaks that come only where a gust is passing. Each one grows behind its
   head to at most 5 units, about 65 pixels at zoom 40, and its tail catches up with the head in its
-  last half second, so it streaks past instead of fading. A full gust sends lines at 7.5 to 12.5
+  last half second, so it streaks past instead of fading. A full gust sends lines at 5.25 to 8.75
   units a second, each at its own speed, against the figure's walk of 5. At 1.75 units a second
   the lines looked like drifting smoke. A line bows to one side by up to 4 pixels, in a curve that
   grows with its length. A wave pinned to the ground reshaped as a line slid along it and read as
