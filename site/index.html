@@ -3,19 +3,20 @@
   The landing page at varde.tommeras.no. The site workflow copies it to the root of the site,
   game/backdrop.png next to it, and the latest release's web build into spill/. The colors are the
   paper and ink of the MAP ramps in world/ramps.gd, so the page reads as the game's map. The workflow
-  also replaces __VERSION__ with the latest release's tag.
+  also replaces __VERSION__ with the latest release's tag. The pictures in shots/ come from
+  debug/shot.gd, saved as lossless WebP.
 -->
 <html lang="nb">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Varde</title>
-<meta name="description" content="Et rolig utforskingsspill. Hver runde lager en ny øy, og du følger gamle varder opp til den ekte toppen.">
+<meta name="description" content="Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy, og du følger gamle varder mot den høyeste toppen.">
 <!-- Link previews in chat apps. They need an absolute URL for the image. -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://varde.tommeras.no/">
 <meta property="og:title" content="Varde">
-<meta property="og:description" content="Et rolig utforskingsspill. Hver runde lager en ny øy, og du følger gamle varder opp til den ekte toppen.">
+<meta property="og:description" content="Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy, og du følger gamle varder mot den høyeste toppen.">
 <meta property="og:image" content="https://varde.tommeras.no/backdrop.png">
 <meta property="og:image:width" content="3054">
 <meta property="og:image:height" content="2371">
@@ -45,99 +46,287 @@
     --paper-dark: #d2bb8e;
     --stain: #b89c70;
     --ink: #3a2a1c;
-    --ink-faded: #8a6c4c;
     --water: #2f5a7a;
     --marker: #a8342e;
+    --marker-dark: #6a1e22;
+    /* The edge of backdrop.png, so the image runs out into plain sea. */
+    --sea: #10223a;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    min-height: 100vh;
-    font: 17px/1.55 "Literata", Georgia, serif;
+    font: 17px/1.6 "Literata", Georgia, serif;
     color: var(--ink);
-    /* At its own size, centered, so a narrower window crops the sides instead of shrinking the
-       island. A size tied to the window width scaled the pixel art by uneven factors. */
-    background: var(--water) url("backdrop.png") center no-repeat;
-    image-rendering: pixelated;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 32px 16px;
+    /* On a phone or a tall window the whole island sits above the cards, and the cards scroll up
+       over its south coast. */
+    --island: max(100vw, min(150vw, 1100px));
+    background: var(--sea) url("backdrop.png") center top / var(--island) auto no-repeat;
+    padding: calc(var(--island) / 1.288 * 0.72) 16px 32px;
   }
-  main {
-    width: 100%;
+  .card {
     max-width: 560px;
+    margin: 0 auto 24px;
     background: var(--paper);
     border: 2px solid var(--ink);
     box-shadow: 6px 6px 0 var(--ink);
     padding: 28px 28px 20px;
   }
-  h1 { font-size: 44px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 12px; }
-  h2 { font-size: 17px; margin: 28px 0 8px; }
+  /* On a wider window the island lies behind the cards at one and a half times its size, with sharp
+     pixels. Each image pixel is one pixel of the game's 960 by 540 picture, so twice its size would
+     match the title screen on a 1080p screen, and 1.5 shows more of the island. At 1.5 every other
+     pixel is doubled on a screen with one device pixel per CSS pixel, and the pixels come out even on
+     a high-density screen. It pans from north-west to south-east as the page scrolls, much as the
+     title screen's view drifts over it. The pan stays inside the island's land, so no band of open
+     sea shows at the window's top or bottom: the window's edges start and end at the land's edges,
+     or stay on the middle where the window is larger than the land. --pan is the share of that path
+     the page uses. Raising it pans further and faster. Without scroll-driven animations, or with
+     reduced motion, the island stays still on its middle. The image is a fixed layer of its own, so
+     the pan only moves it and never repaints it. */
+  @media (min-width: 700px) {
+    body { padding: 0 16px 32px; background: var(--sea); }
+    body::before {
+      --w: max(4581px, 130vw);
+      --h: calc(var(--w) / 1.288);
+      /* Where the main island's land starts and ends in backdrop.png, as shares of the image. */
+      --land-left: 0.18;
+      --land-right: 0.87;
+      --land-top: 0.25;
+      --land-bottom: 0.78;
+      --pan: 0.21;
+      /* The image point at the window's top left corner: in the middle, and at each end of the pan. */
+      --mid-x: calc(var(--w) * (var(--land-left) + var(--land-right)) / 2 - 50vw);
+      --mid-y: calc(var(--h) * (var(--land-top) + var(--land-bottom)) / 2 - 50vh);
+      --from-x: calc(var(--mid-x) + (min(var(--w) * var(--land-left), var(--mid-x)) - var(--mid-x)) * var(--pan));
+      --from-y: calc(var(--mid-y) + (min(var(--h) * var(--land-top), var(--mid-y)) - var(--mid-y)) * var(--pan));
+      --to-x: calc(var(--mid-x) + (max(var(--w) * var(--land-right) - 100vw, var(--mid-x)) - var(--mid-x)) * var(--pan));
+      --to-y: calc(var(--mid-y) + (max(var(--h) * var(--land-bottom) - 100vh, var(--mid-y)) - var(--mid-y)) * var(--pan));
+      content: "";
+      position: fixed;
+      z-index: -1;
+      top: 0;
+      left: 0;
+      width: var(--w);
+      height: var(--h);
+      background: url("backdrop.png") 0 0 / 100% 100%;
+      image-rendering: pixelated;
+      transform: translate(calc(-1 * var(--mid-x)), calc(-1 * var(--mid-y)));
+    }
+    .first { padding-top: 32px; }
+    .card { max-width: 600px; }
+  }
+  @media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      body::before { animation: pan linear both; animation-timeline: scroll(root); }
+    }
+  }
+  @keyframes pan {
+    from { transform: translate(calc(-1 * var(--from-x)), calc(-1 * var(--from-y))); }
+    to { transform: translate(calc(-1 * var(--to-x)), calc(-1 * var(--to-y))); }
+  }
+  h1 { font-size: 52px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 14px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .more h2:first-child { margin-top: 0; }
   p { margin: 0 0 12px; }
   a { color: var(--water); }
-  .play {
+  a:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; }
+  /* The buttons are raised like the game's menu buttons, with a darker edge under the face, and
+     sink onto it when pressed. */
+  .play, .downloads a {
     display: block;
     text-align: center;
-    margin: 20px 0 6px;
-    padding: 14px;
+    text-decoration: none;
+    font-weight: 600;
+    border: 2px solid var(--ink);
+    box-shadow: inset 0 -5px 0 var(--edge);
+  }
+  .play {
+    margin: 20px 0 8px;
+    padding: 12px 14px 16px;
     background: var(--marker);
     color: var(--paper);
     font-size: 20px;
-    font-weight: 600;
-    text-decoration: none;
-    border: 2px solid var(--ink);
+    --edge: var(--marker-dark);
   }
-  .play:hover { background: #6a1e22; }
-  .small { font-size: 14px; color: var(--ink-faded); }
+  .play:hover { background: #bb3c35; }
   .downloads { display: flex; gap: 12px; flex-wrap: wrap; }
   .downloads a {
     flex: 1 1 140px;
-    text-align: center;
-    padding: 10px;
+    padding: 8px 10px 12px;
     background: var(--paper-dark);
     color: var(--ink);
-    border: 2px solid var(--ink);
-    text-decoration: none;
-    font-weight: 600;
+    --edge: var(--stain);
   }
-  .downloads a:hover { background: var(--stain); }
-  table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  td { padding: 4px 0; border-bottom: 1px solid var(--paper-dark); vertical-align: top; }
-  td:first-child { width: 45%; font-weight: 600; }
-  footer { margin-top: 24px; font-size: 14px; color: var(--ink-faded); }
-  footer a { color: var(--ink-faded); }
+  .downloads a:hover { background: #dcc69c; }
+  .play:active, .downloads a:active { box-shadow: inset 0 -2px 0 var(--edge); }
+  .small { font-size: 14px; }
+  code { font-size: 14px; }
+  ul { margin: 0 0 12px; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  .shots {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    /* Out to the card's edges, so the next picture is cut by the card and not by the text column. */
+    margin: 0 -28px;
+    padding: 0 28px 12px;
+    scroll-padding: 0 28px;
+    scrollbar-color: var(--stain) transparent;
+  }
+  .shots:focus-visible { outline: 3px solid var(--water); outline-offset: -3px; }
+  /* The script below makes the row drift. Snapping would pull it back to each picture, and the
+     scrollbar would jump each time the row wraps around. */
+  .shots.drifting { scroll-snap-type: none; scrollbar-width: none; cursor: grab; user-select: none; }
+  .shots.dragging { cursor: grabbing; }
+  figure { flex: 0 0 85%; margin: 0; scroll-snap-align: start; }
+  figure img { display: block; width: 100%; height: auto; border: 2px solid var(--ink); }
+  figcaption { margin-top: 6px; font-size: 14px; }
+  footer { margin-top: 24px; font-size: 14px; }
+  footer a { color: inherit; }
 </style>
 </head>
 <body>
 <main>
+<div class="first">
+<section class="card">
   <h1>Varde</h1>
-  <p>Et rolig utforskingsspill. Hver runde lager en ny øy. Du går i land med et blankt kart og følger gamle varder opp til den ekte toppen, mens kartet fyller seg ut med det du ser.</p>
+  <p>Et rolig utforskningsspill. Hver gang du spiller, får du en ny øy. Du går i land med et tomt kart og følger gamle varder mot den høyeste toppen. Det du ser, havner på kartet.</p>
+  <p>Hver øy lages ut fra et tall som kalles frø. Skriv inn samme frø under «Ny øy», så får du samme øy igjen.</p>
   <p>Spillet er ikke ferdig, og hver versjon viser hvor langt det har kommet.</p>
 
   <a class="play" href="spill/">Spill i nettleseren</a>
-  <p class="small">Versjon __VERSION__. Nettleseren laster ned rundt 40 MB første gang. Spillet styres med tastaturet, så det fungerer best på en PC.</p>
+  <p class="small">Versjon __VERSION__. Første gang laster nettleseren ned rundt 40 MB. Du trenger tastatur eller spillkontroller, så spillet virker ikke på mobil. Tastene finner du i pausemenyen.</p>
+  <p class="small">Nettleseren lagrer runden din. Sletter du dataene for nettstedet, forsvinner den.</p>
 
   <h2>Last ned</h2>
   <div class="downloads">
     <a href="https://github.com/stommeras/varde/releases/latest/download/varde-windows.zip">Windows</a>
     <a href="https://github.com/stommeras/varde/releases/latest/download/varde-linux.zip">Linux</a>
   </div>
-  <p class="small" style="margin-top: 10px">Pakk ut zip-filen og start <code>varde.exe</code> eller <code>varde.x86_64</code>. Spillet er ikke signert, så Windows kan advare. Velg «Mer informasjon» og så «Kjør likevel».</p>
+  <p class="small" style="margin-top: 10px">Pakk ut zip-filen og start <code>varde.exe</code> eller <code>varde.x86_64</code>. Spillet er ikke signert, så Windows kan komme med en advarsel. Velg «Mer informasjon» og deretter «Kjør likevel».</p>
+</section>
+</div>
 
-  <h2>Taster</h2>
-  <table>
-    <tr><td>WASD eller piltastene</td><td>Gå</td></tr>
-    <tr><td>Q og E</td><td>Snu kameraet</td></tr>
-    <tr><td>F</td><td>Kartlegg en topp du står nær, eller les en lapp</td></tr>
-    <tr><td>M</td><td>Kartet</td></tr>
-    <tr><td>Musehjulet eller + og -</td><td>Zoom</td></tr>
-    <tr><td>Escape</td><td>Pause</td></tr>
-  </table>
+<section class="card more">
+  <h2>Nytt i versjon 0.6</h2>
+  <ul>
+    <li>Øya har dag og natt. Om natten ser du bare så langt som oljelampa lyser.</li>
+    <li>Det vokser trær på øya, elvene er bredere, og vinden blåser løv, snø og sjøsprøyt med seg.</li>
+    <li>Spillet lagrer runden, så du kan fortsette der du slapp. Velg «Fortsett å utforske» på startskjermen.</li>
+    <li>Du kan spille med spillkontroller.</li>
+    <li>Kartet viser hvor du har gått, og du kan lese lappene du har funnet rett fra kartet.</li>
+    <li>F11 gir fullskjerm, og lydstyrken stiller du under «Innstillinger».</li>
+  </ul>
+  <p class="small">Alle endringene finner du <a href="https://github.com/stommeras/varde/releases">på GitHub</a>.</p>
+
+  <h2>Bilder</h2>
+  <!-- A row that drifts sideways on its own and wraps around, and that the reader can also drag,
+       swipe or scroll with the arrow keys. The next picture shows at the edge so the row reads as
+       one, and each opens at full size. Without the script it's a plain row to scroll. -->
+  <div class="shots" tabindex="0" role="region" aria-label="Bilder fra spillet">
+    <figure>
+      <a href="shots/land.webp"><img src="shots/land.webp" width="960" height="540" loading="lazy" alt="Spilleren står på en strand ved et vrak. Rundt stranden ligger resten av øya skjult i tåke."></a>
+      <figcaption>Du går i land ved et vrak. Resten av øya ligger i tåke til du har sett den.</figcaption>
+    </figure>
+    <figure>
+      <a href="shots/skog.webp"><img src="shots/skog.webp" width="960" height="540" loading="lazy" alt="Nærbilde av spilleren ved vraket, med skogen like bak stranden."></a>
+      <figcaption>Skogen går helt ned til stranden der vraket ligger.</figcaption>
+    </figure>
+    <figure>
+      <a href="shots/topp.webp"><img src="shots/topp.webp" width="960" height="540" loading="lazy" alt="Spilleren på en snødekt fjelltopp over skog og elver."></a>
+      <figcaption>Fra en topp kartlegger du alt du ser rundt deg.</figcaption>
+    </figure>
+    <figure>
+      <a href="shots/natt.webp"><img src="shots/natt.webp" width="960" height="540" loading="lazy" alt="Spilleren med oljelampe ved en gammel varde blant bjørker om natten. Trærne kaster skygger i måneskinnet."></a>
+      <figcaption>En gammel varde i måneskinnet. Lampa lyser bare opp et lite stykke rundt deg.</figcaption>
+    </figure>
+  </div>
 
   <footer>
+    Fant du en feil, eller vil du si noe om spillet? <a href="https://github.com/stommeras/varde/issues/new">Si fra på GitHub</a>.<br>
     Laget av Steffen Tømmerås. <a href="https://github.com/stommeras/varde">Koden</a> og <a href="https://github.com/stommeras/varde/releases">alle versjoner</a> ligger på GitHub.
   </footer>
+</section>
 </main>
+<script>
+// Drifts the pictures sideways and wraps around. A copy of the pictures follows the originals, so the
+// row can jump back by one set without a visible change. It stops while the mouse is over it, while
+// a finger is on it, while it has keyboard focus, and for anyone who asked for reduced motion, as
+// WCAG 2.2.2 asks of anything that moves on its own. A mouse can drag it, and a finger scrolls it
+// natively.
+(() => {
+  const row = document.querySelector(".shots");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Pixels a second. Raising it makes the row drift faster.
+  const SPEED = 30;
+  // Milliseconds the row waits after a finger lets go, so a swipe's momentum ends first.
+  const TOUCH_REST = 1500;
+  const originals = [...row.children];
+  for (const figure of originals) {
+    const copy = figure.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelector("a").tabIndex = -1;
+    row.append(copy);
+  }
+  row.classList.add("drifting");
+  const set = () => row.children[originals.length].offsetLeft - row.children[0].offsetLeft;
+  // The scroll position as a float, since scrollLeft rounds away the drift of a slow frame.
+  let x = 0;
+  let hover = false, focus = false, touch = false, drag = null, dragged = false, last = 0, rest = 0;
+  const still = () => hover || focus || touch || drag;
+  const wrap = () => {
+    const width = set();
+    const before = x;
+    if (x >= width) x -= width;
+    if (x < 0) x += width;
+    row.scrollLeft = x;
+    return x - before;
+  };
+  const frame = (time) => {
+    if (!still() && last) {
+      x += SPEED * Math.min(time - last, 100) / 1000;
+      wrap();
+    }
+    last = time;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  // Arrow keys and swipes scroll the row natively, so follow them, and wrap at either end.
+  row.addEventListener("scroll", () => {
+    if (!still() || drag) return;
+    x = row.scrollLeft;
+    if (x < 1 || x >= set()) wrap();
+  });
+  row.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
+  row.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hover = false; });
+  // Only keyboard focus, since a click focuses the row too and would keep it still after the mouse leaves.
+  row.addEventListener("focusin", () => { focus = row.matches(":focus-visible, :has(:focus-visible)"); });
+  row.addEventListener("focusout", () => { focus = false; });
+  row.addEventListener("touchstart", () => { touch = true; clearTimeout(rest); }, { passive: true });
+  row.addEventListener("touchend", () => { rest = setTimeout(() => { touch = false; }, TOUCH_REST); });
+
+  row.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { from: e.clientX, x };
+    dragged = false;
+    row.setPointerCapture(e.pointerId);
+    row.classList.add("dragging");
+  });
+  row.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const moved = e.clientX - drag.from;
+    if (Math.abs(moved) > 4) dragged = true;
+    x = drag.x - moved;
+    drag.x += wrap();
+  });
+  const release = () => { drag = null; row.classList.remove("dragging"); };
+  row.addEventListener("pointerup", release);
+  row.addEventListener("pointercancel", release);
+  // A drag ends with a click on the picture under the mouse, which would open it.
+  row.addEventListener("click", (e) => { if (dragged) e.preventDefault(); }, true);
+  row.addEventListener("dragstart", (e) => e.preventDefault());
+})();
+</script>
 </body>
 </html>
