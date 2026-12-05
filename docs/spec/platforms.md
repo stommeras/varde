@@ -43,6 +43,9 @@ code comments at each one say why.
   cast shadow the lamp draws a little dimmer on the web.
 - Compatibility draws the window's bars over the game, so the web page sizes its canvas to the
   picture instead (`game/game_window.gd`).
+- A browser window can give the picture an odd width or height, which desktop screens don't. There
+  the screen's center falls on a pixel's center instead of between pixels, so the dither and the
+  ground details' snap move half a pixel (`odd_half()` in `world/dither.gdshaderinc`).
 - Compatibility keeps less range past full brightness, so glow halos are smaller and fainter on the
   web.
 
