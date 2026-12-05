@@ -21,7 +21,7 @@ func test_every_action_shown_has_a_key() -> void:
 
 func _shown_keys(row: Dictionary) -> Array[Key]:
 	var shown: Array[Key] = []
-	for group: Array in row["keys"]:
+	for group: Array in row.get("keys", []):
 		for keys: Array in group:
 			shown.append_array(keys)
 	return shown
@@ -37,7 +37,7 @@ func _bound(action: StringName, key: Key) -> bool:
 ## The same checks for the gamepad, whose buttons the menu shows while the player uses one.
 func test_every_pad_button_shown_is_bound_to_its_row() -> void:
 	for row: Dictionary in PauseMenu.CONTROLS:
-		var actions: Array = row["actions"]
+		var actions: Array = row["actions"] + row.get("pad_actions", [])
 		for glyph: PadButton.Glyph in _shown_pad(row):
 			expect(actions.any(func(action: StringName) -> bool: return _pad_bound(action, glyph)),
 					"%s is shown for %s but not bound to it" % [PadButton.Glyph.keys()[glyph], row["text"]])
@@ -45,7 +45,7 @@ func test_every_pad_button_shown_is_bound_to_its_row() -> void:
 
 func test_every_action_shown_has_a_pad_button() -> void:
 	for row: Dictionary in PauseMenu.CONTROLS.filter(func(row: Dictionary) -> bool: return row.has("pad")):
-		for action: StringName in row["actions"]:
+		for action: StringName in row["actions"] + row.get("pad_actions", []):
 			expect(_shown_pad(row).any(func(glyph: PadButton.Glyph) -> bool: return _pad_bound(action, glyph)),
 					"%s shows no gamepad button for %s" % [row["text"], action])
 
