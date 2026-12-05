@@ -72,16 +72,31 @@
     padding: 28px 28px 20px;
   }
   /* On a wider window the island lies behind the cards at its own size, pixel for pixel, and pans
-     from its north-west to its south-east as the page scrolls, as the title screen's view drifts over
-     it. Each end is the image point that sits in the middle of the window there, held in so the
-     image's edge never shows. Without scroll-driven animations, or with reduced motion, the island
-     stays still on its middle. The image is a fixed layer of its own, so the pan only moves it and
-     never repaints it. */
+     from north-west to south-east as the page scrolls, much as the title screen's view drifts over
+     it. The pan stays inside the island's land, so no band of open sea shows at the window's top or
+     bottom: the window's edges start and end at the land's edges, or stay on the middle where the
+     window is larger than the land. --pan is the share of that path the page uses. Raising it pans
+     further and faster. Without scroll-driven animations, or with reduced motion, the island stays
+     still on its middle. The image is a fixed layer of its own, so the pan only moves it and never
+     repaints it. */
   @media (min-width: 700px) {
     body { padding: 0 16px 32px; background: var(--sea); }
     body::before {
       --w: max(3054px, 130vw);
       --h: calc(var(--w) / 1.288);
+      /* Where the main island's land starts and ends in backdrop.png, as shares of the image. */
+      --land-left: 0.18;
+      --land-right: 0.87;
+      --land-top: 0.25;
+      --land-bottom: 0.78;
+      --pan: 0.35;
+      /* The image point at the window's top left corner: in the middle, and at each end of the pan. */
+      --mid-x: calc(var(--w) * (var(--land-left) + var(--land-right)) / 2 - 50vw);
+      --mid-y: calc(var(--h) * (var(--land-top) + var(--land-bottom)) / 2 - 50vh);
+      --from-x: calc(var(--mid-x) + (min(var(--w) * var(--land-left), var(--mid-x)) - var(--mid-x)) * var(--pan));
+      --from-y: calc(var(--mid-y) + (min(var(--h) * var(--land-top), var(--mid-y)) - var(--mid-y)) * var(--pan));
+      --to-x: calc(var(--mid-x) + (max(var(--w) * var(--land-right) - 100vw, var(--mid-x)) - var(--mid-x)) * var(--pan));
+      --to-y: calc(var(--mid-y) + (max(var(--h) * var(--land-bottom) - 100vh, var(--mid-y)) - var(--mid-y)) * var(--pan));
       content: "";
       position: fixed;
       z-index: -1;
@@ -90,7 +105,7 @@
       width: var(--w);
       height: var(--h);
       background: url("backdrop.png") 0 0 / 100% 100%;
-      transform: translate(calc(50vw - var(--w) * 0.5), calc(50vh - var(--h) * 0.5));
+      transform: translate(calc(-1 * var(--mid-x)), calc(-1 * var(--mid-y)));
     }
     .first { min-height: calc(100vh - 56px); padding: 32px 0 56px; }
     .card { max-width: 600px; }
@@ -101,8 +116,8 @@
     }
   }
   @keyframes pan {
-    from { transform: translate(clamp(100vw - var(--w), 50vw - var(--w) * 0.28, 0px), clamp(100vh - var(--h), 50vh - var(--h) * 0.3, 0px)); }
-    to { transform: translate(clamp(100vw - var(--w), 50vw - var(--w) * 0.72, 0px), clamp(100vh - var(--h), 50vh - var(--h) * 0.72, 0px)); }
+    from { transform: translate(calc(-1 * var(--from-x)), calc(-1 * var(--from-y))); }
+    to { transform: translate(calc(-1 * var(--to-x)), calc(-1 * var(--to-y))); }
   }
   h1 { font-size: 52px; font-style: italic; font-weight: 700; line-height: 1; margin: 0 0 14px; }
   h2 { font-size: 17px; margin: 28px 0 10px; }
@@ -155,6 +170,10 @@
     scrollbar-color: var(--stain) transparent;
   }
   .shots:focus-visible { outline: 3px solid var(--water); outline-offset: -3px; }
+  /* The script below makes the row drift. Snapping would pull it back to each picture, and the
+     scrollbar would jump each time the row wraps around. */
+  .shots.drifting { scroll-snap-type: none; scrollbar-width: none; cursor: grab; user-select: none; }
+  .shots.dragging { cursor: grabbing; }
   figure { flex: 0 0 85%; margin: 0; scroll-snap-align: start; }
   figure img { display: block; width: 100%; height: auto; border: 2px solid var(--ink); }
   figcaption { margin-top: 6px; font-size: 14px; }
@@ -197,8 +216,9 @@
   <p class="small">Alle endringene står i <a href="https://github.com/stommeras/varde/releases">versjonene på GitHub</a>.</p>
 
   <h2>Bilder</h2>
-  <!-- A row the reader scrolls or swipes sideways. The next picture shows at the edge so the row
-       reads as one, and each opens at full size. Focusable so the arrow keys scroll it. -->
+  <!-- A row that drifts sideways on its own and wraps around, and that the reader can also drag,
+       swipe or scroll with the arrow keys. The next picture shows at the edge so the row reads as
+       one, and each opens at full size. Without the script it's a plain row to scroll. -->
   <div class="shots" tabindex="0" role="region" aria-label="Bilder fra spillet">
     <figure>
       <a href="shots/land.webp"><img src="shots/land.webp" width="960" height="540" loading="lazy" alt="Spilleren står på en strand ved et vrak. Rundt stranden ligger øya i tåke."></a>
@@ -224,5 +244,85 @@
   </footer>
 </section>
 </main>
+<script>
+// Drifts the pictures sideways and wraps around. A copy of the pictures follows the originals, so the
+// row can jump back by one set without a visible change. It stops while the mouse is over it, while
+// a finger is on it, while it has keyboard focus, and for anyone who asked for reduced motion, as
+// WCAG 2.2.2 asks of anything that moves on its own. A mouse can drag it, and a finger scrolls it
+// natively.
+(() => {
+  const row = document.querySelector(".shots");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Pixels a second. Raising it makes the row drift faster.
+  const SPEED = 30;
+  // Milliseconds the row waits after a finger lets go, so a swipe's momentum ends first.
+  const TOUCH_REST = 1500;
+  const originals = [...row.children];
+  for (const figure of originals) {
+    const copy = figure.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelector("a").tabIndex = -1;
+    row.append(copy);
+  }
+  row.classList.add("drifting");
+  const set = () => row.children[originals.length].offsetLeft - row.children[0].offsetLeft;
+  // The scroll position as a float, since scrollLeft rounds away the drift of a slow frame.
+  let x = 0;
+  let hover = false, focus = false, touch = false, drag = null, dragged = false, last = 0, rest = 0;
+  const still = () => hover || focus || touch || drag;
+  const wrap = () => {
+    const width = set();
+    const before = x;
+    if (x >= width) x -= width;
+    if (x < 0) x += width;
+    row.scrollLeft = x;
+    return x - before;
+  };
+  const frame = (time) => {
+    if (!still() && last) {
+      x += SPEED * Math.min(time - last, 100) / 1000;
+      wrap();
+    }
+    last = time;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  // Arrow keys and swipes scroll the row natively, so follow them, and wrap at either end.
+  row.addEventListener("scroll", () => {
+    if (!still() || drag) return;
+    x = row.scrollLeft;
+    if (x < 1 || x >= set()) wrap();
+  });
+  row.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
+  row.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hover = false; });
+  // Only keyboard focus, since a click focuses the row too and would keep it still after the mouse leaves.
+  row.addEventListener("focusin", () => { focus = row.matches(":focus-visible, :has(:focus-visible)"); });
+  row.addEventListener("focusout", () => { focus = false; });
+  row.addEventListener("touchstart", () => { touch = true; clearTimeout(rest); }, { passive: true });
+  row.addEventListener("touchend", () => { rest = setTimeout(() => { touch = false; }, TOUCH_REST); });
+
+  row.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { from: e.clientX, x };
+    dragged = false;
+    row.setPointerCapture(e.pointerId);
+    row.classList.add("dragging");
+  });
+  row.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const moved = e.clientX - drag.from;
+    if (Math.abs(moved) > 4) dragged = true;
+    x = drag.x - moved;
+    drag.x += wrap();
+  });
+  const release = () => { drag = null; row.classList.remove("dragging"); };
+  row.addEventListener("pointerup", release);
+  row.addEventListener("pointercancel", release);
+  // A drag ends with a click on the picture under the mouse, which would open it.
+  row.addEventListener("click", (e) => { if (dragged) e.preventDefault(); }, true);
+  row.addEventListener("dragstart", (e) => e.preventDefault());
+})();
+</script>
 </body>
 </html>
