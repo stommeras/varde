@@ -75,14 +75,13 @@
      pixels. Each image pixel is one pixel of the game's 960 by 540 picture, so twice its size would
      match the title screen on a 1080p screen, and 1.5 shows more of the island. At 1.5 every other
      pixel is doubled on a screen with one device pixel per CSS pixel, and the pixels come out even on
-     a high-density screen. It pans
-     from north-west to south-east as the page scrolls, much as the title screen's view drifts over
-     it. The pan stays inside the island's land, so no band of open sea shows at the window's top or
-     bottom: the window's edges start and end at the land's edges, or stay on the middle where the
-     window is larger than the land. --pan is the share of that path the page uses. Raising it pans
-     further and faster. Without scroll-driven animations, or with reduced motion, the island stays
-     still on its middle. The image is a fixed layer of its own, so the pan only moves it and never
-     repaints it. */
+     a high-density screen. It pans from north-west to south-east as the page scrolls, much as the
+     title screen's view drifts over it. The pan stays inside the island's land, so no band of open
+     sea shows at the window's top or bottom: the window's edges start and end at the land's edges,
+     or stay on the middle where the window is larger than the land. --pan is the share of that path
+     the page uses. Raising it pans further and faster. Without scroll-driven animations, or with
+     reduced motion, the island stays still on its middle. The image is a fixed layer of its own, so
+     the pan only moves it and never repaints it. */
   @media (min-width: 700px) {
     body { padding: 0 16px 32px; background: var(--sea); }
     body::before {
@@ -93,7 +92,7 @@
       --land-right: 0.87;
       --land-top: 0.25;
       --land-bottom: 0.78;
-      --pan: 0.24;
+      --pan: 0.21;
       /* The image point at the window's top left corner: in the middle, and at each end of the pan. */
       --mid-x: calc(var(--w) * (var(--land-left) + var(--land-right)) / 2 - 50vw);
       --mid-y: calc(var(--h) * (var(--land-top) + var(--land-bottom)) / 2 - 50vh);
@@ -112,7 +111,7 @@
       image-rendering: pixelated;
       transform: translate(calc(-1 * var(--mid-x)), calc(-1 * var(--mid-y)));
     }
-    .first { min-height: calc(100vh - 56px); padding: 32px 0 56px; }
+    .first { padding-top: 32px; }
     .card { max-width: 600px; }
   }
   @media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
