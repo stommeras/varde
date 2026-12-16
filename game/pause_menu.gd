@@ -13,7 +13,7 @@ signal quitting
 const DIM: float = 0.6
 ## The first LEFT_HAND rows of CONTROLS go left of the buttons and the rest go right, so the keys for
 ## the left hand sit on the left as on a keyboard.
-const LEFT_HAND: int = 3
+const LEFT_HAND: int = 4
 ## Pixels between the buttons and the controls on each side. Raising it spreads the menu wider.
 const SIDE_GAP: int = 32
 ## Pixels between neighbouring keys, as on a keyboard. Raising it spreads the keys apart.
@@ -36,13 +36,14 @@ const CONTROLS: Array[Dictionary] = [
 		"pad": [[PadButton.Glyph.LEFT_STICK], [PadButton.Glyph.DPAD]],
 	},
 	{"text": "CONTROL_SPRINT", "actions": [&"sprint"], "keys": [[[KEY_SHIFT]]], "pad": [[PadButton.Glyph.L3]]},
+	{"text": "CONTROL_HOP", "actions": [&"hop"], "keys": [[[KEY_SPACE]]], "pad": [[PadButton.Glyph.A]]},
 	{
 		"text": "CONTROL_TURN",
 		"actions": [&"turn_left", &"turn_right"],
 		"keys": [[[KEY_Q, KEY_E]]],
 		"pad": [[PadButton.Glyph.LB, PadButton.Glyph.RB], [PadButton.Glyph.RIGHT_STICK]],
 	},
-	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.A]]},
+	{"text": "CONTROL_INTERACT", "actions": [&"survey"], "keys": [[[KEY_F]]], "pad": [[PadButton.Glyph.Y]]},
 	{"text": "CONTROL_MAP", "actions": [&"map"], "keys": [[[KEY_M]], [[KEY_TAB]]], "pad": [[PadButton.Glyph.BACK]]},
 	{"text": "CONTROL_NOTES", "actions": [], "pad_actions": [&"dpad_up", &"dpad_down"], "pad": [[PadButton.Glyph.DPAD]]},
 	{

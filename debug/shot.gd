@@ -23,6 +23,8 @@ extends SceneTree
 ##                  after Stamina.REFILL_DELAY, so pass a short wait to see the bar at x.
 ##   move=<how>     walk or sprint to the right of the screen through the wait, as D or Shift and D do,
 ##                  so the figure shows side on
+##   hop=<s>        seconds into a hop, pressed as Space presses it once the wait is over, at which
+##                  to take the first frame. Hop.TAKEOFF_SECONDS plus half of Hop.AIR_SECONDS is the top.
 ##   notes=<n>      the first n notes read, the wreck's first. The map screen shows the last of them.
 ##   wait=<s>       seconds to let the view settle before the first frame, 2 by default
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
@@ -35,8 +37,8 @@ extends SceneTree
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.
 
-const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [stamina=<x>] [move=walk|sprint] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
-const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "stamina", "move", "notes", "wait", "frames", "out"]
+const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [stamina=<x>] [move=walk|sprint] [hop=<s>] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
+const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "stamina", "move", "hop", "notes", "wait", "frames", "out"]
 const SCREENS: PackedStringArray = ["pause", "map", "title", "new", "end"]
 const MOVES: PackedStringArray = ["walk", "sprint"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
@@ -121,17 +123,21 @@ func _run() -> void:
 	await process_frame
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(WINDOW)
+	var game: Game = null
 	if _args.get("screen") in ["title", "new"]:
 		var title: Control = load(Game.TITLE_SCREEN).instantiate()
 		root.add_child(title)
 		if _args["screen"] == "new":
 			title._show_new(true)
 	else:
-		var game: Game = await _load_game()
+		game = await _load_game()
 		if game == null:
 			return
 		await _set_up(game)
 	await create_timer(float(_args.get("wait", "2"))).timeout
+	if game != null and _args.has("hop"):
+		game._player.hop.press()
+		await create_timer(float(_args["hop"])).timeout
 	_save_frames()
 
 
