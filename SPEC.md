@@ -41,7 +41,7 @@ The rest of the design serves these numbers. Change one only on purpose, and say
 ## Files
 
 - [docs/spec/play.md](docs/spec/play.md) covers what the player does: seeing and mapping, peaks and
-  surveys, the summit, old vardes and notes, day and night, walking and saving.
+  surveys, the summit, old vardes and notes, day and night, walking, sprinting and saving.
 - [docs/spec/screens.md](docs/spec/screens.md) covers the title screen, the menus, the gamepad, the
   note panel, the map screen, the end screen and the language.
 - [docs/spec/look.md](docs/spec/look.md) covers how the island looks: the picture and camera, light,
