@@ -144,7 +144,7 @@ func resume(at: Vector2, facing: Vector2, path: PackedVector2Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if frozen:
+	if frozen or _island == null:
 		return
 	if event.is_action_pressed("hop"):
 		hop.press()

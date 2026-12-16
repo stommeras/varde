@@ -13,6 +13,7 @@ You can play the latest release in the browser or download it for Windows and Li
 | Key | What it does |
 | --- | --- |
 | WASD or arrow keys | Walk |
+| Space | Hop |
 | Q and E | Turn the camera |
 | F | Survey a peak you stand near, or read the note on a varde or the wreck |
 | M | Open the map |
@@ -25,7 +26,8 @@ It plays with a gamepad too:
 | --- | --- |
 | Left stick or D-pad | Walk |
 | Bumpers or a flick of the right stick | Turn the camera |
-| A | Survey or read |
+| A | Hop |
+| Y | Survey or read |
 | View or Back | Open the map. The right stick pans it |
 | Triggers | Zoom |
 | Start | Pause the run. The pause menu has a button for fullscreen |

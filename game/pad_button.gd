@@ -69,33 +69,25 @@ func _draw() -> void:
 			draw_rect(Rect2(8, 1, 5, ROUND - 2), rock[4])
 			draw_rect(Rect2(1, 8, ROUND - 2, 5), rock[4])
 			draw_rect(Rect2(9, 9, 3, 3), rock[2])
-		Glyph.A:
+		Glyph.A, Glyph.Y:
 			draw_circle(middle, 10.0, rock[0])
 			draw_circle(middle, 9.0, rock[4])
-			match _drawn:
-				Gamepad.Family.PLAYSTATION:
-					# The pixel font has no cross glyph.
-					var ends := Vector2(CROSS, CROSS)
-					draw_line(middle.floor() - ends, middle.floor() + ends + Vector2.ONE, rock[0], 2.0)
-					draw_line(middle.floor() + Vector2(CROSS + 1.0, -CROSS), middle.floor() + Vector2(-CROSS, CROSS + 1.0), rock[0], 2.0)
-				Gamepad.Family.NINTENDO:
-					_letter("B", middle, rock[0])
-				_:
-					_letter("A", middle, rock[0])
-		Glyph.Y:
-			draw_circle(middle, 10.0, rock[0])
-			draw_circle(middle, 9.0, rock[4])
-			match _drawn:
-				Gamepad.Family.PLAYSTATION:
-					# The pixel font has no triangle glyph either.
-					var top: Vector2 = middle.floor() + Vector2(0.5, -CROSS - 1.0)
-					var left: Vector2 = middle.floor() + Vector2(-CROSS - 0.5, CROSS)
-					var right: Vector2 = middle.floor() + Vector2(CROSS + 1.5, CROSS)
-					draw_polyline(PackedVector2Array([top, left, right, top]), rock[0], 1.0)
-				Gamepad.Family.NINTENDO:
-					_letter("X", middle, rock[0])
-				_:
-					_letter("Y", middle, rock[0])
+			if _drawn == Gamepad.Family.PLAYSTATION and _glyph == Glyph.A:
+				# The pixel font has no cross glyph.
+				var ends := Vector2(CROSS, CROSS)
+				draw_line(middle.floor() - ends, middle.floor() + ends + Vector2.ONE, rock[0], 2.0)
+				draw_line(middle.floor() + Vector2(CROSS + 1.0, -CROSS), middle.floor() + Vector2(-CROSS, CROSS + 1.0), rock[0], 2.0)
+			elif _drawn == Gamepad.Family.PLAYSTATION:
+				# Nor a triangle.
+				var top: Vector2 = middle.floor() + Vector2(0.5, -CROSS - 1.0)
+				var left: Vector2 = middle.floor() + Vector2(-CROSS - 0.5, CROSS)
+				var right: Vector2 = middle.floor() + Vector2(CROSS + 1.5, CROSS)
+				draw_polyline(PackedVector2Array([top, left, right, top]), rock[0], 1.0)
+			else:
+				# Nintendo swaps the letters, so its bottom button reads B and its top one X.
+				var nintendo: bool = _drawn == Gamepad.Family.NINTENDO
+				var letter: String = ("B" if nintendo else "A") if _glyph == Glyph.A else ("X" if nintendo else "Y")
+				_letter(letter, middle, rock[0])
 		Glyph.LB, Glyph.RB:
 			var bumper := Rect2(Vector2(0, (HEIGHT - BUMPER.y) / 2), BUMPER)
 			_rounded(bumper, BUMPER.y / 2, false, rock)
