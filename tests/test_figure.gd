@@ -41,6 +41,15 @@ func test_bobs_and_leans_with_pace() -> void:
 	figure.free()
 
 
+func test_leans_further_when_sprinting() -> void:
+	var figure := Figure.new()
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0, 1.0)
+	var walking: float = figure._lean
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0, Player.SPRINT)
+	expect(figure._lean > walking, "a sprint leans no further than a walk")
+	figure.free()
+
+
 ## On a slope each boot lands as high above the ground under it as it would on flat ground.
 func test_feet_follow_the_ground_on_a_slope() -> void:
 	for heading: Vector2 in [Vector2.UP, Vector2.RIGHT]:
@@ -63,3 +72,30 @@ func _check_feet_on_slope(heading: Vector2) -> void:
 			expect(absf(above - want) < 0.001, "facing %s at %.2f cells foot %d stands %.3f above the slope, not %.3f" % [heading, walked, side, above, want])
 	flat.free()
 	sloped.free()
+
+
+func test_squats_with_its_feet_on_the_ground() -> void:
+	var standing := Figure.new()
+	var squatting := Figure.new()
+	for figure: Figure in [standing, squatting]:
+		figure.ground = func(_offset: Vector2) -> float: return 0.0
+	squatting.crouch = 1.0
+	standing.walk(0.0)
+	squatting.walk(0.0)
+	expect(squatting._body.position.y < standing._body.position.y, "a squat doesn't lower the body")
+	for side: int in 2:
+		expect(squatting._knees[side].rotation.x < 0.0, "a squat doesn't bend knee %d" % side)
+		expect(absf(squatting.ankle(side).y - standing.ankle(side).y) < 0.001, "a squat lifts foot %d off the ground" % side)
+	standing.free()
+	squatting.free()
+
+
+func test_tucks_its_legs_in_the_air() -> void:
+	var figure := Figure.new()
+	figure.ground = func(_offset: Vector2) -> float: return -1.0
+	figure.airborne = true
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	for side: int in 2:
+		expect(figure._knees[side].rotation.x < -0.1, "knee %d doesn't tuck in the air" % side)
+		expect(figure.ankle(side).y > -0.5, "foot %d reaches for the ground in the air" % side)
+	figure.free()

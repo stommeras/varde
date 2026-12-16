@@ -90,6 +90,7 @@ func _ready() -> void:
 	_survey.ended.connect(_on_ended)
 	_survey.peak_surveyed.connect(_save)
 	_reading.opened.connect(_save)
+	_reading.opened.connect(_player.stamina.stop)
 	_menu.quitting.connect(_save)
 	var timer := Timer.new()
 	timer.wait_time = SAVE_SECONDS
@@ -119,9 +120,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
+		_player.stamina.stop()
 		_menu.open()
 	elif event.is_action_pressed("map"):
 		get_viewport().set_input_as_handled()
+		_player.stamina.stop()
 		_map.open()
 	# A survey turns the camera itself, and holds the player still while it does.
 	elif _player.frozen:

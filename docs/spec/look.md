@@ -97,6 +97,11 @@ them.
   under them, so it stands on slopes. Where terrain, a tree or a ground detail hides part of it,
   that part draws as a flat silhouette in the coat's lightest red, so the player can tell standing
   behind a crest from standing in front of it.
+- A hop lifts only the figure, so the camera stays on the ground and the figure rises on screen. It
+  squats with its boots on the ground before it leaves and as it lands, and tucks its knees in the
+  air. Landing kicks up a puff of specks (`player/puff.gd`) in a light step of the ground's ramp, or
+  of foam where the player wades. The specks draw with the ambient particles' shader, so they take
+  the light's tint and dither out as they fall.
 - The player's varde (`player/varde.gd`) is a neat cone of clean grey stones, and a peak always gets
   the same one. The summit's varde is `Varde.SUMMIT_SCALE` times the size. An old varde
   (`player/old_varde.gd`) is a broad, lumpy, leaning stack of rough stones with lichen and moss, so
@@ -159,6 +164,9 @@ in its paragraphs was tiring to read.
 
 ## Tried and rejected
 
+- **A hop that lifts the figure along the camera's up instead of straight up**, to keep the ridge
+  lines off its head at the top of the arc. The ground behind the head lies as far back either way,
+  so the head still drew its outline.
 - **Noise texture on cliffs.** Noise that moved the light up to 2.5 steps, a third of a cell across,
   looked like a low-resolution bitmap stretched over the mesh at zoom 40. Sparse 1-pixel flecks on
   the screen's pixel grid read as static.

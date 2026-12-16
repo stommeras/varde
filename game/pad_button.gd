@@ -2,10 +2,11 @@ class_name PadButton
 extends Control
 ## One gamepad button or stick drawn in pixels from the rock ramp, as KeyCap draws a key. The face
 ## button and Back and Start show the labels the last pad used prints on them (Gamepad.family), so
-## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo.
+## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo,
+## and the top one Y, a triangle and X.
 
-## The buttons and sticks a PadButton can draw. A is the bottom face button.
-enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, BACK, START, LB, RB, LT, RT }
+## The buttons and sticks a PadButton can draw. A is the bottom face button and Y the top one.
+enum Glyph { LEFT_STICK, RIGHT_STICK, L3, DPAD, A, Y, BACK, START, LB, RB, LT, RT }
 
 ## Pixels down every glyph, the same as a KeyCap, so they line up with the keys and labels in a row.
 const HEIGHT: int = KeyCap.FACE + KeyCap.DEPTH + 2
@@ -57,25 +58,36 @@ func _draw() -> void:
 			draw_circle(middle, 8.0, rock[0])
 			draw_circle(middle, 7.0, rock[4])
 			_letter("L" if _glyph == Glyph.LEFT_STICK else "R", middle, rock[0])
+		# A flat button without the stick's rim, which left "L3" no room.
+		Glyph.L3:
+			draw_circle(middle, 10.0, rock[0])
+			draw_circle(middle, 9.0, rock[4])
+			_letter("L3", middle, rock[0])
 		Glyph.DPAD:
 			draw_rect(Rect2(7, 0, 7, ROUND), rock[0])
 			draw_rect(Rect2(0, 7, ROUND, 7), rock[0])
 			draw_rect(Rect2(8, 1, 5, ROUND - 2), rock[4])
 			draw_rect(Rect2(1, 8, ROUND - 2, 5), rock[4])
 			draw_rect(Rect2(9, 9, 3, 3), rock[2])
-		Glyph.A:
+		Glyph.A, Glyph.Y:
 			draw_circle(middle, 10.0, rock[0])
 			draw_circle(middle, 9.0, rock[4])
-			match _drawn:
-				Gamepad.Family.PLAYSTATION:
-					# The pixel font has no cross glyph.
-					var ends := Vector2(CROSS, CROSS)
-					draw_line(middle.floor() - ends, middle.floor() + ends + Vector2.ONE, rock[0], 2.0)
-					draw_line(middle.floor() + Vector2(CROSS + 1.0, -CROSS), middle.floor() + Vector2(-CROSS, CROSS + 1.0), rock[0], 2.0)
-				Gamepad.Family.NINTENDO:
-					_letter("B", middle, rock[0])
-				_:
-					_letter("A", middle, rock[0])
+			if _drawn == Gamepad.Family.PLAYSTATION and _glyph == Glyph.A:
+				# The pixel font has no cross glyph.
+				var ends := Vector2(CROSS, CROSS)
+				draw_line(middle.floor() - ends, middle.floor() + ends + Vector2.ONE, rock[0], 2.0)
+				draw_line(middle.floor() + Vector2(CROSS + 1.0, -CROSS), middle.floor() + Vector2(-CROSS, CROSS + 1.0), rock[0], 2.0)
+			elif _drawn == Gamepad.Family.PLAYSTATION:
+				# Nor a triangle.
+				var top: Vector2 = middle.floor() + Vector2(0.5, -CROSS - 1.0)
+				var left: Vector2 = middle.floor() + Vector2(-CROSS - 0.5, CROSS)
+				var right: Vector2 = middle.floor() + Vector2(CROSS + 1.5, CROSS)
+				draw_polyline(PackedVector2Array([top, left, right, top]), rock[0], 1.0)
+			else:
+				# Nintendo swaps the letters, so its bottom button reads B and its top one X.
+				var nintendo: bool = _drawn == Gamepad.Family.NINTENDO
+				var letter: String = ("B" if nintendo else "A") if _glyph == Glyph.A else ("X" if nintendo else "Y")
+				_letter(letter, middle, rock[0])
 		Glyph.LB, Glyph.RB:
 			var bumper := Rect2(Vector2(0, (HEIGHT - BUMPER.y) / 2), BUMPER)
 			_rounded(bumper, BUMPER.y / 2, false, rock)

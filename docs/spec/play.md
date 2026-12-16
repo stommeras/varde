@@ -110,6 +110,43 @@ no way out.
   corners.
 - A move into a blocked step keeps its part along the other axis, so the player slides along walls.
 
+## Sprinting
+
+Sprinting crosses known land faster. A stamina bar (`player/stamina.gd`) limits it, and running out
+only drops the player back to a walk, so it adds no way to fail.
+
+- Shift sprints while held. L3 on a gamepad toggles a sprint on until the player stops or the bar
+  runs dry, since holding a stick down is tiring. L3 pressed while standing starts the sprint with
+  the first step.
+- A sprint moves at `Player.SPRINT` times walking speed and stacks on wading, so a sprint through a
+  deep river is still slower than one on land. The figure leans further into a sprint.
+- The bar drains only while the player moves at a sprint, so pushing into a wall costs nothing. A
+  full bar lasts `Stamina.SECONDS`, and it refills in `Stamina.REFILL_SECONDS`, starting
+  `Stamina.REFILL_DELAY` after the sprint ends, while the player walks or stands.
+- An empty bar ends the sprint. Sprinting again takes a fresh press, and any stamina at all is
+  enough, so a press on a sliver of refill gives a short sprint.
+- A survey, a note, the map and the pause menu each end a sprint. The bar keeps refilling while the
+  map or a note is open, since the run goes on behind them, and stops while the game is paused.
+- The bar (`player/stamina_bar.gd`) is a small strip of the map's marker red in an ink outline,
+  just under the feet. It shows only while the bar isn't full and fades out
+  `StaminaBar.LINGER_SECONDS` after it fills.
+- Stamina isn't saved, so a continued run starts with a full bar.
+
+## Hopping
+
+Space, or A on a gamepad, makes the figure do a small hop (`player/hop.gd`). It is only for the look
+of it, so walking doesn't feel stuck to the ground. The hop moves nothing on the grid, and
+`Walkability.can_step()` stays the one rule, so a hop clears no cliff and crosses no river faster.
+
+- The figure squats, rises `Hop.HEIGHT` on a fixed arc and squats again as it lands. Holding the key
+  doesn't raise it, and it hops once.
+- Walking, steering and sprinting carry on in the air. A hop costs no stamina and ends no sprint.
+- A new hop starts once the feet are on the ground. A press in the last `Hop.BUFFER_SECONDS` before
+  landing hops again as the figure lands, so a press a few frames early still counts.
+- The player can hop at night and in water, but not during a survey or a walk the game makes, and
+  not with the map or a note open. A survey started mid-hop starts at once, and the arc finishes by
+  itself.
+
 ## Saving
 
 One run is saved at a time (`game/run_save.gd`). The seed rebuilds the island, so the save holds
