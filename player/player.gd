@@ -209,11 +209,10 @@ func _process(delta: float) -> void:
 	_figure.lamp.lit = _night()
 
 
-# Kicks up the ground's own colors, or drops of foam where the player wades.
 func _land(wading: float) -> void:
 	var cell: int = _cell(grid_position)
-	var ground: Ramps.Terrain = Ramps.Terrain.FOAM if wading > 0.0 else _island.material[cell] as Ramps.Terrain
-	var ramp: PackedColorArray = Ramps.RAMPS[ground]
+	var kind: Ramps.Terrain = Ramps.Terrain.FOAM if wading > 0.0 else _island.material[cell] as Ramps.Terrain
+	var ramp: PackedColorArray = Ramps.RAMPS[kind]
 	_puff.burst(Vector3(grid_position.x, height_at(_island, grid_position), grid_position.y), ramp[ramp.size() - 2])
 
 

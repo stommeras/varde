@@ -14,8 +14,6 @@ func test_rises_to_its_height_and_lands() -> void:
 	expect(hop.height() == 0.0 and not hop.airborne(), "the hop doesn't end on the ground")
 
 
-## The figure squats on the ground before it leaves and again as it lands, and stands straight in
-## the air.
 func test_squats_before_takeoff_and_after_landing() -> void:
 	var hop := Hop.new()
 	hop.press()
@@ -29,8 +27,6 @@ func test_squats_before_takeoff_and_after_landing() -> void:
 	expect(hop.crouch() == 0.0, "the figure stays squatting after the landing")
 
 
-## A press early in the air does nothing, but one in the last Hop.BUFFER_SECONDS before landing hops
-## again as the feet touch down.
 func test_buffers_a_press_just_before_landing() -> void:
 	var early := Hop.new()
 	early.press()
