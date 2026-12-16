@@ -37,17 +37,18 @@ red, the others are darker paper, and the least likely choice is a smaller key i
 
 ## Controls
 
-WASD or the arrow keys walk, relative to the camera, and Shift sprints while held. Q and E turn the
-camera, F surveys or reads, the mouse wheel or + and - zoom, M or Tab opens the map, Escape pauses
-and F11 toggles fullscreen. Tests check that every key and button the pause menu shows is bound to
-its action.
+WASD or the arrow keys walk, relative to the camera, Shift sprints while held and Space hops. Q and
+E turn the camera, F surveys or reads, the mouse wheel or + and - zoom, M or Tab opens the map,
+Escape pauses and F11 toggles fullscreen. Tests check that every key and button the pause menu
+shows is bound to its action.
 
 The game plays with a gamepad in every build, including the web build.
 
 - The left stick walks at its tilt, and the D-pad at full speed. L3 toggles a sprint.
 - The bumpers turn the camera a quarter turn, and so does a flick of the right stick, where players
   of 3D games look for the camera. The triggers zoom.
-- A, the bottom face button, surveys and reads. View or Back opens the map, and Start pauses.
+- A, the bottom face button, hops, where players of 3D games look for jump. Y, the top face button,
+  surveys and reads. View or Back opens the map, and Start pauses.
 - B closes the map, a note and the pause menu, and does nothing in the run, so it can't pause by
   accident. Start closes the map and a note as Escape does, so the pause menu never opens over them.
 - On the map the right stick pans and the triggers zoom. Up and down on the D-pad move through the

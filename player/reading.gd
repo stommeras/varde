@@ -86,6 +86,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_close()
 		return
+	if _open >= 0 and event.is_action_pressed("hop"):
+		get_viewport().set_input_as_handled()
+		return
 	# F reads as it surveys, since no note lies in reach of a peak's zone.
 	var note: int = _in_reach()
 	if note >= 0 and event.is_action_pressed("survey"):

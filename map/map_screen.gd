@@ -230,6 +230,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		close()
+	# The left stick still walks under the map, but the figure doesn't hop.
+	elif event.is_action_pressed("hop"):
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("dpad_up") or event.is_action_pressed("dpad_down"):
 		var to: int = step_note(reading.read_notes, _shown_note, -1 if event.is_action_pressed("dpad_up") else 1)
 		if to != _shown_note:
