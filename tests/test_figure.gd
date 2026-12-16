@@ -74,7 +74,6 @@ func _check_feet_on_slope(heading: Vector2) -> void:
 	sloped.free()
 
 
-## A squat lowers the body and bends the knees, and the boots stay where they stood.
 func test_squats_with_its_feet_on_the_ground() -> void:
 	var standing := Figure.new()
 	var squatting := Figure.new()
@@ -91,7 +90,6 @@ func test_squats_with_its_feet_on_the_ground() -> void:
 	squatting.free()
 
 
-## In the air the knees tuck up instead of the feet reaching for the ground below.
 func test_tucks_its_legs_in_the_air() -> void:
 	var figure := Figure.new()
 	figure.ground = func(_offset: Vector2) -> float: return -1.0
