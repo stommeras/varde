@@ -41,6 +41,16 @@ func test_bobs_and_leans_with_pace() -> void:
 	figure.free()
 
 
+## A sprint leans further than a walk, so running reads as running.
+func test_leans_further_when_sprinting() -> void:
+	var figure := Figure.new()
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0, 1.0)
+	var walking: float = figure._lean
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0, Player.SPRINT)
+	expect(figure._lean > walking, "a sprint leans no further than a walk")
+	figure.free()
+
+
 ## On a slope each boot lands as high above the ground under it as it would on flat ground.
 func test_feet_follow_the_ground_on_a_slope() -> void:
 	for heading: Vector2 in [Vector2.UP, Vector2.RIGHT]:

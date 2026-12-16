@@ -13,7 +13,7 @@ signal quitting
 const DIM: float = 0.6
 ## The first LEFT_HAND rows of CONTROLS go left of the buttons and the rest go right, so the keys for
 ## the left hand sit on the left as on a keyboard.
-const LEFT_HAND: int = 2
+const LEFT_HAND: int = 3
 ## Pixels between the buttons and the controls on each side. Raising it spreads the menu wider.
 const SIDE_GAP: int = 32
 ## Pixels between neighbouring keys, as on a keyboard. Raising it spreads the keys apart.
@@ -35,6 +35,7 @@ const CONTROLS: Array[Dictionary] = [
 		"keys": [[[KEY_W], [KEY_A, KEY_S, KEY_D]], [[KEY_UP], [KEY_LEFT, KEY_DOWN, KEY_RIGHT]]],
 		"pad": [[PadButton.Glyph.LEFT_STICK], [PadButton.Glyph.DPAD]],
 	},
+	{"text": "CONTROL_SPRINT", "actions": [&"sprint"], "keys": [[[KEY_SHIFT]]], "pad": [[PadButton.Glyph.L3]]},
 	{
 		"text": "CONTROL_TURN",
 		"actions": [&"turn_left", &"turn_right"],
