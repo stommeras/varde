@@ -38,6 +38,7 @@ extends SceneTree
 const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [stamina=<x>] [move=walk|sprint] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
 const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "stamina", "move", "notes", "wait", "frames", "out"]
 const SCREENS: PackedStringArray = ["pause", "map", "title", "new", "end"]
+const MOVES: PackedStringArray = ["walk", "sprint"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
 const WINDOW := Vector2i(1920, 1080)
@@ -84,7 +85,7 @@ static func parse(args: PackedStringArray) -> Dictionary[String, String]:
 		parsed[key] = arg.substr(key.length() + 1)
 	if parsed.has("screen") and parsed["screen"] not in SCREENS:
 		return {"error": "unknown screen: %s" % parsed["screen"]}
-	if parsed.has("move") and parsed["move"] not in ["walk", "sprint"]:
+	if parsed.has("move") and parsed["move"] not in MOVES:
 		return {"error": "unknown move: %s" % parsed["move"]}
 	if parsed.has("pad") and not Gamepad.Family.has(parsed["pad"].to_upper()):
 		return {"error": "unknown pad: %s" % parsed["pad"]}
@@ -186,7 +187,7 @@ func _set_up(game: Game) -> void:
 		Input.action_press("move_right")
 		if _args["move"] == "sprint":
 			Input.action_press("sprint")
-			game._player.stamina.press()
+			game._player.stamina.start()
 	var reading: Reading = game._reading
 	for cell: int in game.island.notes.keys().slice(0, int(_args.get("notes", "0"))):
 		reading.read_notes.append(cell)

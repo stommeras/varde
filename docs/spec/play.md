@@ -116,7 +116,8 @@ Sprinting crosses known land faster. A stamina bar (`player/stamina.gd`) limits 
 only drops the player back to a walk, so it adds no way to fail.
 
 - Shift sprints while held. L3 on a gamepad toggles a sprint on until the player stops or the bar
-  runs dry, since holding a stick down is tiring.
+  runs dry, since holding a stick down is tiring. L3 pressed while standing starts the sprint with
+  the first step.
 - A sprint moves at `Player.SPRINT` times walking speed and stacks on wading, so a sprint through a
   deep river is still slower than one on land. The figure leans further into a sprint.
 - The bar drains only while the player moves at a sprint, so pushing into a wall costs nothing. A
@@ -127,8 +128,8 @@ only drops the player back to a walk, so it adds no way to fail.
 - A survey, a note, the map and the pause menu each end a sprint. The bar keeps refilling while the
   map or a note is open, since the run goes on behind them, and stops while the game is paused.
 - The bar (`player/stamina_bar.gd`) is a small strip of the map's marker red in an ink outline,
-  just under the feet. It shows only while the bar isn't full and fades out a second after it fills.
-  Sprinting has no sound yet.
+  just under the feet. It shows only while the bar isn't full and fades out
+  `StaminaBar.LINGER_SECONDS` after it fills.
 - Stamina isn't saved, so a continued run starts with a full bar.
 
 ## Saving
