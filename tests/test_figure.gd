@@ -41,7 +41,6 @@ func test_bobs_and_leans_with_pace() -> void:
 	figure.free()
 
 
-## A sprint leans further than a walk, so running reads as running.
 func test_leans_further_when_sprinting() -> void:
 	var figure := Figure.new()
 	figure.walk(Figure.CELLS_PER_CYCLE / 4.0, 1.0)

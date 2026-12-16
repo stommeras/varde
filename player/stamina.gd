@@ -14,7 +14,6 @@ const REFILL_DELAY: float = 0.75
 ## The share of a full bar left, 0 to 1.
 var level: float = 1.0
 var sprinting: bool = false
-## Seconds since the player last sprinted.
 var _rested: float = 0.0
 
 

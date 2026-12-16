@@ -31,7 +31,6 @@ func test_refills_after_a_delay() -> void:
 	expect(stamina.level == 1.0, "the bar isn't full after Stamina.REFILL_SECONDS")
 
 
-## Any stamina sprints again on a fresh press, however little, and none doesn't.
 func test_a_fresh_press_sprints_on_what_is_left() -> void:
 	var stamina := Stamina.new()
 	stamina.start()
