@@ -164,6 +164,9 @@ in its paragraphs was tiring to read.
 
 ## Tried and rejected
 
+- **A hop that lifts the figure along the camera's up instead of straight up**, to keep the ridge
+  lines off its head at the top of the arc. The ground behind the head lies as far back either way,
+  so the head still drew its outline.
 - **Noise texture on cliffs.** Noise that moved the light up to 2.5 steps, a third of a cell across,
   looked like a low-resolution bitmap stretched over the mesh at zoom 40. Sparse 1-pixel flecks on
   the screen's pixel grid read as static.
