@@ -98,8 +98,10 @@ them.
   that part draws as a flat silhouette in the coat's lightest red, so the player can tell standing
   behind a crest from standing in front of it.
 - A hop lifts only the figure, so the camera stays on the ground and the figure rises on screen. It
-  squats with its boots on the ground before it leaves and as it lands, and tucks its knees in the
-  air. Landing kicks up a puff of specks (`player/puff.gd`) in a light step of the ground's ramp, or
+  squats with its boots on the ground before it leaves and as it lands. While it rises it swings its
+  arms up by its head and tucks the leading knee (`Figure.JUMP_ARMS`, `Figure.TUCK`). Past the top it
+  spreads its arms out to the sides and reaches down with its legs (`Figure.FALL_ARMS`,
+  `Figure.FALL_REACH`). The arms don't swing with the walk in the air. Landing kicks up a puff of specks (`player/puff.gd`) in a light step of the ground's ramp, or
   of foam where the player wades. The specks draw with the ambient particles' shader, so they take
   the light's tint and dither out as they fall.
 - The player's varde (`player/varde.gd`) is a neat cone of clean grey stones, and a peak always gets
@@ -204,3 +206,6 @@ in its paragraphs was tiring to read.
   from a skeleton was sharper but flat, and would need its own views for each camera angle.
 - **Birds and mist.** From the camera's 45°, birds would read as specks among the other specks, and
   mist as fog that hasn't cleared, as the clouds did.
+- **Both knees tucked through the whole hop**, with the arms still swinging with the walk. The legs
+  read as hanging straight and the arms as walking in the air, so the hop has a jump pose and a fall
+  pose.

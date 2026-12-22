@@ -124,6 +124,7 @@ func place(island: IslandData, cell: int) -> void:
 	walked_path.record(grid_position)
 	_velocity = Vector2.ZERO
 	_sink = 0.0
+	hop = Hop.new()
 	visible = true
 	# The first cast runs here instead of on a worker, and its fog counts as already cleared, so the
 	# run doesn't open in fog. At the start beach it takes about 4 ms.
@@ -197,13 +198,14 @@ func _process(delta: float) -> void:
 	stamina.update(step, moved != grid_position)
 	grid_position = moved
 	walked_path.record(grid_position)
-	if hop.update(delta):
+	if hop.update(delta, height_at(_island, grid_position)):
 		_land(wading)
 	# The camera keeps catching up on height after the player stops, so this runs every frame.
 	_update_position(1.0 - exp(-delta / CAMERA_LAG))
 	_update_sight()
 	_figure.crouch = hop.crouch()
 	_figure.airborne = hop.airborne()
+	_figure.rise = hop.rise()
 	_figure.walk(_walked, _velocity.length() / SPEED)
 	_stamina_bar.show_level(stamina.level, camera.unproject_position(position), delta)
 	_figure.lamp.lit = _night()

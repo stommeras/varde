@@ -90,12 +90,24 @@ func test_squats_with_its_feet_on_the_ground() -> void:
 	squatting.free()
 
 
-func test_tucks_its_legs_in_the_air() -> void:
+func test_jumps_with_its_arms_up_and_falls_with_them_out() -> void:
 	var figure := Figure.new()
 	figure.ground = func(_offset: Vector2) -> float: return -1.0
 	figure.airborne = true
+	figure.rise = 1.0
 	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	var tucked: float = figure.ankle(0).y
+	expect(figure._knees[0].rotation.x < -1.0, "the leading knee doesn't tuck as the hop rises")
 	for side: int in 2:
-		expect(figure._knees[side].rotation.x < -0.1, "knee %d doesn't tuck in the air" % side)
+		expect(figure._shoulders[side].rotation.x > 1.0, "arm %d doesn't swing up as the hop rises" % side)
 		expect(figure.ankle(side).y > -0.5, "foot %d reaches for the ground in the air" % side)
+	figure.rise = -1.0
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	expect(figure.ankle(0).y < tucked, "the leading foot doesn't reach down as the hop falls")
+	for side: int in 2:
+		expect(absf(figure._shoulders[side].rotation.z) > 0.5, "arm %d doesn't spread as the hop falls" % side)
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	figure.airborne = false
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	expect(figure._shoulders[0].rotation.z == 0.0, "the arm stays spread after landing")
 	figure.free()

@@ -138,11 +138,15 @@ Space, or A on a gamepad, makes the figure do a small hop (`player/hop.gd`). It 
 of it, so walking doesn't feel stuck to the ground. The hop moves nothing on the grid, and
 `Walkability.can_step()` stays the one rule, so a hop clears no cliff and crosses no river faster.
 
-- The figure squats, rises `Hop.HEIGHT` on a fixed arc and squats again as it lands. Holding the key
-  doesn't raise it, and it hops once.
+- The figure squats and leaves the ground at a fixed speed upward. Gravity pulls it back, and it
+  lands where its feet meet the ground. On flat ground it rises `Hop.HEIGHT` and is in the air for
+  `Hop.AIR_SECONDS`. The arc is in world height, so a hop uphill lands sooner and one downhill stays
+  in the air longer. Ground that rises past the feet carries them up. Holding the key doesn't raise
+  the hop, and it hops once.
 - Walking, steering and sprinting carry on in the air. A hop costs no stamina and ends no sprint.
-- A new hop starts once the feet are on the ground. A press in the last `Hop.BUFFER_SECONDS` before
-  landing hops again as the figure lands, so a press a few frames early still counts.
+- A new hop starts once the feet are on the ground. A press in the air counts for
+  `Hop.BUFFER_SECONDS`, and hops again if the figure lands in that time, so a press a few frames
+  early still counts.
 - The player can hop at night and in water, but not during a survey or a walk the game makes, and
   not with the map or a note open. A survey started mid-hop starts at once, and the arc finishes by
   itself.
@@ -183,3 +187,5 @@ ignored, so a generator change doesn't put the player's vardes on the wrong peak
 - **Tall, sheer cliffs** that block the direct way up a contender (#145). PR #162 tried one-cell
   drops, separate wall meshes and tiered bands of steeper walls, and none fit the smooth, rounded
   look. Steep crags stay the steepest terrain, and there are no invisible walls.
+- **A hop at a fixed height above the ground under the feet**, on a fixed arc. It floated level up
+  and down slopes, as if the figure carried the ground along, so the hop now arcs in world height.
