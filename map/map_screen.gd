@@ -9,10 +9,10 @@ extends CanvasLayer
 ## way the figure faces and a faint wedge the way the camera looks, and a small cairn shows each
 ## varde the player has built. A hollow cairn shows each old varde the player has found, and only
 ## those, so a survey doesn't give away a marked way up. God mode shows them all. A small hull with
-## a leaning mast shows the wreck the run starts beside. A list beside the sheet names the notes the
-## player has read, and a click on one shows it again under the list, with a red ring around its
-## cell on the map. Up and down on the D-pad move through the list, so a gamepad reads them too, and
-## the D-pad doesn't walk while it does.
+## a leaning mast shows the wreck the run starts beside. Beside the sheet stands how many old vardes
+## the player has found. A list under that names the notes the player has read, and a click on one
+## shows it again under the list, with a red ring around its cell on the map. Up and down on the
+## D-pad move through the list, so a gamepad reads them too, and the D-pad doesn't walk while it does.
 
 const SHADER: Shader = preload("res://map/map.gdshader")
 ## The sheet's side as a share of the screen's height. Raising it covers more of the run.
@@ -84,6 +84,8 @@ var _follow: bool = true
 ## Whether the sheet last drew the whole island for god mode.
 var _shown_all: bool = false
 var _list := PanelContainer.new()
+var _found := Label.new()
+var _heading_row := HBoxContainer.new()
 var _notes := VBoxContainer.new()
 var _note_text := Label.new()
 var _button := PadButton.new(PadButton.Glyph.DPAD)
@@ -137,20 +139,24 @@ func _build_list() -> void:
 	add_child(_list)
 	var column := VBoxContainer.new()
 	_list.add_child(column)
+	# A picture close to 4:3 leaves less room beside the sheet than the count needs on one line.
+	_found.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_found)
 	# The D-pad, which moves through the notes, stands before the heading, as on a prompt.
-	var heading_row := HBoxContainer.new()
-	heading_row.add_theme_constant_override("separation", 6)
-	heading_row.add_child(_button)
+	_heading_row.add_theme_constant_override("separation", 6)
+	_heading_row.add_child(_button)
 	var heading := Label.new()
 	heading.text = tr("NOTES")
-	heading_row.add_child(heading)
-	column.add_child(heading_row)
+	_heading_row.add_child(heading)
+	column.add_child(_heading_row)
+	# Hidden until there are notes, so the panel starts no taller than the count.
+	_heading_row.hide()
 	column.add_child(_notes)
 	_note_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note_text.hide()
 	column.add_child(_note_text)
 	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
-	for label: Label in [heading, _note_text]:
+	for label: Label in [_found, heading, _note_text]:
 		label.add_theme_color_override("font_color", ink)
 
 
@@ -254,6 +260,10 @@ func _process(delta: float) -> void:
 		(_sheet.material as ShaderMaterial).set_shader_parameter("show_all", _shown_all)
 	if _notes.get_child_count() != reading.read_notes.size():
 		_list_notes()
+	_found.text = tr("VARDES_FOUND") % reading.found_vardes.size()
+	_found.visible = not reading.found_vardes.is_empty()
+	_heading_row.visible = not reading.read_notes.is_empty()
+	_list.visible = _found.visible or _heading_row.visible
 	if _follow:
 		_center = player.grid_position
 	_pan(Vector2.ZERO)
@@ -273,7 +283,6 @@ func _list_notes() -> void:
 		button.add_theme_color_override("font_pressed_color", Ramps.MAP[Ramps.MapPart.MARKER][1])
 		_notes.add_child(button)
 	_mark_shown()
-	_list.visible = titles.size() > 0
 
 
 ## The cell of the note by steps from shown in read_notes, stopping at the ends. With shown not in

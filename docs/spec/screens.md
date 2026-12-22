@@ -82,6 +82,8 @@ going on behind it on both sides, so the player can walk with it open.
 - A small hull with a leaning mast marks the shipwreck. The run starts beside it, so it always shows.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
+- Beside the sheet stands how many old vardes the player has found. It leaves out how many the
+  island has, since that would tell how many are left. Only the end screen gives the total.
 - A list beside the sheet holds the notes read, and a click shows one again with a ring around its
   cell. A gamepad moves through the list with the D-pad, drawn before the list's heading. The shown
   note's title turns red.

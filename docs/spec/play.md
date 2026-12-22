@@ -76,9 +76,12 @@ other contender always have a line, so a marked way up doesn't give the summit a
   Its note says the crew saw old vardes up the mountains inland, with no direction.
 - Near a varde with a note or the wreck, "[F] Les" opens the note in a panel, and the world keeps
   running. F or Escape closes it, and so does walking away. A note never opens by itself.
-- A varde counts as found once the player comes near it. The map marks only the vardes found, even
-  in surveyed land, since a survey that showed every marked way up would take away finding them. The
-  player can read notes again from the map.
+- A varde counts as found once the player comes near it, with no key to press. A small card,
+  "Gammel varde funnet", slides in at the top left (`player/found_card.gd`) and leaves by itself
+  while the player walks on. A second find while it is out slides it away and in again. A continued
+  run doesn't announce its old finds.
+- The map marks only the vardes found, even in surveyed land, since a survey that showed every
+  marked way up would take away finding them. The player can read notes again from the map.
 
 ## Day and night
 
