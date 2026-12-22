@@ -89,6 +89,7 @@ func start(island_seed: int) -> void:
 	_cover.visible = not quiet
 	_done_msec = 0
 	_show_step(0)
+	Notes.templates()
 	_thread = Thread.new()
 	# The generator reports from its own thread, and only the main thread may touch the nodes.
 	_thread.start(_build.bind(island_seed, func(step: String) -> void: _on_step_done.call_deferred(step)))
