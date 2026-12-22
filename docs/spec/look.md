@@ -114,9 +114,10 @@ them.
 - A zone ring floats over a survey zone's edge, light in the middle and dark at the edges, so it
   shows against snow and rock. Its middle pulses and blooms. The summit's ring is gold.
 - Trees (`world/island_trees.gd`) are spruce in the forest, lone birches on grass and marsh, and
-  mountain birch above the forest, sparser on bare rock (`Trees.MOUNTAIN_ROCK`). They sway with the
-  wind and don't block line of sight or walking. As the camera pulls far back they dither out, where
-  a spruce would be a couple of pixels across.
+  mountain birch above the forest, sparser on bare rock (`Trees.MOUNTAIN_ROCK`). Once half the fog
+  over a tree has cleared, it grows up from the ground in half a second, and its shadow grows with
+  it. They sway with the wind and don't block line of sight or walking. As the camera pulls far back
+  they dither out, where a spruce would be a couple of pixels across.
 - Ground details (`world/ground_details.gd`) are tufts, flowers, stones, shrubs, reeds, pebbles and
   driftwood, so walking shows the ground passing. The GPU places them from a hash of the cell, so
   generation takes no longer. They take light through the ramps like the terrain, cast no shadows,
@@ -202,6 +203,8 @@ in its paragraphs was tiring to read.
 - **Ground details on thinning fog.** Sharp sprites on the fog looked pasted on.
 - **Billboard trees.** Every other upright thing is a lit mesh that casts a sun shadow, and a card
   facing the camera would cast a flat strip or none.
+- **Trees that dither in as the fog clears.** Half-drawn trees were dark checkerboards, and their
+  shadows were checkered too.
 - **A sprite figure.** A billboard of 10×16 pixels had single-pixel arms and legs. A 2D sprite drawn
   from a skeleton was sharper but flat, and would need its own views for each camera angle.
 - **Birds and mist.** From the camera's 45°, birds would read as specks among the other specks, and
