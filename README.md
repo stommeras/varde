@@ -33,7 +33,7 @@ It plays with a gamepad too:
 
 ## Build
 
-You need Godot 4.7.2.
+You need Godot 4.8.
 
 | Command | What it does |
 | --- | --- |
