@@ -70,6 +70,8 @@ the run going on behind it on both sides, so the player can walk with it open.
   the camera looks.
 - A cairn marks each varde the player built, and a smaller hollow one each old varde they found, so
   their own stand out among a line of old ones.
+- Beside the sheet stands how many old vardes the player has found. It leaves out how many the island
+  has, since that would tell how many are left. Only the end screen gives the total.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
 - A list beside the sheet holds the notes read, and a click shows one again with a ring around its

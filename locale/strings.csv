@@ -60,6 +60,8 @@ MATERIAL_ROCK,stein
 MATERIAL_SNOW,snø
 GOD_HELP,[1–5] fart  [hjul] zoom  [T] til toppen  [N] rask tid  [G] av
 READ,Les
+VARDE_FOUND,Gammel varde funnet
+VARDES_FOUND,Gamle varder funnet: %d
 NOTES,Lapper
 NOTE_TITLE_WRECK,Skipsloggen
 NOTE_TITLE_VARDE,Lapp %d

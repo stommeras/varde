@@ -6,7 +6,7 @@ extends CanvasLayer
 ## running. F or Escape closes it, and so does walking CLOSE_MARGIN past the reach, so the note
 ## doesn't follow the player. A note that opened by itself would stop the player each time they
 ## walked past. The generator writes the notes (see Notes). The node also records the vardes found
-## and the notes read, for the map screen and the end screen.
+## and the notes read, for the map screen and the end screen, and FoundCard announces each new varde.
 
 ## Width of the note panel in base-resolution pixels. Raising it gives longer lines and a lower panel.
 const WIDTH: int = 360
@@ -22,6 +22,8 @@ const CLOSE_MARGIN: float = 3.0
 
 ## Emitted when the player opens a note.
 signal opened
+## Emitted when the player finds an old varde, but not for the ones a save restores.
+signal varde_found
 
 ## Set it before adding the node.
 var player: Player
@@ -42,6 +44,7 @@ var _open: int = -1
 var _prompt := Prompt.new("READ")
 var _panel := PanelContainer.new()
 var _text := Label.new()
+var _card := FoundCard.new()
 
 
 func _init() -> void:
@@ -62,6 +65,8 @@ func _init() -> void:
 	_panel.add_child(_text)
 	_panel.hide()
 	add_child(_panel)
+	add_child(_card)
+	varde_found.connect(_card.announce)
 
 
 ## Starts a new island with the note closed and nothing found or read.
@@ -107,6 +112,7 @@ func _process(delta: float) -> void:
 	for varde: int in vardes:
 		if not found_vardes.has(varde) and player.grid_position.distance_to(IslandData.center(varde)) <= Trail.READ_REACH:
 			found_vardes.append(varde)
+			varde_found.emit()
 	_prompt.fade(_in_reach() >= 0 and _open < 0, delta)
 
 
