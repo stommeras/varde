@@ -93,6 +93,21 @@ float pixels_past(vec3 field, float value) {
 	return (field.x - value) / max(length(field.yz), 1e-6) * zoom;
 }
 
+// True on the outline of an area whose field, summed over land cells with a weight of land in all, is
+// 0 at its edge and half of land on either side.
+bool on_outline(vec3 area, float land) {
+	if (zoom < 1.0) {
+		// The field levels out a cell from the edge, which is less than a pixel here, so the line takes
+		// half its width from each side. The reach, in cells, stops just short of the level part.
+		float reach = min(0.5 * thin_width / zoom, 0.99);
+		return abs(area.x) < (reach - 0.5 * reach * reach) * land;
+	}
+	// On the inner side of the edge only. A straight edge runs between two rows of pixels, and a line
+	// centered on it reached neither.
+	float inside = pixels_past(area, 0.0);
+	return inside >= 0.0 && inside < thin_width;
+}
+
 void fragment() {
 	vec2 at = UV * float(SIZE);
 	ivec2 cell = ivec2(at);
@@ -133,6 +148,11 @@ void fragment() {
 			}
 		}
 	}
+	// How far below its threshold fresh is half a pixel from the middle of a river one cell wide. Such a
+	// river comes out 1.1 cells wide, which below zoom 1 can fall between two pixels. Drawn out to here
+	// it is a whole pixel wide and has no gaps.
+	float past_middle = max(1.5 - 0.5 / zoom, 0.0);
+	float bank = min(0.5 * past_middle * past_middle - 0.42, 0.0);
 	COLOR = stained ? paper_stain : paper;
 	if (pixels_past(known, 0.5) >= 0.0) {
 		float shore = pixels_past(height, 0.0);
@@ -143,19 +163,14 @@ void fragment() {
 			// The sea the player has seen under a pale wash, so the coast reads from both sides. A
 			// checkered wash blended back into the paper at zoom 1 and below.
 			COLOR = sea_wash;
-		} else if (pixels_past(fresh, 0.0) >= min(0.55 * zoom - 0.5, 0.0)) {
-			// A river one cell wide comes out 1.1 cells wide, which below zoom 1 can fall between two
-			// pixels. Widened to a whole pixel there, it has no gaps.
+		} else if (fresh.x >= bank * wash.a) {
 			COLOR = water_ink;
 		} else {
 			COLOR = mix(paper_land, vec4(wash.rgb / max(wash.a, 1e-6), 1.0), land_tint);
 			float band = round(height.x / contour_interval);
-			// On the inner side of the edge only. A straight edge runs between two rows of pixels, and a line
-			// centered on it reached neither.
-			float into_woods = pixels_past(woods, 0.0);
-			float into_white = pixels_past(white, 0.0);
-			bool outline = (into_woods >= 0.0 && into_woods < thin_width) || (into_white >= 0.0 && into_white < thin_width);
-			// Dashes a cell long, or a pixel below zoom 1, where every other cell gave uneven gaps.
+			bool outline = on_outline(woods, wash.a) || on_outline(white, wash.a);
+			// Dashes of a cell or two, or of as many pixels below zoom 1, where whole cells gave uneven gaps.
+			// A checkerboard would draw a diagonal edge solid or not at all.
 			ivec2 dash = ivec2(at * min(zoom, 1.0));
 			bool thick = int(band) % 5 == 0;
 			if (band > 0.0 && on_line(abs(pixels_past(height, band * contour_interval)), thick ? thick_line : thin_width)) {
@@ -165,7 +180,7 @@ void fragment() {
 				float gap = contour_interval / max(length(height.yz), 1e-6) * zoom;
 				float strength = thick ? min(zoom * 1.3, 1.0) : mix(0.4, 1.0, smoothstep(1.0, 3.0, gap));
 				COLOR = mix(COLOR, thick ? ink : ink_faded, strength);
-			} else if (outline && (dash.x + dash.y) % 2 == 0) {
+			} else if (outline && (dash.x + 2 * dash.y) % 4 < 2) {
 				COLOR = ink_faded;
 			}
 		}
