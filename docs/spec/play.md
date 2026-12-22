@@ -127,8 +127,8 @@ only drops the player back to a walk, so it adds no way to fail.
   enough, so a press on a sliver of refill gives a short sprint.
 - A survey, a note, the map and the pause menu each end a sprint. The bar keeps refilling while the
   map or a note is open, since the run goes on behind them, and stops while the game is paused.
-- The bar (`player/stamina_bar.gd`) is a small strip of the map's marker red in an ink outline,
-  just under the feet. It shows only while the bar isn't full and fades out
+- The bar (`player/stamina_bar.gd`) is a small strip of snow white, the prompts' color, in an ink
+  outline, just under the feet. It shows only while the bar isn't full and fades out
   `StaminaBar.LINGER_SECONDS` after it fills.
 - Stamina isn't saved, so a continued run starts with a full bar.
 

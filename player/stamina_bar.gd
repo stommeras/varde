@@ -1,10 +1,11 @@
 class_name StaminaBar
 extends CanvasLayer
-## A small bar under the figure's feet that shows the stamina left, in the map's marker red inside an
-## ink outline. It shows only while the bar isn't full, and fades out LINGER_SECONDS after it fills.
+## A small bar under the figure's feet that shows the stamina left, in the prompts' snow white
+## inside an ink outline. It shows only while the bar isn't full, and fades out LINGER_SECONDS after
+## it fills.
 
-## Pixels across and down the red fill, inside a one-pixel outline. Raising it makes the bar easier
-## to read and covers more of the ground under the figure.
+## Pixels across and down the white fill, inside a one-pixel outline. Raising it makes the bar
+## easier to read and covers more of the ground under the figure.
 const FILL := Vector2i(12, 2)
 ## Pixels between the feet and the top of the outline. Raising it moves the bar further down.
 const BELOW: int = 4
@@ -40,4 +41,4 @@ func show_level(level: float, feet: Vector2, delta: float) -> void:
 func _draw_bar() -> void:
 	var outline := Rect2(Vector2.ZERO, FILL + Vector2i(2, 2))
 	_bar.draw_rect(outline, Ramps.MAP[Ramps.MapPart.INK][0])
-	_bar.draw_rect(Rect2(1, 1, roundf(FILL.x * _level), FILL.y), Ramps.MAP[Ramps.MapPart.MARKER][1])
+	_bar.draw_rect(Rect2(1, 1, roundf(FILL.x * _level), FILL.y), Ramps.RAMPS[Ramps.Terrain.SNOW][3])
