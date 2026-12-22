@@ -117,7 +117,7 @@ func _map(title_key: String, viewport: SubViewport, material: ShaderMaterial, dr
 	map.texture = viewport.get_texture()
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.custom_minimum_size = Vector2(MAP_SIDE, MAP_SIDE)
-	# Linear below one pixel per cell, as on the map screen, so thin lines blend instead of dropping out.
+	# Linear, since the map shrinks to MAP_SIDE, so thin lines blend instead of dropping out.
 	map.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	column.add_child(map)
 	return column

@@ -149,6 +149,46 @@ const engine = new Engine(GODOT_CONFIG);
   window.addEventListener('resize', fitCanvas);
   document.addEventListener('fullscreenchange', fitCanvas);
 
+  // In fullscreen the browser takes Escape to leave it, so the page claims the key for the game.
+  // Holding Escape still leaves. Firefox 151 and Safari 26.4 claim it with an option to
+  // requestFullscreen, which Godot calls on the canvas without options, and Chrome and Edge with
+  // navigator.keyboard. Only a browser that knows the option reads it, which tells the page it works.
+  let escapeClaimed = false;
+  let keySeen = -Infinity;
+  const lockOption = { get keyboardLock() { escapeClaimed = true; return 'browser'; } };
+  const requestFullscreen = canvas.requestFullscreen;
+  if (requestFullscreen) {
+    canvas.requestFullscreen = () => requestFullscreen.call(canvas, lockOption);
+  }
+  for (const type of ['keydown', 'keyup']) {
+    window.addEventListener(type, (event) => {
+      if (event.code === 'F11' || event.code === 'Escape') {
+        keySeen = performance.now();
+      }
+    }, true);
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+      navigator.keyboard?.lock?.(['Escape']).then(() => { escapeClaimed = true; }, console.warn);
+      return;
+    }
+    navigator.keyboard?.unlock?.();
+    if (escapeClaimed) {
+      return;
+    }
+    // An older browser leaves on Escape without telling the page, so the page passes the key on. When
+    // F11 left, Firefox still sends its keyup right after, so wait for that before passing on Escape.
+    const left = performance.now();
+    setTimeout(() => {
+      if (keySeen > left - 100) {
+        return;
+      }
+      for (const type of ['keydown', 'keyup']) {
+        canvas.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape', bubbles: true }));
+      }
+    }, 300);
+  });
+
   const megabytes = (bytes) => Math.round(bytes / 1e6);
   engine.startGame({
     onProgress: function (current, total) {
