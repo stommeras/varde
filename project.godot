@@ -99,11 +99,11 @@ map={
 }
 zoom_in={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"device":-1,"keycode":43), Object(InputEventKey,"device":-1,"keycode":61), Object(InputEventKey,"device":-1,"keycode":4194437), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+"events": [Object(InputEventKey,"device":-1,"keycode":43), Object(InputEventKey,"device":-1,"keycode":61), Object(InputEventKey,"device":-1,"keycode":4194437), Object(InputEventKey,"device":-1,"keycode":4194323), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
 }
 zoom_out={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"device":-1,"keycode":45), Object(InputEventKey,"device":-1,"keycode":4194435), Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
+"events": [Object(InputEventKey,"device":-1,"keycode":45), Object(InputEventKey,"device":-1,"keycode":4194435), Object(InputEventKey,"device":-1,"keycode":4194324), Object(InputEventJoypadMotion,"device":-1,"axis":4,"axis_value":1.0)]
 }
 pause={
 "deadzone": 0.2,
