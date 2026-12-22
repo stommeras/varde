@@ -38,9 +38,16 @@ red, the others are darker paper, and the least likely choice is a smaller key i
 ## Controls
 
 WASD or the arrow keys walk, relative to the camera, Shift sprints while held and Space hops. Q and
-E turn the camera, F surveys or reads, the mouse wheel or + and - zoom, M or Tab opens the map,
-Escape pauses and F11 toggles fullscreen. Tests check that every key and button the pause menu
-shows is bound to its action.
+E turn the camera, F surveys or reads, M or Tab opens the map, Escape pauses and F11 toggles
+fullscreen. The mouse wheel, + and - or Page Up and Page Down zoom, in the run and on the map. Tests
+check that every key and button the pause menu shows is bound to its action.
+
+Each notch of a mouse wheel zooms one step. A touchpad sends many small wheel events for one swipe,
+so while they keep coming the zoom steps once every `WheelSteps.REPEAT_MSEC` (`game/wheel_steps.gd`).
+
+In the browser's fullscreen, `game/web_shell.html` claims Escape, so it pauses or closes the map or
+a note as it does in a window. Holding Escape leaves fullscreen. In a browser that can't give the key
+away, Escape leaves fullscreen and the page passes the press on to the game as well.
 
 The game plays with a gamepad in every build, including the web build.
 
@@ -61,8 +68,8 @@ The game plays with a gamepad in every build, including the web build.
 
 ## Map screen
 
-The map (`map/map_screen.gd`) is ink on aged paper at one pixel per cell. It opens as a sheet with
-the run going on behind it on both sides, so the player can walk with it open.
+The map (`map/map_screen.gd`) is ink on aged paper. It opens as a sheet with the run
+going on behind it on both sides, so the player can walk with it open.
 
 - North is always up. The sheet follows the player until they drag it, and keeps its zoom within a
   run.
@@ -70,6 +77,7 @@ the run going on behind it on both sides, so the player can walk with it open.
   the camera looks.
 - A cairn marks each varde the player built, and a smaller hollow one each old varde they found, so
   their own stand out among a line of old ones.
+- A small hull with a leaning mast marks the shipwreck. The run starts beside it, so it always shows.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
 - A list beside the sheet holds the notes read, and a click shows one again with a ring around its
@@ -77,6 +85,8 @@ the run going on behind it on both sides, so the player can walk with it open.
   note's title turns red.
 - Unknown land is blank paper. Seen land is washed toward its ground's color, with the coast, rivers
   and lakes in ink and contour lines, so known land reads apart from unknown.
+- The lines are smooth curves cut at whole pixels, and they stay thin at every zoom
+  (`map/map.gdshader`).
 
 ## End screen
 
@@ -84,7 +94,8 @@ The end screen (`game/end_screen.gd`) reads "Du nådde toppen". The player's map
 real island, both cropped to the main island. Beside them stand the share of the island the player
 saw, the vardes they built, the old vardes they found out of the island's, and the seed. The
 summit's height isn't shown, since every summit stands at 1000 moh. "Lagre kartet" saves the
-player's map as `varde-<seed>.png`, and "Til startskjermen" goes back to the title screen.
+player's map as `varde-<seed>.png`, without the red line of the walk, which only the screen shows.
+"Til startskjermen" goes back to the title screen.
 
 ## Language
 
@@ -99,6 +110,9 @@ names are a `later` idea.
 
 ## Tried and rejected
 
+- **The map at one pixel per cell.** Zoomed in, each cell grew to a block, and cliffs filled in as
+  solid ink.
+- **Map lines with blended edges.** They looked blurry next to the game's pixel art.
 - **The seed field among the title screen's keys.** A gamepad player had to pass it on the way down
   the buttons.
 - **A third press, "Ny øy likevel", to confirm deleting a saved run.** Two deliberate presses past a

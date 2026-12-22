@@ -2,24 +2,23 @@ class_name MapScreen
 extends CanvasLayer
 ## The map screen, a square sheet about 90% of the screen's height with the run still going on both
 ## sides. M opens and closes it, and Escape closes it too. A gamepad pans it with the right stick
-## and zooms it with the triggers. The map is ink on paper at one pixel per cell, drawn by
-## map.gdshader into a 1024×1024 SubViewport, which redraws whenever the player learns new cells.
-## The sheet follows the player until the player drags it, and the mouse wheel or + and - zoom it,
-## and it keeps its zoom between closing and reopening it. North is always up. A red dot shows the
-## player, with a pointer on its edge the way the figure faces and a faint wedge the way the camera
-## looks, and a small cairn shows each varde the player has built. A hollow cairn shows each old
-## varde the player has found, and only those, so a survey doesn't give away a marked way up. God
-## mode shows them all. A list beside the sheet names the notes the player has read, and a click on
-## one shows it again under the list, with a red ring around its cell on the map. Up and down on the
-## D-pad move through the list, so a gamepad reads them too, and the D-pad doesn't walk while it does.
+## and zooms it with the triggers. The map is ink on paper, drawn by map.gdshader at the picture's
+## own resolution, so its lines stay thin at every zoom. The sheet follows the player until the
+## player drags it, and the mouse wheel or + and - zoom it, and it keeps its zoom between closing
+## and reopening it. North is always up. A red dot shows the player, with a pointer on its edge the
+## way the figure faces and a faint wedge the way the camera looks, and a small cairn shows each
+## varde the player has built. A hollow cairn shows each old varde the player has found, and only
+## those, so a survey doesn't give away a marked way up. God mode shows them all. A small hull with
+## a leaning mast shows the wreck the run starts beside. A list beside the sheet names the notes the
+## player has read, and a click on one shows it again under the list, with a red ring around its
+## cell on the map. Up and down on the D-pad move through the list, so a gamepad reads them too, and
+## the D-pad doesn't walk while it does.
 
 const SHADER: Shader = preload("res://map/map.gdshader")
 ## The sheet's side as a share of the screen's height. Raising it covers more of the run.
 const HEIGHT_SHARE: float = 0.9
 ## Screen pixels per map pixel the player can zoom between, in the 960×540 base resolution, after
-## the zoom that fits the whole island on the sheet. Below 1 the map draws with linear filtering, so
-## thin lines blend instead of dropping out, and at 1 and up with nearest filtering, so every cell
-## stays a crisp pixel.
+## the zoom that fits the whole island on the sheet.
 const ZOOMS: Array[float] = [1.0, 2.0, 4.0]
 ## The index in _zooms the map first opens at in a run, 1, the first of ZOOMS. Each run makes its
 ## own map screen, so a new run starts here again.
@@ -48,6 +47,8 @@ const VARDE_SIZE: float = 4.0
 ## Half the width of a found old varde's hollow cairn in screen pixels. Smaller than VARDE_SIZE, so
 ## the player's own vardes stand out among a line of old ones.
 const OLD_VARDE_SIZE: float = 3.0
+## Half the length of the wreck's hull in screen pixels. Raising it covers more of the landing beach.
+const WRECK_SIZE: float = 5.0
 ## Width in screen pixels of the walked path's dashes. At 1 the line vanishes among the contours at
 ## the zoom that fits the island, and at 3 it covers the contours it runs along.
 const PATH_WIDTH: float = 2.0
@@ -70,10 +71,6 @@ var player: Player
 var camera: GameCamera
 var survey: Survey
 var reading: Reading
-var _knowledge: Knowledge
-## The Knowledge.version the map last drew, or -1 to draw on the next frame.
-var _drawn: int = -1
-var _viewport := SubViewport.new()
 var _sheet := ColorRect.new()
 var _frame := ColorRect.new()
 var _view := Control.new()
@@ -97,12 +94,10 @@ var _shown_note: int = -1
 func _ready() -> void:
 	layer = 4
 	hide()
-	_viewport.size = Vector2i(IslandData.SIZE, IslandData.SIZE)
-	_viewport.disable_3d = true
-	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_sheet.size = Vector2(IslandData.SIZE, IslandData.SIZE)
-	_viewport.add_child(_sheet)
-	add_child(_viewport)
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Under the marks, which _view draws itself.
+	_sheet.show_behind_parent = true
+	_view.add_child(_sheet)
 	_frame.color = Ramps.MAP[Ramps.MapPart.INK][0]
 	add_child(_frame)
 	_view.position = Vector2(BORDER, BORDER)
@@ -160,14 +155,14 @@ func _build_list() -> void:
 
 
 ## Draws the map of the island terrain shows from here on. It shares the terrain's grid textures
-## and knowledge rather than building its own copies, which would be another 6 MB.
+## rather than building its own copies, which would be another 6 MB.
 func start(terrain: IslandTerrain) -> void:
-	_knowledge = terrain.knowledge
 	_sheet.material = map_material(terrain)
 
 
-## The material that draws the map of the island terrain shows, as the player knows it, onto a
-## 1024×1024 sheet. The end screen draws its maps with it too.
+## The material that draws the map of the island terrain shows, as the player knows it, onto a sheet
+## of the whole grid. Its zoom parameter is the sheet's pixels per cell, 1 by default. The end screen
+## draws its maps with it too.
 static func map_material(terrain: IslandTerrain) -> ShaderMaterial:
 	var ground: ShaderMaterial = terrain.ground_material()
 	var material := ShaderMaterial.new()
@@ -254,14 +249,9 @@ func _process(delta: float) -> void:
 	if stick != Vector2.ZERO:
 		_follow = false
 		_center += stick * PAN_SPEED * delta / _zooms[_zoom]
-	# The terrain uploads knowledge once a frame, before this node, which comes later in the tree.
 	if player.god != _shown_all:
 		_shown_all = player.god
 		(_sheet.material as ShaderMaterial).set_shader_parameter("show_all", _shown_all)
-		_drawn = -1
-	if _knowledge.version != _drawn:
-		_drawn = _knowledge.version
-		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _notes.get_child_count() != reading.read_notes.size():
 		_list_notes()
 	if _follow:
@@ -320,8 +310,8 @@ func _on_view_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
-	if button.button_index == MOUSE_BUTTON_WHEEL_UP or button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		var step: int = 1 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	var step: int = WheelSteps.step(button)
+	if step != 0:
 		if _follow:
 			_set_zoom(_zoom + step)
 			return
@@ -333,7 +323,6 @@ func _on_view_input(event: InputEvent) -> void:
 
 func _set_zoom(index: int) -> void:
 	_zoom = clampi(index, 0, _zooms.size() - 1)
-	_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _zooms[_zoom] < 1.0 else CanvasItem.TEXTURE_FILTER_NEAREST
 	_pan(Vector2.ZERO)
 
 
@@ -341,6 +330,10 @@ func _set_zoom(index: int) -> void:
 func _pan(by: Vector2) -> void:
 	var half: float = minf(_view.size.x / 2.0 / _zooms[_zoom], IslandData.SIZE / 2.0)
 	_center = (_center + by).clamp(Vector2(half, half), Vector2(IslandData.SIZE - half, IslandData.SIZE - half))
+	_sheet.position = _to_screen(Vector2.ZERO)
+	_sheet.size = Vector2(IslandData.SIZE, IslandData.SIZE) * _zooms[_zoom]
+	if _sheet.material != null:
+		(_sheet.material as ShaderMaterial).set_shader_parameter("zoom", _zooms[_zoom])
 	_view.queue_redraw()
 
 
@@ -355,8 +348,8 @@ func _to_screen(point: Vector2) -> Vector2:
 
 
 func _draw_map() -> void:
-	var corner: Vector2 = _to_screen(Vector2.ZERO)
-	_view.draw_texture_rect(_viewport.get_texture(), Rect2(corner, Vector2(IslandData.SIZE, IslandData.SIZE) * _zooms[_zoom]), false)
+	if reading.wreck >= 0:
+		draw_wreck(_view, _to_screen(IslandData.center(reading.wreck)), 1.0)
 	for cell: int in survey.varde_cells():
 		draw_varde(_view, _to_screen(IslandData.center(cell)), 1.0, Ramps.MAP[Ramps.MapPart.INK][0])
 	# God mode shows the whole island, so it shows every old varde too.
@@ -414,6 +407,20 @@ static func draw_old_varde(canvas: CanvasItem, top: Vector2, scale: float) -> vo
 	cairn.append(cairn[0])
 	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.PAPER][2], 3.0 * scale)
 	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.INK][0], scale)
+
+
+## Draws the shipwreck on canvas as a dark hull with a leaning mast, its deck's middle at deck, scale
+## times the size the map screen draws it.
+static func draw_wreck(canvas: CanvasItem, deck: Vector2, scale: float) -> void:
+	var size: float = WRECK_SIZE * scale
+	var hull := PackedVector2Array([deck + Vector2(-size, 0.0), deck + Vector2(size, 0.0), deck + Vector2(size * 0.5, size * 0.8), deck + Vector2(-size * 0.6, size * 0.8)])
+	var mast := PackedVector2Array([deck, deck + Vector2(size * 0.6, -size * 1.2)])
+	var paper: Color = Ramps.MAP[Ramps.MapPart.PAPER][2]
+	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
+	canvas.draw_polyline(hull + PackedVector2Array([hull[0]]), paper, 3.0 * scale)
+	canvas.draw_polyline(mast, paper, 4.0 * scale)
+	canvas.draw_colored_polygon(hull, ink)
+	canvas.draw_polyline(mast, ink, 1.5 * scale)
 
 
 static func _cairn(top: Vector2, half_width: float) -> PackedVector2Array:

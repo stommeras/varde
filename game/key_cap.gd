@@ -40,6 +40,10 @@ func label() -> String:
 			return "-"
 		KEY_ESCAPE:
 			return tr("KEY_ESCAPE")
+		KEY_PAGEUP:
+			return tr("KEY_PAGEUP")
+		KEY_PAGEDOWN:
+			return tr("KEY_PAGEDOWN")
 	return OS.get_keycode_string(_key)
 
 
