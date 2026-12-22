@@ -19,6 +19,10 @@ extends SceneTree
 ##   pad=<family>   gamepad prompts for xbox, playstation or nintendo, in place of keys
 ##   screen=<name>  pause, map, title or end, in front of the island, or new, the title screen's
 ##                  new-island card
+##   stamina=<x>    the share of stamina left, 0 to 1, as the wait starts. Standing still refills it
+##                  after Stamina.REFILL_DELAY, so pass a short wait to see the bar at x.
+##   move=<how>     walk or sprint to the right of the screen through the wait, as D or Shift and D do,
+##                  so the figure shows side on
 ##   notes=<n>      the first n notes read, the wreck's first. The map screen shows the last of them.
 ##   wait=<s>       seconds to let the view settle before the first frame, 2 by default
 ##   frames=<n>     frames to save, one per rendered frame, 1 by default
@@ -31,9 +35,10 @@ extends SceneTree
 ## It never writes the player's saved run, and it plays muted. On Hyprland its window hides on the
 ## special workspace varde-shot.
 
-const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
-const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "notes", "wait", "frames", "out"]
+const USAGE: String = "usage: godot --path . -s debug/shot.gd -- [seed=<n>] [cell=x,y|start|summit|wreck|peak<n>|varde<n>] [hour=<h>] [zoom=<cells>] [turn=<n>] [wind=<s>] [gust=<s>] [god=1] [glow=<x>] [pad=xbox|playstation|nintendo] [screen=pause|map|title|new|end] [stamina=<x>] [move=walk|sprint] [notes=<n>] [wait=<s>] [frames=<n>] [out=<file.png>]"
+const KEYS: PackedStringArray = ["seed", "cell", "hour", "zoom", "turn", "wind", "gust", "god", "glow", "pad", "screen", "stamina", "move", "notes", "wait", "frames", "out"]
 const SCREENS: PackedStringArray = ["pause", "map", "title", "new", "end"]
+const MOVES: PackedStringArray = ["walk", "sprint"]
 ## The window the frames come from, the project's own size. GameWindow turns it into a 960×540
 ## picture, the frames' size, whatever screen the window lands on.
 const WINDOW := Vector2i(1920, 1080)
@@ -80,6 +85,8 @@ static func parse(args: PackedStringArray) -> Dictionary[String, String]:
 		parsed[key] = arg.substr(key.length() + 1)
 	if parsed.has("screen") and parsed["screen"] not in SCREENS:
 		return {"error": "unknown screen: %s" % parsed["screen"]}
+	if parsed.has("move") and parsed["move"] not in MOVES:
+		return {"error": "unknown move: %s" % parsed["move"]}
 	if parsed.has("pad") and not Gamepad.Family.has(parsed["pad"].to_upper()):
 		return {"error": "unknown pad: %s" % parsed["pad"]}
 	return parsed
@@ -174,6 +181,13 @@ func _set_up(game: Game) -> void:
 	if _args.has("pad"):
 		Gamepad.active = true
 		Gamepad.family = Gamepad.Family[_args["pad"].to_upper()]
+	if _args.has("stamina"):
+		game._player.stamina.level = clampf(float(_args["stamina"]), 0.0, 1.0)
+	if _args.has("move"):
+		Input.action_press("move_right")
+		if _args["move"] == "sprint":
+			Input.action_press("sprint")
+			game._player.stamina.start()
 	var reading: Reading = game._reading
 	for cell: int in game.island.notes.keys().slice(0, int(_args.get("notes", "0"))):
 		reading.read_notes.append(cell)

@@ -5,7 +5,7 @@ extends Control
 ## the bottom face button reads A on Xbox and Steam Deck, a cross on PlayStation and B on Nintendo.
 
 ## The buttons and sticks a PadButton can draw. A is the bottom face button.
-enum Glyph { LEFT_STICK, RIGHT_STICK, DPAD, A, BACK, START, LB, RB, LT, RT }
+enum Glyph { LEFT_STICK, RIGHT_STICK, L3, DPAD, A, BACK, START, LB, RB, LT, RT }
 
 ## Pixels down every glyph, the same as a KeyCap, so they line up with the keys and labels in a row.
 const HEIGHT: int = KeyCap.FACE + KeyCap.DEPTH + 2
@@ -57,6 +57,11 @@ func _draw() -> void:
 			draw_circle(middle, 8.0, rock[0])
 			draw_circle(middle, 7.0, rock[4])
 			_letter("L" if _glyph == Glyph.LEFT_STICK else "R", middle, rock[0])
+		# A flat button without the stick's rim, which left "L3" no room.
+		Glyph.L3:
+			draw_circle(middle, 10.0, rock[0])
+			draw_circle(middle, 9.0, rock[4])
+			_letter("L3", middle, rock[0])
 		Glyph.DPAD:
 			draw_rect(Rect2(7, 0, 7, ROUND), rock[0])
 			draw_rect(Rect2(0, 7, ROUND, 7), rock[0])

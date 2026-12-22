@@ -59,6 +59,7 @@ func _shown_pad(row: Dictionary) -> Array[PadButton.Glyph]:
 
 ## The buttons and axes each glyph stands for, written out from the drawings, apart from the menu's list.
 const GLYPH_BUTTONS: Dictionary = {
+	PadButton.Glyph.L3: [JOY_BUTTON_LEFT_STICK],
 	PadButton.Glyph.DPAD: [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT],
 	PadButton.Glyph.A: [JOY_BUTTON_A],
 	PadButton.Glyph.BACK: [JOY_BUTTON_BACK],

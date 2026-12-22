@@ -27,6 +27,9 @@ const BOB: float = 0.1
 ## Radians the body leans forward from the feet at full walking speed. Raising it makes the figure
 ## push harder into its walk.
 const LEAN: float = 0.12
+## Radians of lean on top of LEAN for each full walking speed past it, at a sprint. Raising it makes a
+## sprint push harder forward.
+const SPRINT_LEAN: float = 0.3
 ## World units from a hip to its knee, and from the knee to the ankle at the middle of the boot.
 ## A share of HEIGHT, so the legs scale with the figure. Changing the share alone would lift the
 ## feet off the ground or sink them, since the hips stay where they are.
@@ -119,15 +122,16 @@ func face(direction: Vector2) -> void:
 
 
 ## Poses the limbs for walked cells into the walk cycle at pace, the share of full walking speed.
-## Limbs swing, the body bobs and leans by pace, so a figure easing to a stop settles. A walked of 0
-## stands still.
+## Limbs swing, the body bobs and leans by pace, so a figure easing to a stop settles. A pace past 1,
+## a sprint, leans further. A walked of 0 stands still.
 func walk(walked: float, pace: float = 1.0) -> void:
 	var phase: float = walked / CELLS_PER_CYCLE * TAU
 	# Every pose in the cycle has a leg in the air or a knee bent, so standing still is its own pose.
-	var amount: float = 0.0 if walked == 0.0 else clampf(pace, 0.0, 1.0)
+	var standing: bool = walked == 0.0
+	var amount: float = 0.0 if standing else clampf(pace, 0.0, 1.0)
 	# The legs are furthest apart, and the hips lowest, at sin(phase) = ±1, once per step.
 	_body.position.y = -BOB * absf(sin(phase)) * amount
-	_lean = LEAN * amount
+	_lean = LEAN * amount + SPRINT_LEAN * (0.0 if standing else maxf(pace - 1.0, 0.0))
 	_turn()
 	for side: int in 2:
 		# The two sides swing half a cycle apart, and each arm against the leg on its own side.

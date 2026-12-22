@@ -9,6 +9,10 @@ extends Node3D
 ## 100 to 200 cells, felt slow, and at 6 the figure, about 1.5 units tall, crossed four of its own
 ## heights a second and looked like it was sprinting.
 const SPEED: float = 5.0
+## Speed while sprinting, a multiple of SPEED. It stacks on Walkability.speed(), so a sprint through
+## a deep river is still slower than one on land. Raising it crosses known land faster and drains
+## no faster, so a full bar carries the player further.
+const SPRINT: float = 1.6
 ## Seconds the player takes to reach full speed from standing, and to stop again. Raising it gives
 ## the figure more weight and makes it slide further after the key comes up. At 0 it starts and
 ## stops dead, which made it float.
@@ -79,6 +83,13 @@ var _sight_task: int = -1
 var _sight_cells := PackedInt32Array()
 ## The way the figure faces, x east and y south, for the map's arrow.
 var facing_direction: Vector2 = Vector2.DOWN
+## How long the player can sprint. The game ends a sprint when the map, a note or the pause menu
+## opens.
+var stamina := Stamina.new()
+## True while a sprint started from the gamepad's L3, which toggles it on until the player stops or
+## the bar runs dry. Shift sprints only while held. A press while standing waits for the first step.
+var _sprint_toggled: bool = false
+var _stamina_bar := StaminaBar.new()
 ## The way the player has walked this run, for the map. Walks the game makes, such as up to a top
 ## before a survey, and god mode's fast travel count too.
 var walked_path := WalkedPath.new()
@@ -90,6 +101,7 @@ func _ready() -> void:
 	_figure.ground = func(offset: Vector2) -> float:
 		return height_at(_island, grid_position + offset) - height_at(_island, grid_position)
 	add_child(_figure)
+	add_child(_stamina_bar)
 	# Hidden until place() puts it on an island, so it doesn't stand at the grid's corner meanwhile.
 	visible = false
 
@@ -127,6 +139,16 @@ func resume(at: Vector2, facing: Vector2, path: PackedVector2Array) -> void:
 	_update_position(1.0)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("sprint") or frozen:
+		return
+	_sprint_toggled = event is InputEventJoypadButton
+	if _sprint_toggled and stamina.sprinting:
+		stamina.stop()
+	else:
+		stamina.start()
+
+
 func _process(delta: float) -> void:
 	if _island == null:
 		return
@@ -135,11 +157,17 @@ func _process(delta: float) -> void:
 	if dpad_walks:
 		input = (input + Input.get_vector("dpad_left", "dpad_right", "dpad_up", "dpad_down")).limit_length(1.0)
 	var direction: Vector2 = steer if frozen else walk_direction(input, camera.heading)
+	# Polling Shift instead of waiting for its release also ends a sprint whose release came while the
+	# game was paused, when the player takes no input.
+	var stopping: bool = direction == Vector2.ZERO and _velocity != Vector2.ZERO
+	if frozen or (stopping if _sprint_toggled else not Input.is_action_pressed("sprint")):
+		stamina.stop()
 	# God mode flies over the water, so it ignores the ground's speed and doesn't sink.
 	var wading: float = 0.0 if god else Walkability.wading(_island, _cell(grid_position))
 	var ground: float = lerpf(1.0, Walkability.WADE_SPEED, wading)
 	_sink = lerpf(_sink, wading * WADE_SINK, 1.0 - exp(-delta / SINK_SECONDS))
-	_velocity = _velocity.move_toward(direction * SPEED * ground, SPEED / maxf(EASE_SECONDS, 0.001) * step)
+	var top_speed: float = SPEED * ground * (SPRINT if stamina.sprinting else 1.0)
+	_velocity = _velocity.move_toward(direction * top_speed, SPEED / maxf(EASE_SECONDS, 0.001) * step)
 	if _velocity != Vector2.ZERO and (not frozen or steer != Vector2.ZERO):
 		# The way it moves, not the keys, so a turn doesn't slide the figure backward while it eases.
 		face(Vector2.from_angle(facing(_velocity) * PI / 4.0))
@@ -157,12 +185,14 @@ func _process(delta: float) -> void:
 		_walked = 0.0
 	else:
 		_walked += moved.distance_to(grid_position)
+	stamina.update(step, moved != grid_position)
 	grid_position = moved
 	walked_path.record(grid_position)
 	# The camera keeps catching up on height after the player stops, so this runs every frame.
 	_update_position(1.0 - exp(-delta / CAMERA_LAG))
 	_update_sight()
 	_figure.walk(_walked, _velocity.length() / SPEED)
+	_stamina_bar.show_level(stamina.level, camera.unproject_position(position), delta)
 	_figure.lamp.lit = _night()
 
 
