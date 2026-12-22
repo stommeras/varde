@@ -8,10 +8,11 @@ extends CanvasLayer
 ## and reopening it. North is always up. A red dot shows the player, with a pointer on its edge the
 ## way the figure faces and a faint wedge the way the camera looks, and a small cairn shows each
 ## varde the player has built. A hollow cairn shows each old varde the player has found, and only
-## those, so a survey doesn't give away a marked way up. God mode shows them all. A list beside the
-## sheet names the notes the player has read, and a click on one shows it again under the list, with
-## a red ring around its cell on the map. Up and down on the D-pad move through the list, so a
-## gamepad reads them too, and the D-pad doesn't walk while it does.
+## those, so a survey doesn't give away a marked way up. God mode shows them all. A small hull with
+## a leaning mast shows the wreck the run starts beside. A list beside the sheet names the notes the
+## player has read, and a click on one shows it again under the list, with a red ring around its
+## cell on the map. Up and down on the D-pad move through the list, so a gamepad reads them too, and
+## the D-pad doesn't walk while it does.
 
 const SHADER: Shader = preload("res://map/map.gdshader")
 ## The sheet's side as a share of the screen's height. Raising it covers more of the run.
@@ -46,6 +47,8 @@ const VARDE_SIZE: float = 4.0
 ## Half the width of a found old varde's hollow cairn in screen pixels. Smaller than VARDE_SIZE, so
 ## the player's own vardes stand out among a line of old ones.
 const OLD_VARDE_SIZE: float = 3.0
+## Half the length of the wreck's hull in screen pixels. Raising it covers more of the landing beach.
+const WRECK_SIZE: float = 5.0
 ## Width in screen pixels of the walked path's dashes. At 1 the line vanishes among the contours at
 ## the zoom that fits the island, and at 3 it covers the contours it runs along.
 const PATH_WIDTH: float = 2.0
@@ -345,6 +348,8 @@ func _to_screen(point: Vector2) -> Vector2:
 
 
 func _draw_map() -> void:
+	if reading.wreck >= 0:
+		draw_wreck(_view, _to_screen(IslandData.center(reading.wreck)), 1.0)
 	for cell: int in survey.varde_cells():
 		draw_varde(_view, _to_screen(IslandData.center(cell)), 1.0, Ramps.MAP[Ramps.MapPart.INK][0])
 	# God mode shows the whole island, so it shows every old varde too.
@@ -402,6 +407,20 @@ static func draw_old_varde(canvas: CanvasItem, top: Vector2, scale: float) -> vo
 	cairn.append(cairn[0])
 	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.PAPER][2], 3.0 * scale)
 	canvas.draw_polyline(cairn, Ramps.MAP[Ramps.MapPart.INK][0], scale)
+
+
+## Draws the shipwreck on canvas as a dark hull with a leaning mast, its deck's middle at deck, scale
+## times the size the map screen draws it.
+static func draw_wreck(canvas: CanvasItem, deck: Vector2, scale: float) -> void:
+	var size: float = WRECK_SIZE * scale
+	var hull := PackedVector2Array([deck + Vector2(-size, 0.0), deck + Vector2(size, 0.0), deck + Vector2(size * 0.5, size * 0.8), deck + Vector2(-size * 0.6, size * 0.8)])
+	var mast := PackedVector2Array([deck, deck + Vector2(size * 0.6, -size * 1.2)])
+	var paper: Color = Ramps.MAP[Ramps.MapPart.PAPER][2]
+	var ink: Color = Ramps.MAP[Ramps.MapPart.INK][0]
+	canvas.draw_polyline(hull + PackedVector2Array([hull[0]]), paper, 3.0 * scale)
+	canvas.draw_polyline(mast, paper, 4.0 * scale)
+	canvas.draw_colored_polygon(hull, ink)
+	canvas.draw_polyline(mast, ink, 1.5 * scale)
 
 
 static func _cairn(top: Vector2, half_width: float) -> PackedVector2Array:
