@@ -118,16 +118,21 @@ static func _mend(data: IslandData, cell: int, reached: PackedByteArray) -> int:
 ## reached. It skips the corner rules, so it takes about half as long.
 static func _flood(data: IslandData, start: int) -> PackedByteArray:
 	var size: int = IslandData.SIZE
+	var height: PackedFloat32Array = data.height
+	var lake: PackedByteArray = data.lake
+	var cliff: PackedByteArray = data.cliff
+	var edges := PackedInt32Array([-1, 1, -size, size])
 	var reached := PackedByteArray()
-	reached.resize(data.height.size())
+	reached.resize(height.size())
 	reached[start] = 1
 	var queue := PackedInt32Array([start])
 	var head: int = 0
 	while head < queue.size():
 		var cell: int = queue[head]
 		head += 1
-		for next: int in [cell - 1, cell + 1, cell - size, cell + size]:
-			if reached[next] == 0 and not Walkability.blocked(data, next):
+		for edge: int in edges:
+			var next: int = cell + edge
+			if reached[next] == 0 and cliff[next] == 0 and lake[next] == 0 and height[next] > 0.0:
 				reached[next] = 1
 				queue.append(next)
 	return reached

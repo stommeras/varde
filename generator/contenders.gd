@@ -125,9 +125,11 @@ static func rescale(data: IslandData, rng: RandomNumberGenerator) -> PackedInt32
 		scales.append(a * k)
 		offsets.append(a * saddle * (1.0 - k) + b)
 
+	var height: PackedFloat32Array = data.height
 	for i: int in owner.size():
 		if owner[i] != -1:
-			data.height[i] = data.height[i] * scales[owner[i]] + offsets[owner[i]]
+			height[i] = height[i] * scales[owner[i]] + offsets[owner[i]]
+	data.height = height
 	return contenders
 
 
@@ -135,8 +137,11 @@ static func rescale(data: IslandData, rng: RandomNumberGenerator) -> PackedInt32
 ## alike, as the player's steps do.
 static func _massif(data: IslandData, top: int, saddle: float) -> PackedInt32Array:
 	var size: int = IslandData.SIZE
+	var offsets := PackedInt32Array([-size - 1, -size, -size + 1, -1, 1, size - 1, size, size + 1])
+	var height: PackedFloat32Array = data.height
+	var main_island: PackedByteArray = data.main_island
 	var seen := PackedByteArray()
-	seen.resize(data.height.size())
+	seen.resize(height.size())
 	seen[top] = 1
 	var cells := PackedInt32Array([top])
 	var head: int = 0
@@ -144,8 +149,9 @@ static func _massif(data: IslandData, top: int, saddle: float) -> PackedInt32Arr
 		var i: int = cells[head]
 		head += 1
 		# Land never reaches the grid's edge, so a land cell's neighbors are always on the grid.
-		for n: int in [i - size - 1, i - size, i - size + 1, i - 1, i + 1, i + size - 1, i + size, i + size + 1]:
-			if seen[n] == 0 and data.main_island[n] == 1 and data.height[n] > saddle:
+		for offset: int in offsets:
+			var n: int = i + offset
+			if seen[n] == 0 and main_island[n] == 1 and height[n] > saddle:
 				seen[n] = 1
 				cells.append(n)
 	return cells

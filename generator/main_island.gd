@@ -30,11 +30,23 @@ static func generate(height: PackedFloat32Array) -> PackedByteArray:
 			var i: int = queue[head]
 			head += 1
 			var x: int = i % size
-			for next: int in [i - 1 if x > 0 else -1, i + 1 if x < size - 1 else -1, i - size, i + size]:
-				if next >= 0 and next < cells and area[next] == 0 and height[next] > 0.0:
-					area[next] = areas
-					queue[tail] = next
-					tail += 1
+			# Written out, since a loop over an array of the four builds the array for every cell.
+			if x > 0 and area[i - 1] == 0 and height[i - 1] > 0.0:
+				area[i - 1] = areas
+				queue[tail] = i - 1
+				tail += 1
+			if x < size - 1 and area[i + 1] == 0 and height[i + 1] > 0.0:
+				area[i + 1] = areas
+				queue[tail] = i + 1
+				tail += 1
+			if i >= size and area[i - size] == 0 and height[i - size] > 0.0:
+				area[i - size] = areas
+				queue[tail] = i - size
+				tail += 1
+			if i + size < cells and area[i + size] == 0 and height[i + size] > 0.0:
+				area[i + size] = areas
+				queue[tail] = i + size
+				tail += 1
 		if tail > largest_size:
 			largest = areas
 			largest_size = tail
@@ -42,5 +54,6 @@ static func generate(height: PackedFloat32Array) -> PackedByteArray:
 	var mask := PackedByteArray()
 	mask.resize(cells)
 	for i: int in cells:
-		mask[i] = 1 if area[i] == largest else 0
+		if area[i] == largest:
+			mask[i] = 1
 	return mask

@@ -33,8 +33,13 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 	var shore := PackedInt32Array()
 	var distances := PackedFloat32Array()
 	var farthest: float = 0.0
-	for cell: int in data.height.size():
-		if _landable(data, cell) and _touches_sea(data, cell):
+	# find() skips to the next beach cell natively, so the loop never looks at the other ground.
+	var cell: int = -1
+	while true:
+		cell = data.material.find(Ramps.Terrain.BEACH, cell + 1)
+		if cell < 0:
+			break
+		if _touches_sea(data, cell) and _landable(data, cell):
 			var distance: float = IslandData.center(cell).distance_to(summit)
 			shore.append(cell)
 			distances.append(distance)

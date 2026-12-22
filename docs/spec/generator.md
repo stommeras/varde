@@ -9,6 +9,9 @@ design targets. Each step's file in `generator/` starts with a comment on how it
   seeded in a fixed order, so retuning one step leaves the noise of the later steps as it was.
 - The generator holds no nodes and writes packed arrays into `IslandData`, so it runs on a
   background thread behind the loading screen.
+- A loop where no cell depends on another cell's result runs in bands of rows on the engine's worker
+  threads (`generator/bands.gd`). A loop that draws random numbers stays on one thread, since the
+  order of the draws decides the island.
 - The largest connected land area is the main island. Islets off its coast are scenery the player
   can see but not reach, and the stats, peaks, vardes and points of interest use only the main
   island.

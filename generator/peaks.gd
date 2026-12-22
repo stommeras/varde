@@ -4,7 +4,7 @@ extends RefCounted
 ## The cells are visited from the highest down, and each joins the land above it. Two separate
 ## groups meeting at a cell means that cell is the saddle between them, and the lower group's
 ## peak rises from it by the difference in height. This is the standard union-find way to get
-## prominence, and it needs one sort and one pass over the main island.
+## prominence, and it needs one sort and one pass over the main island's high ground.
 
 ## The least prominence a peak needs, as a share of the summit's height. Lowering it adds small
 ## knolls, raising it keeps only the big mountains. SPEC.md aims for 5 to 10 peaks per island. The
@@ -22,11 +22,10 @@ const HEIGHT_STEPS: float = 1073741824.0
 ## Bits the cell index takes in the sort key, enough for IslandData.SIZE squared cells. The height
 ## goes above them, so the sort puts the highest cell last.
 const INDEX_BITS: int = 20
-
-## The eight neighbors as column and row offsets. Land never reaches the grid's edge, so a land
-## cell's neighbors are always on the grid.
-const NEIGHBOR_X: Array[int] = [-1, 0, 1, -1, 1, -1, 0, 1]
-const NEIGHBOR_Y: Array[int] = [-1, -1, -1, 0, 0, 1, 1, 1]
+## Cells above this height, where the summit is 1.0, are sorted and joined first. The groups with a
+## tall enough top have mostly joined by here, and then the land below is never sorted. It changes only
+## how long the step takes.
+const FIRST_HEIGHT: float = 0.25
 
 
 ## Every peak of the main island with at least MIN_PROMINENCE times the summit's height of
@@ -34,17 +33,25 @@ const NEIGHBOR_Y: Array[int] = [-1, -1, -1, 0, 0, 1, 1, 1]
 static func generate(height: PackedFloat32Array, main_island: PackedByteArray) -> Array[Peak]:
 	var size: int = IslandData.SIZE
 	var keys := PackedInt64Array()
+	var low_keys := PackedInt64Array()
 	for i: int in height.size():
 		if main_island[i] == 1:
-			keys.append((int(height[i] * HEIGHT_STEPS) << INDEX_BITS) | i)
+			if height[i] >= FIRST_HEIGHT:
+				keys.append((int(height[i] * HEIGHT_STEPS) << INDEX_BITS) | i)
+			else:
+				low_keys.append((int(height[i] * HEIGHT_STEPS) << INDEX_BITS) | i)
 	var peaks: Array[Peak] = []
+	if keys.is_empty():
+		keys = low_keys
+		low_keys = PackedInt64Array()
 	if keys.is_empty():
 		return peaks
 	# Packed keys sort natively, which is far faster than a Callable sort over the cells.
 	keys.sort()
+	var summit: int = keys[-1] & ((1 << INDEX_BITS) - 1)
 	var cell_mask: int = (1 << INDEX_BITS) - 1
-	var min_prominence: float = MIN_PROMINENCE * height[keys[-1] & cell_mask]
-	var min_height: float = MIN_HEIGHT * height[keys[-1] & cell_mask]
+	var min_prominence: float = MIN_PROMINENCE * height[summit]
+	var min_height: float = MIN_HEIGHT * height[summit]
 
 	# -1 is a cell not visited yet. A visited cell points at another cell of its group, and a
 	# group's root points at itself.
@@ -55,17 +62,34 @@ static func generate(height: PackedFloat32Array, main_island: PackedByteArray) -
 	var top := PackedInt32Array()
 	top.resize(height.size())
 
-	for k: int in range(keys.size() - 1, -1, -1):
+	# Groups whose top is at least min_height. Below that height no new one appears, so once a
+	# single one is left, no group that joins it can be a peak.
+	var tall: int = 0
+	var offsets := PackedInt32Array([-size - 1, -size, -size + 1, -1, 1, size - 1, size, size + 1])
+	var k: int = keys.size()
+	while true:
+		if k == 0:
+			if low_keys.is_empty():
+				break
+			keys = low_keys
+			low_keys = PackedInt64Array()
+			keys.sort()
+			k = keys.size()
+		k -= 1
 		var cell: int = keys[k] & cell_mask
+		if height[cell] >= min_height:
+			tall += 1
+		elif tall == 1:
+			break
 		parent[cell] = cell
 		top[cell] = cell
-		var x: int = cell % size
-		var y: int = cell / size
-		for n: int in 8:
-			var next: int = (y + NEIGHBOR_Y[n]) * size + x + NEIGHBOR_X[n]
-			if parent[next] == -1:
+		# The root of the group cell is in.
+		var a: int = cell
+		# Land never reaches the grid's edge, so a land cell's neighbors are always on the grid.
+		for offset: int in offsets:
+			var next: int = cell + offset
+			if parent[next] == -1 or parent[next] == a:
 				continue
-			var a: int = _find(parent, cell)
 			var b: int = _find(parent, next)
 			if a == b:
 				continue
@@ -79,9 +103,11 @@ static func generate(height: PackedFloat32Array, main_island: PackedByteArray) -
 			var prominence: float = height[top[loser]] - height[cell]
 			if prominence >= min_prominence and height[top[loser]] >= min_height:
 				peaks.append(Peak.new(top[loser], height[top[loser]], prominence))
+			if height[top[loser]] >= min_height:
+				tall -= 1
 			parent[loser] = winner
-	# One group is left, topped by the summit, which rises from the sea.
-	var summit: int = keys[-1] & cell_mask
+			a = winner
+	# The group that is left is topped by the summit, which rises from the sea.
 	peaks.append(Peak.new(summit, height[summit], height[summit]))
 	peaks.sort_custom(func(a: Peak, b: Peak) -> bool: return a.height > b.height or (a.height == b.height and a.cell < b.cell))
 	return peaks

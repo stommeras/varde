@@ -11,13 +11,14 @@ signal loaded(island: IslandData, meshes: Array[ArrayMesh], msec: int)
 ## off the pause menu and type back in. Six digits still give a million islands.
 const RANDOM_SEEDS: int = 1000000
 
-## Milliseconds each step took for seed "varde" on a desktop, in the order the steps run, with the
-## terrain mesh last. The bar fills by these, and within a step by the time since it started, up to
-## its share, so it moves on through the long erosion step. Only the shares matter, so a slower
-## machine fills the bar at the same places, just later.
+## Milliseconds each step took for seed 2 in the web build on a desktop, in the order the steps run,
+## with the terrain mesh last. The bar fills by these, and within a step by the time since it started,
+## up to its share, so it moves on through the long steps. Only the shares matter, so a slower machine
+## fills the bar at the same places, just later.
 const STEP_MSEC: Dictionary[String, int] = {
-	"height": 1130, "erosion": 1560, "crags": 310, "moisture": 330, "material": 180,
-	"main_island": 260, "peaks": 600, "rivers": 430, "contenders": 800, "start": 900, "ways_up": 1780, "features": 420, "route": 200, "notes": 15, "trees": 300, "mesh": 460,
+	"height": 750, "erosion": 870, "crags": 130, "moisture": 150, "material": 90, "main_island": 210,
+	"peaks": 270, "rivers": 840, "contenders": 390, "start": 410, "ways_up": 990, "features": 200,
+	"route": 210, "notes": 20, "trees": 170, "mesh": 380,
 }
 
 ## True keeps the cover hidden, for an island the player isn't waiting for.
