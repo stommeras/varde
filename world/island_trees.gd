@@ -25,6 +25,12 @@ const LEAN: float = 0.08
 const LINE_SIZE: float = 0.5
 ## World units the trunk reaches below the foot, so a tree on a slope doesn't stand on one edge.
 const SINK: float = 0.3
+## Times the meshes' own height and width that every tree stands. A spruce mesh is 2.6 to 3.4 units
+## tall, about twice the figure, and at 1 the forest read as bushes beside it. At 1.7 a spruce is
+## about 3.4 figures tall. Raising them hides more of the ground and the figure, so lower
+## Trees.FOREST_SHARE and Trees.STAND_MAX with them.
+const HEIGHT: float = 1.7
+const WIDTH: float = 1.3
 ## World units of the camera's view over 540 pixels of height, over which the trees dither out as it pulls
 ## back, and past which they don't draw at all. At the far end a spruce is about two pixels across, and
 ## drawing every tree on the island there cost 4 ms a frame on an RTX 3060 Ti in Compatibility. The
@@ -70,7 +76,7 @@ func show_island(island: IslandData, terrain: ShaderMaterial) -> void:
 		if kind == Trees.Kind.MOUNTAIN_BIRCH:
 			var up: float = inverse_lerp(Trees.MOUNTAIN_M, Trees.TREE_LINE_M, IslandData.meters(island.height[cell]))
 			size *= lerpf(1.0, LINE_SIZE, clampf(up, 0.0, 1.0))
-		var basis := Basis.from_euler(Vector3(rng.randf_range(-LEAN, LEAN), rng.randf() * TAU, rng.randf_range(-LEAN, LEAN))).scaled(Vector3.ONE * size)
+		var basis := Basis.from_euler(Vector3(rng.randf_range(-LEAN, LEAN), rng.randf() * TAU, rng.randf_range(-LEAN, LEAN))).scaled(Vector3(WIDTH, HEIGHT, WIDTH) * size)
 		var foot := Vector3(at.x, Player.height_at(island, at), at.y)
 		var key: int = ((cell / IslandData.SIZE / REGION) * regions + (cell % IslandData.SIZE) / REGION) * 64 + kind * VARIANTS + variant
 		if not buffers.has(key):

@@ -157,8 +157,9 @@ One run is saved at a time (`game/run_save.gd`). The seed rebuilds the island, s
 only what the player did on it. The game saves on quitting, closing the window or leaving the tab,
 after each note and survey, and every `Game.SAVE_SECONDS`, since a browser tab can close without
 warning. A survey under way isn't saved. Building the varde on the summit or starting a new island
-deletes the save. A save whose peaks and old vardes don't match the island its seed builds is
-ignored, so a generator change doesn't put the player's vardes on the wrong peaks.
+deletes the save. The save holds a hash of the island's ground and old vardes
+(`RunSave.fingerprint()`), and it is ignored when the island its seed builds no longer matches, so a
+generator change ends the saved run instead of putting the player and their finds in wrong places.
 
 ## Tried and rejected
 

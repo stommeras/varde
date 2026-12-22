@@ -29,8 +29,8 @@ static func generate(island_seed: int, on_step: Callable = Callable()) -> Island
 	data.main_island = MainIsland.generate(data.height)
 	started = _record(data, "main_island", started, on_step)
 	# The peaks come before the rivers, which keep their springs off the tops. A lake fills a pit
-	# only up to the lowest cell of its rim, so it moves no top and no saddle, and the rivers leave
-	# the peaks as they were.
+	# only up to the lowest cell of its rim, so it moves no top and no saddle. A river's bed cuts the
+	# ground around it down by a unit or two, never a top, and the contenders step finds the peaks again.
 	data.peaks = Peaks.generate(data.height, data.main_island)
 	started = _record(data, "peaks", started, on_step)
 	# Its own generator too, so moving the springs leaves the steps after it as they were.

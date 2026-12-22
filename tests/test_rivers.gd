@@ -12,7 +12,10 @@ func test_every_river_reaches_the_sea() -> void:
 		for r: int in data.rivers.size():
 			var path: PackedInt32Array = data.rivers[r]
 			var spring: int = path[0]
-			expect(data.height[spring] >= Rivers.SPRING_HEIGHT and data.main_island[spring] == 1,
+			# A spring can lie in the bed of a wide river beside it, which sinks it below the ground it
+			# was picked on.
+			var sunk: float = (Rivers.SINK + Rivers.SINK_WIDE * Rivers.MAX_RADIUS) / Walkability.SUMMIT_UNITS
+			expect(data.height[spring] >= Rivers.SPRING_HEIGHT - sunk and data.main_island[spring] == 1,
 				"seed %d: river %d starts at height %f" % [island_seed, r, data.height[spring]])
 			for peak: Peak in data.peaks:
 				var apart: float = Vector2(spring % size, spring / size).distance_to(Vector2(peak.cell % size, peak.cell / size))
@@ -57,6 +60,44 @@ func test_depth_and_flow_follow_the_rivers() -> void:
 				var flow := Vector2(data.river_flow[a * 2] - 127, data.river_flow[a * 2 + 1] - 127) / 127.0
 				# Smoothing over a bend turns the flow, but never against the river.
 				expect(flow.dot(way) > 0.0, "seed %d: river %d runs upstream at step %d" % [island_seed, r, k])
+
+
+## A river's water lies in a bed below its banks, never runs uphill, and stays above the sea on land.
+func test_rivers_run_downhill_in_beds() -> void:
+	# Cells below a spring or a lake over which the bed eases down, which the banks don't count for.
+	const EASE_CELLS: int = 12
+	var size: int = IslandData.SIZE
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		var uphill: int = 0
+		var sunken: int = 0
+		var inland: int = 0
+		for path: PackedInt32Array in data.rivers:
+			var running: int = 0
+			for k: int in range(1, path.size()):
+				uphill += int(data.height[path[k]] > data.height[path[k - 1]] + 1e-6)
+				var i: int = path[k]
+				# Close to the sea the bed rises to meet it.
+				running = 0 if data.lake[i] == 1 else running + 1
+				if running <= EASE_CELLS or data.height[i] < 0.02:
+					continue
+				# The ground two cells past the water on both sides, at right angles to the river.
+				var across := Vector2(127 - data.river_flow[i * 2 + 1], data.river_flow[i * 2] - 127).normalized()
+				if across == Vector2.ZERO:
+					continue
+				inland += 1
+				var banks: float = 0.0
+				for side: float in [-1.0, 1.0]:
+					var out: Vector2 = IslandData.center(i)
+					while data.fresh_water[IslandData.index(int(out.x), int(out.y))] == 1:
+						out += across * side
+					out += across * side * 2.0
+					banks += data.height[IslandData.index(int(out.x), int(out.y))] / 2.0
+				sunken += int(banks > data.height[i] + 0.5 / Walkability.SUMMIT_UNITS)
+		expect(uphill == 0, "seed %d: %d river cells run uphill" % [island_seed, uphill])
+		# A river along a hillside has ground below it on one side. Painted on the ground's own height,
+		# rivers scored about 0.44 on seeds 1 and 5, and in beds they score 0.85 to 0.92.
+		expect(sunken > inland * 0.7, "seed %d: only %d of %d river cells lie below their banks" % [island_seed, sunken, inland])
 
 
 ## A river that reaches the sea runs into it as moving water and its current carries on past the

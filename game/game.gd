@@ -48,6 +48,8 @@ var _loaded: bool = false
 ## The wreck and the old vardes that still wait for the fog over them to clear, and their cells.
 var _fogged: Array[Node3D] = []
 var _fogged_cells := PackedInt32Array()
+## RunSave.fingerprint() of the island, which every save holds.
+var _island_print: int = 0
 ## The run's stats, recorded when the player ends the run on the summit, or null before.
 var stats: RunStats
 var _fade := ColorRect.new()
@@ -171,6 +173,7 @@ func _hide_in_fog(thing: Node3D, cell: int) -> void:
 
 func _on_loaded(loaded_island: IslandData, loaded_meshes: Array[ArrayMesh], _msec: int) -> void:
 	island = loaded_island
+	_island_print = RunSave.fingerprint(loaded_island)
 	_terrain.show_island(loaded_meshes, loaded_island)
 	_player.place(loaded_island, loaded_island.start)
 	if loaded_island.wreck >= 0:
@@ -223,8 +226,7 @@ func _save() -> void:
 		return
 	var to := RunSave.new()
 	to.island_seed = island.island_seed
-	to.peak_count = island.peaks.size()
-	to.varde_count = island.vardes.size()
+	to.island_print = _island_print
 	to.levels = _terrain.knowledge.levels
 	to.hour = _sun.hour
 	to.position = _player.grid_position

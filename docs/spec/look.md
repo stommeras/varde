@@ -74,6 +74,10 @@ gentle ground read as a hole.
 - Rivers and lakes darken from the bank toward the middle, so a wide river reads as deep and a
   stream stays light. On rivers the crests streak downstream, so a river reads as moving water.
   Rivers run over cliffs as waterfalls, and lakes are flat.
+- A darker strip of ground lines rivers and lakes, as wet earth cut by the water. The banks are too
+  low to shade much on their own, and without it the water reads as painted on the ground.
+- A river's dark middle fades to the light shallows at the coast, so a wide mouth doesn't end in a
+  hard edge.
 - A river's current runs on into the sea past its mouth, `Rivers.PLUME_CELLS` cells, and the surf
   thins out where it runs, so the coast's foam doesn't close the mouth and the river doesn't look
   dammed.
@@ -114,9 +118,11 @@ them.
 - A zone ring floats over a survey zone's edge, light in the middle and dark at the edges, so it
   shows against snow and rock. Its middle pulses and blooms. The summit's ring is gold.
 - Trees (`world/island_trees.gd`) are spruce in the forest, lone birches on grass and marsh, and
-  mountain birch above the forest, sparser on bare rock (`Trees.MOUNTAIN_ROCK`). They sway with the
-  wind and don't block line of sight or walking. As the camera pulls far back they dither out, where
-  a spruce would be a couple of pixels across.
+  mountain birch above the forest, sparser on bare rock (`Trees.MOUNTAIN_ROCK`). A spruce stands
+  about 3.4 figures tall (`IslandTrees.HEIGHT`), so the forest towers over the player, and the
+  stands leave glades between them so the ground and the figure still show. They sway with the wind
+  and don't block line of sight or walking. As the camera pulls far back they dither out, where a
+  spruce would be a couple of pixels across.
 - Ground details (`world/ground_details.gd`) are tufts, flowers, stones, shrubs, reeds, pebbles and
   driftwood, so walking shows the ground passing. The GPU places them from a hash of the cell, so
   generation takes no longer. They take light through the ramps like the terrain, cast no shadows,
@@ -200,6 +206,8 @@ in its paragraphs was tiring to read.
   looked like a strange dream. Fog behind known land let known land and objects show through a
   fogged mountain, and the mountain's shadow fell with nothing on screen casting it.
 - **Ground details on thinning fog.** Sharp sprites on the fog looked pasted on.
+- **Spruce twice the figure's height.** The forest read as bushes. Taller trees at the same density
+  closed the canopy over the ground, so the stands thinned as the trees grew.
 - **Billboard trees.** Every other upright thing is a lit mesh that casts a sun shadow, and a card
   facing the camera would cast a flat strip or none.
 - **A sprite figure.** A billboard of 10×16 pixels had single-pixel arms and legs. A 2D sprite drawn
