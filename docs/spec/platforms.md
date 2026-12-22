@@ -41,6 +41,8 @@ code comments at each one say why.
 - HDR 2D stays off, since it added a second sRGB curve.
 - The sun's shadow normal bias is raised, since the default drew shadow acne on sunlit slopes in
   Compatibility (`world/sun.gd`).
+- The sun's shadow map reaches `Sun.SHADOW_REACH` toward the sun in Compatibility, since the default
+  broke up far mountains' shadows as the camera moved, and lakes flashed (`world/sun.gd`).
 - The terrain's shadow copy pushes `VERTEX` in view space, since Compatibility ignores `POSITION` in
   the shadow pass (`world/terrain_shadow.gdshader`).
 - Compatibility adds a shadowed light's pass after both passes are in sRGB, so there the lamp's pass

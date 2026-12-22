@@ -31,6 +31,8 @@ var found_vardes := PackedInt32Array()
 var walked := PackedVector2Array()
 var _crop: Rect2i
 var _my_map := SubViewport.new()
+## The walked path on the player's map, a node of its own so _save_map can hide it.
+var _path := Control.new()
 var _saved: Label
 var _title_button := Button.new()
 
@@ -57,7 +59,11 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", GAP)
 	page.add_child(row)
 	_crop = island_crop(island)
-	row.add_child(_map("END_YOUR_MAP", _my_map, MapScreen.map_material(terrain), _draw_my_vardes))
+	row.add_child(_map("END_YOUR_MAP", _my_map, MapScreen.map_material(terrain), _draw_my_marks))
+	_path.draw.connect(_draw_path)
+	# Under the cairns, which _map added last.
+	_my_map.add_child(_path)
+	_my_map.move_child(_path, -2)
 	var whole: ShaderMaterial = MapScreen.map_material(terrain)
 	whole.set_shader_parameter("show_all", true)
 	row.add_child(_map("END_ISLAND", SubViewport.new(), whole, _draw_summit))
@@ -117,7 +123,7 @@ func _map(title_key: String, viewport: SubViewport, material: ShaderMaterial, dr
 	map.texture = viewport.get_texture()
 	map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map.custom_minimum_size = Vector2(MAP_SIDE, MAP_SIDE)
-	# Linear below one pixel per cell, as on the map screen, so thin lines blend instead of dropping out.
+	# Linear, since the map shrinks to MAP_SIDE, so thin lines blend instead of dropping out.
 	map.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	column.add_child(map)
 	return column
@@ -144,12 +150,17 @@ func _column() -> VBoxContainer:
 	return column
 
 
-# The cairns of the player's vardes and the old vardes they found, as the map screen draws them.
-func _draw_my_vardes(marks: Control) -> void:
+func _draw_path() -> void:
 	var path := PackedVector2Array()
 	for point: Vector2 in walked:
 		path.append(point - Vector2(_crop.position))
-	MapScreen.draw_path(marks, path, _cairn_scale())
+	MapScreen.draw_path(_path, path, _cairn_scale())
+
+
+# The wreck, the player's vardes and the old vardes they found, as the map screen draws them.
+func _draw_my_marks(marks: Control) -> void:
+	if island.wreck >= 0:
+		MapScreen.draw_wreck(marks, _on_map(island.wreck), _cairn_scale())
 	for cell: int in my_vardes:
 		MapScreen.draw_varde(marks, _on_map(cell), _cairn_scale(), Ramps.MAP[Ramps.MapPart.INK][0])
 	for cell: int in found_vardes:
@@ -177,8 +188,20 @@ func _label(text: String) -> Label:
 	return label
 
 
+# The player's map without the walked path, which only the screen shows. It draws the frame without
+# presenting it, so the path doesn't blink off the screen.
+func _map_image() -> Image:
+	_path.hide()
+	_my_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	RenderingServer.force_draw(false)
+	var image: Image = _my_map.get_texture().get_image()
+	_path.show()
+	_my_map.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return image
+
+
 func _save_map() -> void:
-	var png: PackedByteArray = _my_map.get_texture().get_image().save_png_to_buffer()
+	var png: PackedByteArray = _map_image().save_png_to_buffer()
 	var file_name: String = "varde-%d.png" % stats.island_seed
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(png, file_name, "image/png")

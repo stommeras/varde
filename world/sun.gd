@@ -43,6 +43,16 @@ const NIGHT_EASE_HOURS: float = 0.25
 ## The sun's height above the southern horizon at noon. Raising it shortens the midday shadows. 45° is
 ## about midsummer in southern Norway.
 const NOON_ELEVATION: float = deg_to_rad(45.0)
+## World units toward the sun that the shadow map reaches past the view. Godot flattens whatever stands
+## nearer the sun onto the map's near side, one vertex at a time. At its default of 20 that bent the
+## large triangles of a far mountain, and its shadow over a lake broke up and came back as the camera
+## turned or walked, so the water flashed. This is how far a ray at RISE_ANGLE runs from the sea up to
+## the summit's height, so no terrain lies past it. Lowering it brings the flashes back, first in the
+## morning and evening. Only the Compatibility renderer takes it, in the web build and on desktops
+## without Vulkan. Godot's shadow bias grows with the reach in both renderers. In Compatibility the
+## figure's shadow stayed at its feet, but in Forward+ it came loose, and Forward+ keeps far shadows
+## whole at the default.
+const SHADOW_REACH: float = IslandTerrain.SUMMIT_HEIGHT / (sin(deg_to_rad(RISE_ANGLE)) * sin(NOON_ELEVATION))
 ## The hours at which the tint is fully a phase's tint, in order through the day. Between two keys
 ## it steps from one tint to the next. The warm dawn lasts into the morning and the orange dusk starts
 ## in the evening, so both show while the light still casts shadows. Moving a key toward its
@@ -71,6 +81,8 @@ func _init() -> void:
 	# shadow acne on sunlit slopes and along crests, and at 3 a few remained. At 8 the figure's shadow
 	# comes loose from its feet. Forward+ draws the frames checked the same at 2 and 5.
 	shadow_normal_bias = 5.0
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		directional_shadow_pancake_size = SHADOW_REACH
 	hour = START_HOUR
 
 
