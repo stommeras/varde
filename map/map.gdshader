@@ -1,7 +1,8 @@
 shader_type canvas_item;
-// Draws the map screen as ink on paper from the island's grids and the player's knowledge. It
-// runs at screen resolution, and the lines follow curves through the cells instead of their edges. Unknown cells stay blank paper. Seen cells get the coast, rivers, lakes, a
-// wash over the sea, faint outlines of forest and snow, and contour lines on land.
+// Draws the map screen as ink on paper from the island's grids and the player's knowledge. It runs
+// at screen resolution, and the lines follow curves through the cells instead of their edges. Unknown
+// cells stay blank paper. Seen cells get the coast, rivers, lakes, a wash over the sea, faint outlines
+// of forest and snow, and contour lines on land.
 //
 // The colors come from Ramps.MAP as plain vec4 uniforms. The 2D renderer works in sRGB with HDR 2D
 // off, so the values go out as they are, with no source_color decoding.
@@ -106,7 +107,9 @@ void fragment() {
 	vec2 f = fract(at) - 0.5;
 	vec2 weight[3] = vec2[](0.5 * (0.5 - f) * (0.5 - f), 0.75 - f * f, 0.5 * (0.5 + f) * (0.5 + f));
 	vec2 slope[3] = vec2[](f - 0.5, -2.0 * f, f + 0.5);
-	// Each field is its value in x and its slope per cell in yz.
+	// Each field is its value in x and its slope per cell in yz. Fresh water, woods and snow have their
+	// threshold taken off per land cell, so they cross 0 at their edge and the sea counts for neither
+	// side. Without that, forest by the sea got an outline along the coast and rivers stopped short of it.
 	vec3 height = vec3(0.0);
 	vec3 known = vec3(0.0);
 	vec3 fresh = vec3(0.0);
@@ -122,9 +125,10 @@ void fragment() {
 			known += w * float(level_at(near) > 0);
 			if (h > 0.0) {
 				int terrain = material_at(near);
-				fresh += w * float(water_at(near));
-				woods += w * float(terrain == forest);
-				white += w * float(terrain == snow);
+				// Below a half, so a river one cell wide stays whole where it runs diagonally.
+				fresh += w * (float(water_at(near)) - 0.42);
+				woods += w * (float(terrain == forest) - 0.5);
+				white += w * (float(terrain == snow) - 0.5);
 				wash += vec4(ground[terrain].rgb, 1.0) * w.x;
 			}
 		}
@@ -139,13 +143,20 @@ void fragment() {
 			// The sea the player has seen under a pale wash, so the coast reads from both sides. A
 			// checkered wash blended back into the paper at zoom 1 and below.
 			COLOR = sea_wash;
-		} else if (pixels_past(fresh, 0.42) >= 0.0) {
-			// Below a half, so a river one cell wide stays whole where it runs diagonally.
+		} else if (pixels_past(fresh, 0.0) >= min(0.55 * zoom - 0.5, 0.0)) {
+			// A river one cell wide comes out 1.1 cells wide, which below zoom 1 can fall between two
+			// pixels. Widened to a whole pixel there, it has no gaps.
 			COLOR = water_ink;
 		} else {
 			COLOR = mix(paper_land, vec4(wash.rgb / max(wash.a, 1e-6), 1.0), land_tint);
 			float band = round(height.x / contour_interval);
-			bool outline = on_line(abs(pixels_past(woods, 0.5)), thin_width) || on_line(abs(pixels_past(white, 0.5)), thin_width);
+			// On the inner side of the edge only. A straight edge runs between two rows of pixels, and a line
+			// centered on it reached neither.
+			float into_woods = pixels_past(woods, 0.0);
+			float into_white = pixels_past(white, 0.0);
+			bool outline = (into_woods >= 0.0 && into_woods < thin_width) || (into_white >= 0.0 && into_white < thin_width);
+			// Dashes a cell long, or a pixel below zoom 1, where every other cell gave uneven gaps.
+			ivec2 dash = ivec2(at * min(zoom, 1.0));
 			bool thick = int(band) % 5 == 0;
 			if (band > 0.0 && on_line(abs(pixels_past(height, band * contour_interval)), thick ? thick_line : thin_width)) {
 				// Where the contours stand closer than a few pixels the thin ones fade, or a cliff
@@ -154,7 +165,7 @@ void fragment() {
 				float gap = contour_interval / max(length(height.yz), 1e-6) * zoom;
 				float strength = thick ? min(zoom * 1.3, 1.0) : mix(0.4, 1.0, smoothstep(1.0, 3.0, gap));
 				COLOR = mix(COLOR, thick ? ink : ink_faded, strength);
-			} else if (outline && (cell.x + cell.y) % 2 == 0) {
+			} else if (outline && (dash.x + dash.y) % 2 == 0) {
 				COLOR = ink_faded;
 			}
 		}
