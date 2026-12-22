@@ -77,7 +77,8 @@ going on behind it on both sides, so the player can walk with it open.
   the camera looks.
 - A cairn marks each varde the player built, and a smaller hollow one each old varde they found, so
   their own stand out among a line of old ones.
-- A small hull with a leaning mast marks the shipwreck. The run starts beside it, so it always shows.
+- A small hull with a leaning mast marks the shipwreck. The run starts beside it, so the map marks
+  it from the start, though the player's dot covers it until they walk away or zoom in.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
 - A list beside the sheet holds the notes read, and a click shows one again with a ring around its
