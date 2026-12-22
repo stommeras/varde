@@ -13,6 +13,10 @@ publishes all three, and the landing page in `site/` deploys from `main` on its 
 - The web build is the `Web` preset in `export_presets.cfg`, with threads, so the island still
   generates on a thread. It needs the `Cross-Origin-Opener-Policy` and
   `Cross-Origin-Embedder-Policy` headers, which varde.tommeras.no sends.
+- The web build compiles its shaders while the run's island generates (`game/shader_warmup.gd`), so
+  the loading bar moves in jerks on a first visit. Left to the first frame of the run, the
+  compiling froze the page for 8 to 10 s after the bar was full. A browser that keeps the compiled
+  shaders skips most of it on later visits.
 - While the web build downloads, its page (`game/web_shell.html`) shows the landing page's paper
   card over the backdrop with an ink-bordered progress bar that fills marker red. It says in bokmål
   when the browser lacks WebGL 2 or SharedArrayBuffer.

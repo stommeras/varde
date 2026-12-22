@@ -45,31 +45,54 @@ const NEIGHBOR_BLUR: Array[float] = [1.0, 2.0, 1.0, 2.0, 2.0, 1.0, 2.0, 1.0]
 ## Erodes a height from Height.smooth in place. Routing the water takes random choices from rng.
 ## softness, if given, holds 0 for hard rock and 1 for soft rock per cell, see SOFT_SLOPE.
 static func apply(height: PackedFloat32Array, rng: RandomNumberGenerator, softness: PackedFloat32Array = PackedFloat32Array()) -> void:
+	var grid := PackedFloat32Array()
+	var soft := PackedFloat32Array()
+	for part: Array in Bands.run(GRID, _shrink_rows.bind(height, softness)):
+		grid.append_array(part[0])
+		soft.append_array(part[1])
+	var change: PackedFloat32Array = _erode(grid, rng, soft)
+	var eroded: PackedFloat32Array = Bands.floats(IslandData.SIZE, _change_rows.bind(height, change))
+	for i: int in height.size():
+		height[i] = eroded[i]
+
+
+## Grid rows of height and of softness, each grid cell the average of the cells it covers. No
+## softness counts as hard rock.
+static func _shrink_rows(from: int, to: int, height: PackedFloat32Array, softness: PackedFloat32Array) -> Array[PackedFloat32Array]:
 	var size: int = IslandData.SIZE
 	var factor: int = size / GRID
+	var area: int = factor * factor
 	var grid := PackedFloat32Array()
-	grid.resize(GRID * GRID)
-	for y: int in size:
-		for x: int in size:
-			grid[(y / factor) * GRID + x / factor] += height[IslandData.index(x, y)]
-	for i: int in grid.size():
-		grid[i] /= factor * factor
+	grid.resize((to - from) * GRID)
 	var soft := PackedFloat32Array()
-	soft.resize(GRID * GRID)
-	if not softness.is_empty():
-		for y: int in size:
-			for x: int in size:
-				soft[(y / factor) * GRID + x / factor] += softness[IslandData.index(x, y)] / (factor * factor)
-	var change: PackedFloat32Array = _erode(grid, rng, soft)
+	soft.resize(grid.size())
+	for y: int in range(from * factor, to * factor):
+		var row: int = (y / factor - from) * GRID
+		for x: int in size:
+			grid[row + x / factor] += height[y * size + x]
+		if softness.is_empty():
+			continue
+		for x: int in size:
+			soft[row + x / factor] += softness[y * size + x] / area
+	for g: int in grid.size():
+		grid[g] /= area
+	return [grid, soft]
 
-	for y: int in size:
+
+## Rows of height with change, one value per grid cell, added to the land.
+static func _change_rows(from: int, to: int, height: PackedFloat32Array, change: PackedFloat32Array) -> PackedFloat32Array:
+	var size: int = IslandData.SIZE
+	var factor: int = size / GRID
+	var rows: PackedFloat32Array = height.slice(from * size, to * size)
+	for y: int in range(from, to):
 		# Grid cell centers sit at (g + 0.5) * factor, so the bilinear lookup shifts by half a cell.
 		var gy: float = clampf((y + 0.5) / factor - 0.5, 0.0, GRID - 1.001)
 		var y0: int = int(gy)
 		var fy: float = gy - y0
 		for x: int in size:
-			var i: int = IslandData.index(x, y)
-			if height[i] <= 0.0:
+			var i: int = (y - from) * size + x
+			var h: float = rows[i]
+			if h <= 0.0:
 				continue
 			var gx: float = clampf((x + 0.5) / factor - 0.5, 0.0, GRID - 1.001)
 			var x0: int = int(gx)
@@ -79,7 +102,8 @@ static func apply(height: PackedFloat32Array, rng: RandomNumberGenerator, softne
 			var bottom: float = lerpf(change[g + GRID], change[g + GRID + 1], fx)
 			# Erosion never takes land below sea level, so the coast stays where it was. The floor is
 			# capped at the height before, so land just above the sea isn't raised.
-			height[i] = maxf(height[i] + lerpf(top, bottom, fy), minf(height[i], 0.001))
+			rows[i] = maxf(h + lerpf(top, bottom, fy), minf(h, 0.001))
+	return rows
 
 
 ## Returns the change in height that erosion makes to each cell of the grid.
@@ -106,60 +130,61 @@ static func _erode(grid: PackedFloat32Array, rng: RandomNumberGenerator, soft: P
 				routed[i] = 1
 				for k: int in 8:
 					routed[i + NEIGHBOR_OFFSET[k]] = 1
-	# The cell each cell drains to, or itself in a pit or on the grid's edge.
+	# The same cells as a list, without the grid's edge. Every other cell keeps its height whatever
+	# drains through it, so the passes leave it out. That skips most of the grid.
+	var routes := PackedInt32Array()
+	for y: int in range(1, GRID - 1):
+		for x: int in range(1, GRID - 1):
+			if routed[y * GRID + x] == 1:
+				routes.append(y * GRID + x)
+	# The cell each routed cell drains to, or itself in a pit.
 	var receiver := PackedInt32Array()
 	receiver.resize(cells)
 	var distance := PackedFloat32Array()
 	distance.resize(cells)
 	var water := PackedFloat32Array()
 	water.resize(cells)
-	# Cells sorted by height, as the height in the high bits and the index in the low 18.
+	# The routed cells sorted by height, as the height in the high bits and the index in the low 18.
 	var order := PackedInt64Array()
-	order.resize(cells)
+	order.resize(routes.size())
 	var drops := PackedFloat32Array()
 	drops.resize(8)
 
 	for pass_number: int in PASSES:
-		for y: int in GRID:
-			for x: int in GRID:
-				var i: int = y * GRID + x
-				receiver[i] = i
-				distance[i] = 1.0
-				# The sea floor reaches about -4.3 in the corners, so the offset of 8 keeps the key positive.
-				# The scale of 1e9 gives any two float32 heights above 0.01 different keys, so a cell
-				# always sorts above the lower cell it drains to.
-				order[i] = (int((grid[i] + 8.0) * 1e9) << 18) | i
-				# Ground erosion leaves alone keeps its height whatever drains through it, so its water
-				# isn't routed unless it borders eroding ground. That skips most of the grid and cut the
-				# step's time to about a third.
-				if routed[i] == 0 or x == 0 or y == 0 or x == GRID - 1 or y == GRID - 1:
-					continue
-				# A random downhill neighbor, weighted by slope. Always taking the steepest one lined
-				# the valleys up along the grid's 8 directions in parallel stripes.
-				var h: float = grid[i]
-				var total: float = 0.0
-				for k: int in 8:
-					drops[k] = maxf((h - grid[i + NEIGHBOR_OFFSET[k]]) / NEIGHBOR_DISTANCE[k], 0.0)
-					total += drops[k]
-				if total == 0.0:
-					continue
-				var pick: float = rng.randf() * total
-				for k: int in 8:
-					pick -= drops[k]
-					if drops[k] > 0.0 and pick <= 0.0:
-						receiver[i] = i + NEIGHBOR_OFFSET[k]
-						distance[i] = NEIGHBOR_DISTANCE[k]
-						break
+		for n: int in routes.size():
+			var i: int = routes[n]
+			var h: float = grid[i]
+			receiver[i] = i
+			distance[i] = 1.0
+			# The sea floor reaches about -4.3 in the corners, so the offset of 8 keeps the key positive.
+			# The scale of 1e9 gives any two float32 heights above 0.01 different keys, so a cell
+			# always sorts above the lower cell it drains to.
+			order[n] = (int((h + 8.0) * 1e9) << 18) | i
+			# A random downhill neighbor, weighted by slope. Always taking the steepest one lined
+			# the valleys up along the grid's 8 directions in parallel stripes.
+			var total: float = 0.0
+			for k: int in 8:
+				drops[k] = maxf((h - grid[i + NEIGHBOR_OFFSET[k]]) / NEIGHBOR_DISTANCE[k], 0.0)
+				total += drops[k]
+			if total == 0.0:
+				continue
+			var pick: float = rng.randf() * total
+			for k: int in 8:
+				pick -= drops[k]
+				if drops[k] > 0.0 and pick <= 0.0:
+					receiver[i] = i + NEIGHBOR_OFFSET[k]
+					distance[i] = NEIGHBOR_DISTANCE[k]
+					break
 		order.sort()
 		water.fill(1.0)
 		# From the top down, each cell passes all its water to its receiver.
-		for k: int in range(cells - 1, -1, -1):
+		for k: int in range(order.size() - 1, -1, -1):
 			var i: int = order[k] & 0x3FFFF
 			if receiver[i] != i:
 				water[receiver[i]] += water[i]
-		# From the bottom up, so each receiver already has its new height. The lowland, pits and the
-		# grid's edge keep their height and are where the rebuilt mountain starts from.
-		for k: int in cells:
+		# From the bottom up, so each receiver already has its new height. The lowland and pits keep
+		# their height and are where the rebuilt mountain starts from.
+		for k: int in order.size():
 			var i: int = order[k] & 0x3FFFF
 			var r: int = receiver[i]
 			if r == i or weight[i] == 0.0:

@@ -19,7 +19,9 @@ red, the others are darker paper, and the least likely choice is a smaller key i
   read off the screen and type back in. A number is the seed itself, and any other text is hashed
   into one.
 - **Backdrop.** The island from seed "varde" pans behind the menu (`game/backdrop.gd`), and a still
-  of it, `game/backdrop.png`, shows while it generates. `godot -s game/render_backdrop.gd` renders
+  of it, `game/backdrop.png`, shows while it generates. The web build shows only the still, so its
+  water doesn't move, because the live island blocked the browser for seconds and slowed the
+  player's own island. `godot -s game/render_backdrop.gd` renders
   the still and `godot -s game/render_icon.gd` the game icon. Render both again after a change to
   the generator or the look, or the still won't match the live island when it fades.
 - **Settings** (`game/settings_menu.gd`). The title screen and the pause menu open the same submenu,

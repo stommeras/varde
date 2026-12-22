@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 
 ## The game generates on a background thread, so the result there must match the main thread's.
 ## This is also the suite's one check that a seed gives the same island twice, since each extra
-## island costs about 9 s. Like the loader, it listens for the steps as they finish.
+## island costs about 3 s. Like the loader, it listens for the steps as they finish.
 func test_thread_gives_same_island() -> void:
 	var steps: Array[String] = []
 	var thread := Thread.new()

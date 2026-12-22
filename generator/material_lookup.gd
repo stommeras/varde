@@ -28,20 +28,31 @@ const SNOW_PATCH_CELLS: int = 32
 ## Returns a Ramps.Terrain value per cell from the height and moisture of the same cell.
 static func generate(height: PackedFloat32Array, moisture: PackedFloat32Array) -> PackedByteArray:
 	var material := PackedByteArray()
-	material.resize(height.size())
 	var snow := PackedInt32Array()
-	for i: int in height.size():
-		var h: float = height[i]
-		if h <= 0.0:
-			material[i] = Ramps.Terrain.WATER
-			continue
-		var row: int = _band(HEIGHT_BANDS, h)
-		var column: int = _band(MOISTURE_BANDS, moisture[i])
-		material[i] = TABLE[row][column]
-		if material[i] == Ramps.Terrain.SNOW:
-			snow.append(i)
+	for part: Array in Bands.run(height.size() / IslandData.SIZE, _look_up_rows.bind(height, moisture)):
+		material.append_array(part[0])
+		snow.append_array(part[1])
 	_clear_snow_specks(material, moisture, snow)
 	return material
+
+
+## The material of the rows before the snow is cleared, as a PackedByteArray, and the grid cells in
+## them that hold snow, as a PackedInt32Array.
+static func _look_up_rows(from: int, to: int, height: PackedFloat32Array, moisture: PackedFloat32Array) -> Array:
+	var first: int = from * IslandData.SIZE
+	var rows := PackedByteArray()
+	rows.resize((to - from) * IslandData.SIZE)
+	var snow := PackedInt32Array()
+	for i: int in rows.size():
+		var h: float = height[first + i]
+		if h <= 0.0:
+			rows[i] = Ramps.Terrain.WATER
+			continue
+		var ground: int = TABLE[_band(HEIGHT_BANDS, h)][_band(MOISTURE_BANDS, moisture[first + i])]
+		rows[i] = ground
+		if ground == Ramps.Terrain.SNOW:
+			snow.append(first + i)
+	return [rows, snow]
 
 
 ## Turns each patch of snow smaller than SNOW_PATCH_CELLS into the ground the band below the top one
