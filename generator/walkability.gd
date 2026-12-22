@@ -85,32 +85,64 @@ static func can_step(data: IslandData, from: int, to: int) -> bool:
 ## steep pair marks both its cells, so a wall is about two cells thick: its foot and its top. Then it
 ## clears the specks, see _clear_specks().
 static func mark_cliffs(data: IslandData) -> void:
-	_mark_steep(data)
+	var cliff := PackedByteArray()
+	cliff.resize(data.height.size())
+	for steep: PackedInt32Array in Bands.run(IslandData.SIZE, _steep_cells.bind(data.height)):
+		for cell: int in steep:
+			cliff[cell] = 1
+	data.cliff = cliff
 	_clear_specks(data)
 
 
-## Sets data.cliff to 1 on every land cell with a step steeper than WALK_DEGREES, and 0 elsewhere.
-static func _mark_steep(data: IslandData) -> void:
+## Every land cell in a pair of cells with a step steeper than WALK_DEGREES between them, some more
+## than once. Each pair is looked at once, from the cell before it in the grid: east, south-west,
+## south and south-east, so the last row's pairs reach one row past to.
+static func _steep_cells(from: int, to: int, height: PackedFloat32Array) -> PackedInt32Array:
 	var size: int = IslandData.SIZE
-	data.cliff = PackedByteArray()
-	data.cliff.resize(size * size)
-	var h: PackedFloat32Array = data.height
+	var steep := PackedInt32Array()
 	var corner: float = MAX_SLOPE * sqrt(2.0)
-	# Each pair of cells is looked at once, from the cell before it in the grid: east, south-west,
-	# south and south-east. Written out instead of looped, it takes about half as long.
-	for y: int in range(1, size - 1):
+	# Written out instead of looped, it takes about half as long. The heights carry over from cell to
+	# cell, so each step reads two new ones.
+	for y: int in range(maxi(from, 1), mini(to, size - 1)):
 		var cell: int = y * size
+		var here: float = maxf(height[cell], 0.0)
+		var east: float = maxf(height[cell + 1], 0.0)
+		var south: float = maxf(height[cell + size], 0.0)
+		var south_east: float = maxf(height[cell + size + 1], 0.0)
 		for x: int in range(1, size - 1):
 			cell += 1
-			var here: float = maxf(h[cell], 0.0)
-			if absf(maxf(h[cell + 1], 0.0) - here) > MAX_SLOPE:
-				_mark_pair(data, cell, cell + 1)
-			if absf(maxf(h[cell + size - 1], 0.0) - here) > corner:
-				_mark_pair(data, cell, cell + size - 1)
-			if absf(maxf(h[cell + size], 0.0) - here) > MAX_SLOPE:
-				_mark_pair(data, cell, cell + size)
-			if absf(maxf(h[cell + size + 1], 0.0) - here) > corner:
-				_mark_pair(data, cell, cell + size + 1)
+			var south_west: float = south
+			here = east
+			south = south_east
+			east = maxf(height[cell + 1], 0.0)
+			south_east = maxf(height[cell + size + 1], 0.0)
+			if absf(east - here) > MAX_SLOPE:
+				_add_pair(steep, height, cell, cell + 1)
+			if absf(south_west - here) > corner:
+				_add_pair(steep, height, cell, cell + size - 1)
+			if absf(south - here) > MAX_SLOPE:
+				_add_pair(steep, height, cell, cell + size)
+			if absf(south_east - here) > corner:
+				_add_pair(steep, height, cell, cell + size + 1)
+	return steep
+
+
+## Adds a and b to steep, those of them on land.
+static func _add_pair(steep: PackedInt32Array, height: PackedFloat32Array, a: int, b: int) -> void:
+	if height[a] > 0.0:
+		steep.append(a)
+	if height[b] > 0.0:
+		steep.append(b)
+
+
+## Every cell of data.cliff that is 1, in the grid's order. find() skips the rest natively.
+static func _cliff_cells(data: IslandData) -> PackedInt32Array:
+	var cells := PackedInt32Array()
+	var cell: int = data.cliff.find(1)
+	while cell >= 0:
+		cells.append(cell)
+		cell = data.cliff.find(1, cell + 1)
+	return cells
 
 
 ## Mountainsides near WALK_DEGREES cross the limit back and forth with the crag noise, which marked
@@ -126,8 +158,8 @@ static func _clear_specks(data: IslandData) -> void:
 	seen.resize(data.cliff.size())
 	# Corners count for a cliff patch, since a corner step can't slip between two cliff cells.
 	var corners := PackedInt32Array([-size - 1, -size, -size + 1, -1, 1, size - 1, size, size + 1])
-	for start: int in data.cliff.size():
-		if data.cliff[start] == 1 and seen[start] == 0 and data.lake[start] == 0:
+	for start: int in _cliff_cells(data):
+		if seen[start] == 0 and data.lake[start] == 0:
 			var patch: PackedInt32Array = _patch(data, start, seen, corners, 1)
 			if patch.size() < CLIFF_SPECK_CELLS:
 				for i: int in patch:
@@ -136,12 +168,15 @@ static func _clear_specks(data: IslandData) -> void:
 	seen.fill(0)
 	# Open land joins only through edges, since a corner step needs both cells beside it open too.
 	var edges := PackedInt32Array([-size, -1, 1, size])
-	for start: int in data.cliff.size():
-		if seen[start] == 0 and data.cliff[start] == 0 and data.height[start] > 0.0 and data.lake[start] == 0:
-			var pocket: PackedInt32Array = _patch(data, start, seen, edges, 0, POCKET_CELLS)
-			if pocket.size() < POCKET_CELLS and _walled_in(data, pocket, edges):
-				for i: int in pocket:
-					data.cliff[i] = 1
+	# A walled-in pocket always has a cell beside a cliff, so the search starts only there.
+	for cell: int in _cliff_cells(data):
+		for edge: int in edges:
+			var start: int = cell + edge
+			if seen[start] == 0 and data.cliff[start] == 0 and data.height[start] > 0.0 and data.lake[start] == 0:
+				var pocket: PackedInt32Array = _patch(data, start, seen, edges, 0, POCKET_CELLS)
+				if pocket.size() < POCKET_CELLS and _walled_in(data, pocket, edges):
+					for i: int in pocket:
+						data.cliff[i] = 1
 
 
 ## Clears every cliff cell further than WALL_FRINGE cliff cells from a cell with a step of
@@ -153,8 +188,9 @@ static func _clear_crags(data: IslandData) -> void:
 	reach.resize(data.cliff.size())
 	reach.fill(-1)
 	var queue := PackedInt32Array()
-	for cell: int in data.cliff.size():
-		if data.cliff[cell] == 1 and excess(data, cell) >= WALL_EXCESS:
+	var cliffs: PackedInt32Array = _cliff_cells(data)
+	for cell: int in cliffs:
+		if excess(data, cell) >= WALL_EXCESS:
 			reach[cell] = 0
 			queue.append(cell)
 	var head: int = 0
@@ -168,8 +204,8 @@ static func _clear_crags(data: IslandData) -> void:
 			if data.cliff[next] == 1 and reach[next] < 0:
 				reach[next] = reach[cell] + 1
 				queue.append(next)
-	for cell: int in data.cliff.size():
-		if data.cliff[cell] == 1 and reach[cell] < 0 and data.lake[cell] == 0:
+	for cell: int in cliffs:
+		if reach[cell] < 0 and data.lake[cell] == 0:
 			data.cliff[cell] = 0
 
 
@@ -185,13 +221,17 @@ static func _open_pinches(data: IslandData) -> void:
 	# Top-left cells of the 2×2 blocks to check. A pinch has a cliff cell in its top row, so the first
 	# pass looks only at those.
 	var blocks := PackedInt32Array()
-	for top: int in data.cliff.size() - size - 1:
-		if data.cliff[top] == 1 or data.cliff[top + 1] == 1:
-			blocks.append(top)
+	for cell: int in _cliff_cells(data):
+		if blocks.is_empty() or blocks[-1] != cell - 1:
+			blocks.append(cell - 1)
+		blocks.append(cell)
 	var head: int = 0
 	while head < blocks.size():
 		var top: int = blocks[head]
 		head += 1
+		# A pinch has cliff on one diagonal only. This skips most blocks without a call.
+		if data.cliff[top] + data.cliff[top + size + 1] == data.cliff[top + 1] + data.cliff[top + size]:
+			continue
 		var opened: int = _pinch(data, top, top + 1, top + size, top + size + 1)
 		if opened < 0:
 			opened = _pinch(data, top + 1, top, top + size + 1, top + size)
@@ -216,17 +256,20 @@ static func _bare_cliff(data: IslandData, cell: int) -> bool:
 	return data.cliff[cell] == 1 and data.lake[cell] == 0 and data.height[cell] > 0.0
 
 
-## How far the steepest step from cell goes past the walk limit, in walk limits: 0 for a cell off the
-## cliffs, 1 for a step twice as steep as the limit allows.
+## How far the steepest step from cell, a land cell, goes past the walk limit, in walk limits: 0 for a
+## cell off the cliffs, 1 for a step twice as steep as the limit allows.
 static func excess(data: IslandData, cell: int) -> float:
 	var h: PackedFloat32Array = data.height
 	var size: int = IslandData.SIZE
-	var worst: float = 0.0
-	for dy: int in [-1, 0, 1]:
-		for dx: int in [-1, 0, 1]:
-			var limit: float = MAX_SLOPE * (1.0 if dx == 0 or dy == 0 else sqrt(2.0))
-			worst = maxf(worst, absf(maxf(h[cell + dy * size + dx], 0.0) - h[cell]) - limit)
-	return worst / MAX_SLOPE
+	var here: float = h[cell]
+	# Written out, since a loop over the neighbors takes several times as long.
+	var edge: float = maxf(
+		maxf(absf(maxf(h[cell - 1], 0.0) - here), absf(maxf(h[cell + 1], 0.0) - here)),
+		maxf(absf(maxf(h[cell - size], 0.0) - here), absf(maxf(h[cell + size], 0.0) - here)))
+	var corner: float = maxf(
+		maxf(absf(maxf(h[cell - size - 1], 0.0) - here), absf(maxf(h[cell - size + 1], 0.0) - here)),
+		maxf(absf(maxf(h[cell + size - 1], 0.0) - here), absf(maxf(h[cell + size + 1], 0.0) - here)))
+	return maxf(maxf(edge - MAX_SLOPE, corner - MAX_SLOPE * sqrt(2.0)), 0.0) / MAX_SLOPE
 
 
 ## The cells joined to start through offsets that have the same cliff value as start, on land off the
@@ -255,14 +298,6 @@ static func _walled_in(data: IslandData, pocket: PackedInt32Array, edges: Packed
 			if data.cliff[n] == 0 and pocket.find(n) < 0:
 				return false
 	return true
-
-
-## Marks a and b as cliffs, those of them on land.
-static func _mark_pair(data: IslandData, a: int, b: int) -> void:
-	if data.height[a] > 0.0:
-		data.cliff[a] = 1
-	if data.height[b] > 0.0:
-		data.cliff[b] = 1
 
 
 ## True when cell, on land, has a step to a neighbor steeper than WALK_DEGREES. mark_cliffs() sets
@@ -321,24 +356,56 @@ static func path_grid(data: IslandData) -> AStarGrid2D:
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
 	grid.fill_solid_region(grid.region)
-	# Only the main island can join from to to, and its byte is cheaper to read than blocked().
-	for cell: int in data.height.size():
-		if data.main_island[cell] == 1 and not blocked(data, cell):
-			grid.set_point_solid(Vector2i(cell % size, cell / size), false)
+	var main_island: PackedByteArray = data.main_island
+	var lake: PackedByteArray = data.lake
+	var cliff: PackedByteArray = data.cliff
+	# Opens each run of open cells in a row with one call. Only the main island can join from to to, and
+	# it has no sea.
+	for y: int in size:
+		var run_start: int = -1
+		for x: int in size:
+			var cell: int = y * size + x
+			if main_island[cell] == 1 and lake[cell] == 0 and cliff[cell] == 0:
+				if run_start < 0:
+					run_start = x
+			elif run_start >= 0:
+				grid.fill_solid_region(Rect2i(run_start, y, x - run_start, 1), false)
+				run_start = -1
 	return grid
 
 
 ## The cells the player can walk to from start, start first, breadth first. Stops after limit cells.
+## It takes the steps can_step() allows, written out, since a call per step takes several times as
+## long.
 static func reachable(data: IslandData, start: int, limit: int = 1 << 30) -> PackedInt32Array:
+	var size: int = IslandData.SIZE
+	var height: PackedFloat32Array = data.height
+	var lake: PackedByteArray = data.lake
+	var cliff: PackedByteArray = data.cliff
+	var edges := PackedInt32Array([-size, 1, size, -1])
+	# 1 on the cells found so far and on the blocked cells the search has looked at.
 	var seen := PackedByteArray()
-	seen.resize(data.height.size())
+	seen.resize(height.size())
 	seen[start] = 1
+	var open := PackedByteArray([0, 0, 0, 0])
 	var queue := PackedInt32Array([start])
 	var head: int = 0
 	while head < queue.size() and queue.size() < limit:
-		for to: int in steps(data, queue[head]):
-			if seen[to] == 0:
+		var cell: int = queue[head]
+		head += 1
+		for k: int in 4:
+			var to: int = cell + edges[k]
+			open[k] = 1 if height[to] > 0.0 and lake[to] == 0 and cliff[to] == 0 else 0
+			if open[k] == 1 and seen[to] == 0:
 				seen[to] = 1
 				queue.append(to)
-		head += 1
+		for k: int in 4:
+			var beside: int = (k + 1) % 4
+			if open[k] == 0 or open[beside] == 0:
+				continue
+			var to: int = cell + edges[k] + edges[beside]
+			if seen[to] == 0:
+				seen[to] = 1
+				if height[to] > 0.0 and lake[to] == 0 and cliff[to] == 0:
+					queue.append(to)
 	return queue

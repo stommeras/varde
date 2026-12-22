@@ -186,6 +186,11 @@ func _load(island_seed: int) -> void:
 	_menu.hide()
 	_fade_veil(LOADING_DIM)
 	_loader.start(island_seed)
+	# Forward+ builds its shaders on threads, so only the web build's renderer freezes on them.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# The first shaders freeze the page, so the loading bar has to be drawn before them.
+		await RenderingServer.frame_post_draw
+		add_child(ShaderWarmup.new())
 
 
 func _fade_veil(alpha: float) -> void:

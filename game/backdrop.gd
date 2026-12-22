@@ -3,9 +3,10 @@ extends Sprite2D
 ## The island behind the title screen. A still image that game/render_backdrop.gd rendered ahead of
 ## time shows from the first frame, while the same island generates on a background thread. Once it
 ## is ready, the still fades out over the live terrain, with its moving water, at the same spot. Later
-## title screens reuse the island and show it live at once. The view starts at a random edge of the
-## island, pans in toward the middle, and turns back in a slow arc whenever it drifts out past the
-## land, so it doesn't drift off over open sea.
+## title screens reuse the island and show it live at once. The web build keeps the still, because
+## showing the live island there blocked the game for about 5 s, and a player who had started a run
+## waited for that too. The view starts at a random edge of the island, pans in toward the middle, and
+## turns back in a slow arc whenever it drifts out past the land, so it doesn't drift off over open sea.
 
 ## Text the seed comes from, as if typed into the seed field. Chosen by eye from frames of a few
 ## candidates.
@@ -34,13 +35,12 @@ const AIM_SPREAD: float = 0.4
 const FADE_SECONDS: float = 1.0
 
 # ponytail: holds the island and its meshes, about 40 MB, through every run. Rebuild them on return to
-# the title screen if memory gets tight, as on the web.
+# the title screen if memory gets tight.
 static var _island: IslandData
 static var _meshes: Array[ArrayMesh]
 
 var _terrain := IslandTerrain.new()
 var _camera := GameCamera.new()
-var _loader := IslandLoader.new()
 ## The image pixel in the middle of the screen.
 var _center: Vector2
 ## Radians, as Vector2.angle() gives them.
@@ -87,10 +87,13 @@ func _ready() -> void:
 		self_modulate.a = 0.0
 		_show()
 		return
-	_loader.quiet = true
-	_loader.loaded.connect(_on_loaded)
-	add_child(_loader)
-	_loader.start(IslandLoader.seed_from(SEED_TEXT))
+	if OS.has_feature("web"):
+		return
+	var loader := IslandLoader.new()
+	loader.quiet = true
+	loader.loaded.connect(_on_loaded)
+	add_child(loader)
+	loader.start(IslandLoader.seed_from(SEED_TEXT))
 
 
 func _process(delta: float) -> void:

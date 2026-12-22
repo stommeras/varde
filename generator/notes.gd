@@ -20,19 +20,33 @@ const TARN_CELLS: int = 400
 ## rivers brooks.
 const BROOK_CELLS: int = 80
 
+## The notes of LANGUAGE, or null until templates() has read them.
+static var _templates: ConfigFile
+
 
 ## The file that holds the notes of language.
 static func path(language: String) -> String:
 	return "res://notes/%s.cfg" % language
 
 
+## The notes of LANGUAGE, read once. In the web build, reading a file on another thread waits for the
+## main thread, so IslandLoader calls this there before the generator starts.
+static func templates() -> ConfigFile:
+	if _templates == null:
+		var file := ConfigFile.new()
+		if file.load(path(LANGUAGE)) != OK:
+			push_error("Notes: can't load %s" % path(LANGUAGE))
+			return null
+		_templates = file
+	return _templates
+
+
 ## Fills data.notes with the wreck's note and the note of each line's top varde. rng picks the
 ## feature and the sentences.
 static func write(data: IslandData, rng: RandomNumberGenerator) -> void:
 	data.notes = {}
-	var file := ConfigFile.new()
-	if file.load(path(LANGUAGE)) != OK:
-		push_error("Notes: can't load %s" % path(LANGUAGE))
+	var file: ConfigFile = templates()
+	if file == null:
 		return
 	# The sentences and feature kinds used on this island so far.
 	var used: Dictionary[String, bool] = {}

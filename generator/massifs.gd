@@ -59,12 +59,26 @@ const SOFT_ACROSS: float = 0.5
 const OUTLINE_WARP: float = 0.45
 
 
-## Raises 6 to 9 massifs on height, in place, on the largest land area, and fills softness with 1
+## A placed massif, with every number _raise_rows() needs to raise it.
+class Massif:
+	var middle: Vector2
+	## Height the uplift lifts the middle to.
+	var top: float
+	## The end of each ridge.
+	var ends: Array[Vector2] = []
+	## 1 for each soft ridge, in the order of ends.
+	var soft := PackedByteArray()
+	## The uplift's width by direction from the middle, one entry per degree.
+	var widths := PackedFloat32Array()
+	## The cells the uplift can reach.
+	var box: Rect2i
+
+
+## Returns height with 6 to 9 massifs raised on the largest land area, and fills softness with 1
 ## on their soft ridges and 0 elsewhere. Placement and the ridges take their numbers from a
 ## generator seeded from rng.
-static func raise(height: PackedFloat32Array, rng: RandomNumberGenerator, softness: PackedFloat32Array = PackedFloat32Array()) -> void:
+static func raise(height: PackedFloat32Array, rng: RandomNumberGenerator, softness: PackedFloat32Array = PackedFloat32Array()) -> PackedFloat32Array:
 	var size: int = IslandData.SIZE
-	softness.resize(size * size)
 	var massif_rng := RandomNumberGenerator.new()
 	massif_rng.seed = rng.randi()
 	var outline := Height.make_noise(massif_rng, 0.004, 3)
@@ -96,11 +110,15 @@ static func raise(height: PackedFloat32Array, rng: RandomNumberGenerator, softne
 			points.append(p)
 			radii.append(radius)
 
+	var massifs: Array[Massif] = []
 	for m: int in points.size():
+		var massif := Massif.new()
+		massifs.append(massif)
 		var middle: Vector2 = points[m]
+		massif.middle = middle
 		var radius: float = radii[m]
-		var top: float = FOOT + LIFT * (1.0 if m == 0 else massif_rng.randf_range(MIN_SHARE, MAX_SHARE))
-		var ends: Array[Vector2] = []
+		massif.top = FOOT + LIFT * (1.0 if m == 0 else massif_rng.randf_range(MIN_SHARE, MAX_SHARE))
+		var ends: Array[Vector2] = massif.ends
 		var ridge_count: int = massif_rng.randi_range(MIN_RIDGES, MAX_RIDGES)
 		var first: float = massif_rng.randf() * TAU
 		for k: int in ridge_count:
@@ -113,19 +131,17 @@ static func raise(height: PackedFloat32Array, rng: RandomNumberGenerator, softne
 			facing.append((ends[k] - middle).normalized().dot((island_middle - middle).normalized()))
 		var ranked: Array = range(ends.size())
 		ranked.sort_custom(func(a: int, b: int) -> bool: return facing[a] > facing[b])
-		var soft := PackedByteArray()
-		soft.resize(ends.size())
+		massif.soft.resize(ends.size())
 		for k: int in mini(SOFT_RIDGES, ends.size()):
-			soft[ranked[k]] = 1
+			massif.soft[ranked[k]] = 1
 		# The uplift's width by direction from the middle, one entry per degree. Noise read by
 		# direction never pinches a lobe off into a separate top, as noise read by position did.
 		# Reading it once per degree instead of once per cell cut the massifs' time from about 0.7 s
 		# to 0.4 s.
-		var widths := PackedFloat32Array()
-		widths.resize(360)
+		massif.widths.resize(360)
 		for a: int in 360:
 			var toward: Vector2 = Vector2.from_angle(TAU * a / 360.0) * 60.0
-			widths[a] = radius * RIDGE_WIDTH * (1.0 + OUTLINE_WARP * outline.get_noise_2d(middle.x + toward.x, middle.y + toward.y))
+			massif.widths[a] = radius * RIDGE_WIDTH * (1.0 + OUTLINE_WARP * outline.get_noise_2d(middle.x + toward.x, middle.y + toward.y))
 		# Only the box around the ridges, out to the widest the uplift gets.
 		var widest: float = radius * RIDGE_WIDTH * (1.0 + OUTLINE_WARP)
 		var low: Vector2 = middle
@@ -133,24 +149,50 @@ static func raise(height: PackedFloat32Array, rng: RandomNumberGenerator, softne
 		for end: Vector2 in ends:
 			low = low.min(end)
 			high = high.max(end)
-		for y: int in range(maxi(int(low.y - widest), 0), mini(int(high.y + widest) + 1, size)):
-			for x: int in range(maxi(int(low.x - widest), 0), mini(int(high.x + widest) + 1, size)):
+		var first_cell := Vector2i(maxi(int(low.x - widest), 0), maxi(int(low.y - widest), 0))
+		var end_cell := Vector2i(mini(int(high.x + widest) + 1, size), mini(int(high.y + widest) + 1, size))
+		massif.box = Rect2i(first_cell, end_cell - first_cell)
+
+	var raised := PackedFloat32Array()
+	softness.clear()
+	for part: Array in Bands.run(size, _raise_rows.bind(height, massifs)):
+		raised.append_array(part[0])
+		softness.append_array(part[1])
+	return raised
+
+
+## Rows of height with the massifs raised on them, and the same rows of the softness.
+static func _raise_rows(from: int, to: int, height: PackedFloat32Array, massifs: Array[Massif]) -> Array[PackedFloat32Array]:
+	var size: int = IslandData.SIZE
+	var rows: PackedFloat32Array = height.slice(from * size, to * size)
+	var softness := PackedFloat32Array()
+	softness.resize(rows.size())
+	for massif: Massif in massifs:
+		var middle: Vector2 = massif.middle
+		var top: float = massif.top
+		var widths: PackedFloat32Array = massif.widths
+		var ridges: int = massif.ends.size()
+		for y: int in range(maxi(massif.box.position.y, from), mini(massif.box.end.y, to)):
+			for x: int in range(massif.box.position.x, massif.box.end.x):
 				var p := Vector2(x, y)
 				var width: float = widths[int(fposmod((p - middle).angle(), TAU) * 360.0 / TAU) % 360]
 				var uplift: float = 0.0
 				var softer: float = 0.0
-				for k: int in ends.size():
-					var ridge: Vector2 = ends[k] - middle
+				for k: int in ridges:
+					var ridge: Vector2 = massif.ends[k] - middle
 					var along: float = clampf((p - middle).dot(ridge) / ridge.length_squared(), 0.0, 1.0)
 					var across: float = p.distance_to(middle + ridge * along) / width
+					if across >= 1.0:
+						continue
 					uplift = maxf(uplift, smoothstep(1.0, 0.0, across) * (1.0 - RIDGE_FALL * along))
-					if soft[k] == 1:
+					if massif.soft[k] == 1:
 						softer = maxf(softer, smoothstep(SOFT_ACROSS, SOFT_ACROSS * 0.5, across))
 				if uplift == 0.0:
 					continue
-				var i: int = IslandData.index(x, y)
+				var i: int = (y - from) * size + x
 				softness[i] = maxf(softness[i], softer)
-				height[i] = maxf(height[i], lerpf(height[i], top, uplift))
+				rows[i] = maxf(rows[i], lerpf(rows[i], top, uplift))
+	return [rows, softness]
 
 
 ## True when the sea lies within radius cells of q, checked on two rings of 24 directions.

@@ -55,15 +55,19 @@ static func place(data: IslandData, rng: RandomNumberGenerator) -> void:
 	var size: int = IslandData.SIZE
 	var trees := PackedInt32Array()
 	var kinds := PackedByteArray()
-	for i: int in data.height.size():
-		var ground: int = data.material[i]
-		if open[i] == 1 or data.cliff[i] == 1 or data.fresh_water[i] == 1 or data.height[i] <= 0.0:
+	var height: PackedFloat32Array = data.height
+	var material: PackedByteArray = data.material
+	var cliff: PackedByteArray = data.cliff
+	var fresh_water: PackedByteArray = data.fresh_water
+	for i: int in height.size():
+		if height[i] <= 0.0 or open[i] == 1 or cliff[i] == 1 or fresh_water[i] == 1:
 			continue
+		var ground: int = material[i]
 		if ground not in GROUNDS:
 			continue
 		var x: int = i % size
 		var y: int = i / size
-		var meters: float = IslandData.meters(data.height[i])
+		var meters: float = IslandData.meters(height[i])
 		# FBM noise rarely leaves -0.5 to 0.5, so doubling it reaches about the full wobble.
 		var line: float = TREE_LINE_M + TREE_LINE_WOBBLE_M * 2.0 * line_noise.get_noise_2d(x, y)
 		if meters >= line:

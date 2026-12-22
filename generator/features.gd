@@ -7,8 +7,7 @@ class_name Features
 ## the big lakes, 3 to 8 per island on seeds 0 to 4 at 100.
 const MIN_LAKE_CELLS: int = 100
 
-## Cells per side of the coarse grid that coves are found on. The closing below costs
-## (2 * COVE_RADIUS + 1) steps per cell, which on the full grid takes seconds in GDScript.
+## Cells per side of the coarse grid that coves are found on.
 const COVE_BLOCK: int = 4
 ## Coarse cells the closing reaches. Sea that land wraps round with a mouth narrower than about
 ## 2 * COVE_RADIUS + 1 coarse cells, 68 cells at 8, fills in and counts as a cove. Raising it names
@@ -24,8 +23,10 @@ const MIN_COVE_BLOCKS: int = 16
 static func find(data: IslandData) -> void:
 	var main_lakes := PackedByteArray()
 	main_lakes.resize(data.lake.size())
-	for i: int in main_lakes.size():
-		main_lakes[i] = data.lake[i] & data.main_island[i]
+	var cell: int = data.lake.find(1)
+	while cell >= 0:
+		main_lakes[cell] = data.main_island[cell]
+		cell = data.lake.find(1, cell + 1)
 	data.lakes = _areas(main_lakes, IslandData.SIZE).filter(func(lake: PackedInt32Array) -> bool:
 		return lake.size() >= MIN_LAKE_CELLS)
 	# A river ends on land only where it runs into an earlier one, so that last cell is the fork.
@@ -37,8 +38,11 @@ static func find(data: IslandData) -> void:
 	data.coves = _coves(data.main_island)
 	var forest := PackedByteArray()
 	forest.resize(data.material.size())
+	var material: PackedByteArray = data.material
+	var main_island: PackedByteArray = data.main_island
 	for i: int in forest.size():
-		forest[i] = 1 if data.material[i] == Ramps.Terrain.FOREST and data.main_island[i] == 1 else 0
+		if material[i] == Ramps.Terrain.FOREST and main_island[i] == 1:
+			forest[i] = 1
 	var forests: Array[PackedInt32Array] = _areas(forest, IslandData.SIZE)
 	data.forest = forests[0] if not forests.is_empty() else PackedInt32Array()
 
@@ -116,12 +120,20 @@ static func _spread(grid: PackedByteArray, width: int, value: int) -> PackedByte
 	# A square spreads as a run along each row, then a run along each column of that.
 	for step: int in [1, width]:
 		var source: PackedByteArray = result.duplicate()
-		for i: int in source.size():
-			var along: int = i % width if step == 1 else i / width
-			for d: int in range(maxi(-COVE_RADIUS, -along), mini(COVE_RADIUS, width - 1 - along) + 1):
-				if source[i + d * step] == value:
-					result[i] = value
-					break
+		for line: int in width:
+			var first: int = line * (width if step == 1 else 1)
+			# Along the line and back, so each cell is looked at twice whatever the radius.
+			for way: int in [1, -1]:
+				var i: int = first if way == 1 else first + (width - 1) * step
+				# Cells the last cell holding value still reaches.
+				var reach: int = 0
+				for k: int in width:
+					if source[i] == value:
+						reach = COVE_RADIUS
+					elif reach > 0:
+						reach -= 1
+						result[i] = value
+					i += way * step
 	return result
 
 
@@ -130,22 +142,34 @@ static func _spread(grid: PackedByteArray, width: int, value: int) -> PackedByte
 ## every run.
 static func _areas(mask: PackedByteArray, width: int) -> Array[PackedInt32Array]:
 	var cells: int = mask.size()
-	var visited := PackedByteArray()
-	visited.resize(cells)
+	# The cells no area has taken yet.
+	var left: PackedByteArray = mask.duplicate()
 	var found: Array[PackedInt32Array] = []
-	for start: int in cells:
-		if mask[start] == 0 or visited[start] == 1:
-			continue
-		visited[start] = 1
+	var start: int = -1
+	while true:
+		start = left.find(1, start + 1)
+		if start < 0:
+			break
+		left[start] = 0
 		var area := PackedInt32Array([start])
 		var next_index: int = 0
 		while next_index < area.size():
 			var i: int = area[next_index]
 			next_index += 1
-			for next: int in _neighbors(i, width, cells):
-				if mask[next] == 1 and visited[next] == 0:
-					visited[next] = 1
-					area.append(next)
+			# _neighbors() written out, since the call builds an array for every cell.
+			var x: int = i % width
+			if x > 0 and left[i - 1] == 1:
+				left[i - 1] = 0
+				area.append(i - 1)
+			if x < width - 1 and left[i + 1] == 1:
+				left[i + 1] = 0
+				area.append(i + 1)
+			if i >= width and left[i - width] == 1:
+				left[i - width] = 0
+				area.append(i - width)
+			if i + width < cells and left[i + width] == 1:
+				left[i + width] = 0
+				area.append(i + width)
 		found.append(area)
 	# sort_custom isn't stable, so equal sizes fall back to the first cell.
 	found.sort_custom(func(a: PackedInt32Array, b: PackedInt32Array) -> bool:

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Base for test files. Extend it by path, write methods named test_*, and call expect().
 
-## Tests that check every island loop over seeds 0 to SEEDS - 1. Each island takes about 9 s to
+## Tests that check every island loop over seeds 0 to SEEDS - 1. Each island takes about 3 s to
 ## generate, most of the suite's time. VARDE_TEST_SEEDS=3 checks fewer islands for a quick run while
 ## working. CI and the run before a PR leave it unset and check all 10.
 static var SEEDS: int = maxi(1, int(OS.get_environment("VARDE_TEST_SEEDS"))) if OS.has_environment("VARDE_TEST_SEEDS") else 10
@@ -20,7 +20,7 @@ func expect(condition: bool, message: String) -> void:
 		failures.append(message)
 
 
-## The island for a seed, generated once per test run because each one takes about 9 s. Tests that
+## The island for a seed, generated once per test run because each one takes about 3 s. Tests that
 ## name a seed pick one under 3, so a quick run doesn't generate an island outside the cache.
 static func island(island_seed: int) -> IslandData:
 	if not _islands.has(island_seed):
