@@ -5,7 +5,7 @@ the pitch and the design targets.
 
 ## Builds
 
-The game is made in Godot 4.7 with GDScript. It plays in the browser at varde.tommeras.no, and the
+The game is made in Godot 4.8 with GDScript. It plays in the browser at varde.tommeras.no, and the
 same site links to the Windows and Linux downloads on GitHub Releases. A version tag builds and
 publishes all three, and the landing page in `site/` deploys from `main` on its own, as
 `docs/releasing.md` describes.
@@ -20,7 +20,8 @@ publishes all three, and the landing page in `site/` deploys from `main` on its 
   executable, on Forward+.
 - The desktop builds remember fullscreen in `user://settings.cfg` and start in it. The web build
   starts windowed, since a browser enters fullscreen only on a key press or a click. F11 toggles
-  fullscreen in every build, and the web build uses the browser's fullscreen.
+  fullscreen in every build, and the web build uses the browser's fullscreen. Godot's own Alt+Enter
+  shortcut is off, since it wouldn't save the choice.
 - The volume is saved in the same file and set at launch, so the title screen plays at it.
 - There is no macOS build, because an unsigned macOS app is blocked on its first launch and
   notarizing it needs a paid Apple developer account.
