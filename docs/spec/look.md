@@ -97,6 +97,13 @@ them.
   under them, so it stands on slopes. Where terrain, a tree or a ground detail hides part of it,
   that part draws as a flat silhouette in the coat's lightest red, so the player can tell standing
   behind a crest from standing in front of it.
+- A hop lifts only the figure, so the camera stays on the ground and the figure rises on screen. It
+  squats with its boots on the ground before it leaves and as it lands. While it rises it swings its
+  arms up by its head and tucks the leading knee (`Figure.JUMP_ARMS`, `Figure.TUCK`). Past the top it
+  spreads its arms out to the sides and reaches down with its legs (`Figure.FALL_ARMS`,
+  `Figure.FALL_REACH`). The arms don't swing with the walk in the air. Landing kicks up a puff of specks (`player/puff.gd`) in a light step of the ground's ramp, or
+  of foam where the player wades. The specks draw with the ambient particles' shader, so they take
+  the light's tint and dither out as they fall.
 - The player's varde (`player/varde.gd`) is a neat cone of clean grey stones, and a peak always gets
   the same one. The summit's varde is `Varde.SUMMIT_SCALE` times the size. An old varde
   (`player/old_varde.gd`) is a broad, lumpy, leaning stack of rough stones with lichen and moss, so
@@ -159,6 +166,9 @@ in its paragraphs was tiring to read.
 
 ## Tried and rejected
 
+- **A hop that lifts the figure along the camera's up instead of straight up**, to keep the ridge
+  lines off its head at the top of the arc. The ground behind the head lies as far back either way,
+  so the head still drew its outline.
 - **Noise texture on cliffs.** Noise that moved the light up to 2.5 steps, a third of a cell across,
   looked like a low-resolution bitmap stretched over the mesh at zoom 40. Sparse 1-pixel flecks on
   the screen's pixel grid read as static.
@@ -196,3 +206,6 @@ in its paragraphs was tiring to read.
   from a skeleton was sharper but flat, and would need its own views for each camera angle.
 - **Birds and mist.** From the camera's 45°, birds would read as specks among the other specks, and
   mist as fog that hasn't cleared, as the clouds did.
+- **Both knees tucked through the whole hop**, with the arms still swinging with the walk. The legs
+  read as hanging straight and the arms as walking in the air, so the hop has a jump pose and a fall
+  pose.

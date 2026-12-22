@@ -2,7 +2,7 @@ class_name Prompt
 extends CanvasLayer
 ## A prompt at the bottom of the screen, such as "Kartlegg toppen", in snow-white text with a dark
 ## outline, so it shows over snow and rock. The F key drawn as a KeyCap stands before the text, or the
-## bottom face button drawn as a PadButton while the player uses a gamepad. It starts hidden and fades
+## top face button drawn as a PadButton while the player uses a gamepad. It starts hidden and fades
 ## in and out.
 
 ## Seconds the prompt takes to fade in or out.
@@ -10,7 +10,7 @@ const FADE_SECONDS: float = 0.2
 
 var _row := HBoxContainer.new()
 var _key := KeyCap.new(KEY_F)
-var _button := PadButton.new(PadButton.Glyph.A)
+var _button := PadButton.new(PadButton.Glyph.Y)
 
 
 ## key is the translation key of the prompt's text.

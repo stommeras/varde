@@ -50,12 +50,35 @@ const HOLD_ELBOW: float = 0.6
 ## Radians the held arm sways with each step, a share of ARM_SWING's swing. Raising it makes the lamp
 ## bob more. At ARM_SWING the lamp swung wide at the side and its pool lurched with every step.
 const HOLD_SWAY: float = 0.06
+## World units the body drops at the deepest squat of a hop, before it leaves and as it lands, with
+## the boots on the ground. Raising it makes the hop heavier. At zoom 40 0.15 is about 3 pixels.
+const CROUCH: float = 0.15
+## Radians the leading thigh swings forward while a hop rises, with its shin folded back by twice
+## that. The other leg trails behind. Raising it tucks the knee higher.
+const TUCK: float = 0.7
+## Radians both arms swing forward and up while a hop rises, as if they threw the body up. Raising it
+## lifts the hands toward the head.
+const JUMP_ARMS: float = 2.3
+## Radians the arms spread out to the sides as a hop falls, to keep balance. Raising it lifts them
+## toward level.
+const FALL_ARMS: float = 1.0
+## Radians the legs reach forward and down for the ground as a hop falls, with the knees a little
+## bent. Raising it reaches further ahead.
+const FALL_REACH: float = 0.45
 
 ## The ground's height under the figure, as a function of a Vector2 offset from the node's position,
 ## x east and y south in world units. It returns world units above the node's position. Each foot
 ## lands on it, so on a slope the uphill knee bends and the body drops for the downhill foot. Without
 ## it the ground is flat.
 var ground: Callable
+## How deep the figure squats, from 0 standing to 1 at Hop's deepest. The feet stay on the ground.
+var crouch: float = 0.0
+## True while a hop holds the figure in the air, where it takes the jump or the fall pose instead of
+## walking.
+var airborne: bool = false
+## Hop.rise() in the air, from 1 leaving the ground to -1 landing. The figure jumps while it is above
+## 0 and falls below.
+var rise: float = 0.0
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _shoulders: Array[Node3D] = []
@@ -141,15 +164,37 @@ func walk(walked: float, pace: float = 1.0) -> void:
 		_knees[side].rotation.x = -KNEE_BEND * maxf(0.0, cos(phase + side * PI)) * amount
 		_shoulders[side].rotation.x = -swing * ARM_SWING
 		_elbows[side].rotation.x = ELBOW_BEND * (1.0 + maxf(0.0, -swing))
-	_reach_ground()
+		_shoulders[side].rotation.z = 0.0
+	if airborne:
+		_fly()
+	else:
+		_reach_ground()
 	# The right arm holds the lamp out from the moment it comes out. Easing it up with the light took
 	# the quarter of a minute the light takes to fade in.
 	var hold: float = 1.0 if lamp.lit > 0.0 else 0.0
 	var sway: float = sin(phase + PI) * amount * HOLD_SWAY
 	_shoulders[1].rotation.x = lerpf(_shoulders[1].rotation.x, HOLD_SHOULDER + sway, hold)
 	_elbows[1].rotation.x = lerpf(_elbows[1].rotation.x, HOLD_ELBOW, hold)
+	_shoulders[1].rotation.z = lerpf(_shoulders[1].rotation.z, 0.0, hold)
 	# The lantern hangs straight down from the hand, whatever angle the arm and the lean give it.
 	lamp.rotation.x = _lean - _shoulders[1].rotation.x - _elbows[1].rotation.x
+
+
+## The pose in a hop, blended from the jump to the fall around the top of the arc.
+func _fly() -> void:
+	_body.position.y = 0.0
+	var fall: float = smoothstep(0.3, -0.3, rise)
+	for side: int in 2:
+		var outward: float = -1.0 if side == 0 else 1.0
+		var lead: bool = side == 0
+		var jump_hip: float = TUCK if lead else -0.3 * TUCK
+		var jump_knee: float = -2.0 * TUCK if lead else -1.2 * TUCK
+		var fall_hip: float = FALL_REACH if lead else 0.3 * FALL_REACH
+		_hips[side].rotation.x = lerpf(jump_hip, fall_hip, fall)
+		_knees[side].rotation.x = lerpf(jump_knee, -FALL_REACH, fall)
+		_shoulders[side].rotation.x = lerpf(JUMP_ARMS, 0.7, fall)
+		_shoulders[side].rotation.z = outward * FALL_ARMS * fall
+		_elbows[side].rotation.x = lerpf(ELBOW_BEND, 2.0 * ELBOW_BEND, fall)
 
 
 ## Where the ankle of the leg on side stands, 0 left and 1 right, in the figure's space.
@@ -168,7 +213,7 @@ func _reach_ground() -> void:
 		feet.append(foot + Vector3(0.0, rise, 0.0))
 		drop = minf(drop, rise)
 	# A leg is straight at a footfall and can't reach further down, so the body drops to the lower foot.
-	_body.position.y += drop
+	_body.position.y += drop - CROUCH * crouch
 	for side: int in 2:
 		# The body turns about y and leans about its x, so a vertical move stays in the leg's y-z plane.
 		var reach: Vector3 = _body.transform.affine_inverse() * feet[side] - _hips[side].position

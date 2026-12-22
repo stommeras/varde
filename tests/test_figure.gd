@@ -72,3 +72,42 @@ func _check_feet_on_slope(heading: Vector2) -> void:
 			expect(absf(above - want) < 0.001, "facing %s at %.2f cells foot %d stands %.3f above the slope, not %.3f" % [heading, walked, side, above, want])
 	flat.free()
 	sloped.free()
+
+
+func test_squats_with_its_feet_on_the_ground() -> void:
+	var standing := Figure.new()
+	var squatting := Figure.new()
+	for figure: Figure in [standing, squatting]:
+		figure.ground = func(_offset: Vector2) -> float: return 0.0
+	squatting.crouch = 1.0
+	standing.walk(0.0)
+	squatting.walk(0.0)
+	expect(squatting._body.position.y < standing._body.position.y, "a squat doesn't lower the body")
+	for side: int in 2:
+		expect(squatting._knees[side].rotation.x < 0.0, "a squat doesn't bend knee %d" % side)
+		expect(absf(squatting.ankle(side).y - standing.ankle(side).y) < 0.001, "a squat lifts foot %d off the ground" % side)
+	standing.free()
+	squatting.free()
+
+
+func test_jumps_with_its_arms_up_and_falls_with_them_out() -> void:
+	var figure := Figure.new()
+	figure.ground = func(_offset: Vector2) -> float: return -1.0
+	figure.airborne = true
+	figure.rise = 1.0
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	var tucked: float = figure.ankle(0).y
+	expect(figure._knees[0].rotation.x < -1.0, "the leading knee doesn't tuck as the hop rises")
+	for side: int in 2:
+		expect(figure._shoulders[side].rotation.x > 1.0, "arm %d doesn't swing up as the hop rises" % side)
+		expect(figure.ankle(side).y > -0.5, "foot %d reaches for the ground in the air" % side)
+	figure.rise = -1.0
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	expect(figure.ankle(0).y < tucked, "the leading foot doesn't reach down as the hop falls")
+	for side: int in 2:
+		expect(absf(figure._shoulders[side].rotation.z) > 0.5, "arm %d doesn't spread as the hop falls" % side)
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	figure.airborne = false
+	figure.walk(Figure.CELLS_PER_CYCLE / 4.0)
+	expect(figure._shoulders[0].rotation.z == 0.0, "the arm stays spread after landing")
+	figure.free()

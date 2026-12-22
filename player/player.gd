@@ -89,6 +89,9 @@ var stamina := Stamina.new()
 ## True while a sprint started from the gamepad's L3, which toggles it on until the player stops or
 ## the bar runs dry. Shift sprints only while held. A press while standing waits for the first step.
 var _sprint_toggled: bool = false
+## The small hop on Space or A, which only lifts the figure. The step check and the camera ignore it.
+var hop := Hop.new()
+var _puff := Puff.new()
 var _stamina_bar := StaminaBar.new()
 ## The way the player has walked this run, for the map. Walks the game makes, such as up to a top
 ## before a survey, and god mode's fast travel count too.
@@ -102,6 +105,7 @@ func _ready() -> void:
 		return height_at(_island, grid_position + offset) - height_at(_island, grid_position)
 	add_child(_figure)
 	add_child(_stamina_bar)
+	add_child(_puff)
 	# Hidden until place() puts it on an island, so it doesn't stand at the grid's corner meanwhile.
 	visible = false
 
@@ -120,6 +124,7 @@ func place(island: IslandData, cell: int) -> void:
 	walked_path.record(grid_position)
 	_velocity = Vector2.ZERO
 	_sink = 0.0
+	hop = Hop.new()
 	visible = true
 	# The first cast runs here instead of on a worker, and its fog counts as already cleared, so the
 	# run doesn't open in fog. At the start beach it takes about 4 ms.
@@ -140,7 +145,12 @@ func resume(at: Vector2, facing: Vector2, path: PackedVector2Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("sprint") or frozen:
+	if frozen or _island == null:
+		return
+	if event.is_action_pressed("hop"):
+		hop.press()
+		return
+	if not event.is_action_pressed("sprint"):
 		return
 	_sprint_toggled = event is InputEventJoypadButton
 	if _sprint_toggled and stamina.sprinting:
@@ -188,12 +198,24 @@ func _process(delta: float) -> void:
 	stamina.update(step, moved != grid_position)
 	grid_position = moved
 	walked_path.record(grid_position)
+	if hop.update(delta, height_at(_island, grid_position)):
+		_land(wading)
 	# The camera keeps catching up on height after the player stops, so this runs every frame.
 	_update_position(1.0 - exp(-delta / CAMERA_LAG))
 	_update_sight()
+	_figure.crouch = hop.crouch()
+	_figure.airborne = hop.airborne()
+	_figure.rise = hop.rise()
 	_figure.walk(_walked, _velocity.length() / SPEED)
 	_stamina_bar.show_level(stamina.level, camera.unproject_position(position), delta)
 	_figure.lamp.lit = _night()
+
+
+func _land(wading: float) -> void:
+	var cell: int = _cell(grid_position)
+	var kind: Ramps.Terrain = Ramps.Terrain.FOAM if wading > 0.0 else _island.material[cell] as Ramps.Terrain
+	var ramp: PackedColorArray = Ramps.RAMPS[kind]
+	_puff.burst(Vector3(grid_position.x, height_at(_island, grid_position), grid_position.y), ramp[ramp.size() - 2])
 
 
 func _night() -> float:
@@ -209,9 +231,10 @@ func _update_position(follow: float) -> void:
 	# The same snap as the camera's, so the figure moves on screen only in whole pixels, and only
 	# while the camera catches up on its height.
 	# The camera follows the ground, not the sunken feet, so wading doesn't move the view.
-	position = camera.snap(point - Vector3(0.0, _sink, 0.0)) + camera.basis.z * DEPTH_PUSH
+	# The hop lifts only the figure, so the camera stays on the ground and the figure rises on screen.
+	position = camera.snap(point + Vector3(0.0, hop.height() - _sink, 0.0)) + camera.basis.z * DEPTH_PUSH
 	# The ground is the water's surface, so the sunken feet draw no silhouette below it.
-	_figure.wade(position.y + _sink if _sink > 0.01 else -INF)
+	_figure.wade(position.y + _sink - hop.height() if _sink > 0.01 else -INF)
 
 
 # Marks what the finished cast saw, and casts again once the player stands in a new cell. One cast
