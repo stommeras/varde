@@ -42,6 +42,9 @@ var _frames: int = 0
 func _initialize() -> void:
 	RenderingServer.set_default_clear_color(Ramps.RAMPS[Ramps.Terrain.WATER][0])
 	var island: IslandData = IslandGenerator.generate(IslandLoader.seed_from(Backdrop.SEED_TEXT))
+	# A tree on the slope below can stand between the camera and the varde.
+	island.trees.clear()
+	island.tree_kinds.clear()
 	var cell: int = island.peaks[0].cell
 	var top := Vector2(cell % IslandData.SIZE + 0.5, cell / IslandData.SIZE + 0.5)
 	var foot := Vector3(top.x, Player.height_at(island, top), top.y)

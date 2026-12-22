@@ -6,14 +6,13 @@ extends RefCounted
 
 const PATH: String = "user://run.save"
 ## Raise it when the fields change, so an old save is dropped instead of loaded wrong.
-const FORMAT: int = 1
+const FORMAT: int = 2
 
 var island_seed: int = 0
-## The island's peak and old varde counts when saved. A generator change can make the same seed build
-## another island, and then the counts rarely match, so the save is dropped instead of putting the
-## player's vardes on the wrong peaks.
-var peak_count: int = 0
-var varde_count: int = 0
+## The island's fingerprint() when saved. A generator change can make the same seed build another
+## island, and then the save is dropped instead of putting the player in a wall and their finds where
+## no varde stands. The counts of peaks and vardes often stayed the same on a changed island.
+var island_print: int = 0
 ## Knowledge.levels, one byte per cell.
 var levels := PackedByteArray()
 var hour: float = Sun.START_HOUR
@@ -40,8 +39,7 @@ func write(path: String = PATH) -> Error:
 	file.store_var({
 		"format": FORMAT,
 		"seed": island_seed,
-		"peaks": peak_count,
-		"vardes": varde_count,
+		"island": island_print,
 		"levels": levels.compress(FileAccess.COMPRESSION_ZSTD),
 		"hour": hour,
 		"position": position,
@@ -67,8 +65,7 @@ static func read(path: String = PATH) -> RunSave:
 		return null
 	var save := RunSave.new()
 	save.island_seed = data["seed"]
-	save.peak_count = data["peaks"]
-	save.varde_count = data["vardes"]
+	save.island_print = data["island"]
 	save.levels = (data["levels"] as PackedByteArray).decompress(IslandData.SIZE * IslandData.SIZE, FileAccess.COMPRESSION_ZSTD)
 	save.hour = data["hour"]
 	save.position = data["position"]
@@ -93,4 +90,10 @@ static func erase(path: String = PATH) -> void:
 
 ## True if the save belongs to island as it generates now.
 func fits(island: IslandData) -> bool:
-	return island.island_seed == island_seed and island.peaks.size() == peak_count and island.vardes.size() == varde_count
+	return island.island_seed == island_seed and fingerprint(island) == island_print
+
+
+## A hash of what a save depends on: the ground, where the player can stand, and the old vardes. It
+## reads the whole grid, so keep the result instead of calling it for every save.
+static func fingerprint(island: IslandData) -> int:
+	return hash([island.height, island.cliff, island.lake, island.vardes])

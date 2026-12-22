@@ -40,7 +40,10 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
 - **Water.** Every river runs downhill to the sea or into an earlier river. A river that meets a pit
   fills it as a lake and runs on, so inland water is never a pool of sea. The land falls all the way
   to the coast, so a river that reaches the sea runs into it through a mouth in the beach, not into
-  a still pool behind it. Lakes block walking and rivers don't. No spring lies within
+  a still pool behind it. A river's water lies level across a bed cut below the ground around it,
+  and the bed rises to meet the lake, sea or river it runs into. The banks are cut back so the
+  player can walk down them. Rivers widen with the water upstream, and less in a narrow valley
+  (`Rivers.FLOOD_RISE`). Lakes block walking and rivers don't. No spring lies within
   `Rivers.SPRING_TOP_CLEARANCE` cells of a peak's top, so no river starts in a zone ring.
 - **Snow.** Only massifs reach the snow, and dry peaks stay bare rock, so only some high peaks have
   snow.
@@ -50,7 +53,7 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
   step rule as walking, so the generator never promises a way that walking refuses.
 - **Old vardes.** The summit and one other contender always get a line. A line's top varde stands
   outside the top's survey zone and read reach, so F never both surveys and reads. Two lines that
-  share the lower walk share its vardes.
+  share the lower walk share its vardes. No varde stands in a river that the walk wades.
 - **Notes.** A note names a feature only near the higher peak it points to. On one island the writer
   uses each sentence and each kind of feature once while any are left, so the notes don't read
   alike.
@@ -66,6 +69,10 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
 - **A plain power curve for height.** It made the upper slopes too steep to walk.
 - **Rivers that always take the steepest step.** They ran in straight lines along the grid's 8
   directions.
+- **Rivers painted on the ground's own height** (#167, #212). They had no bed or banks, and most
+  were too shallow to wade, so they read as flat and small beside the figure.
+- **Rivers up to 21 cells wide.** Where rivers ran side by side, they drowned the land between them
+  and read as a lake.
 - **Filling every pit on the grid first.** It took seconds in GDScript, so rivers fill only the pits
   they find.
 - **Carving a whole way up to each peak.** It made straight pathways, so WaysUp mends single steps

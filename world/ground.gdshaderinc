@@ -154,11 +154,16 @@ bool is_cliff(vec2 cell, vec2 warp) {
 	return texture(cliff_map, (cell + warp * 2.0 * cliff_warp_cells) * texel).r * 255.0 > 0.5;
 }
 
+// How much of the ground around a point is under a river or lake, from 0 to 1.
+float fresh_water_at(vec2 cell, vec2 warp) {
+	vec2 texel = 1.0 / vec2(textureSize(fresh_water_map, 0));
+	return texture(fresh_water_map, (cell + warp * 2.0 * warp_cells) * texel).r * 255.0;
+}
+
 // True where a river or lake covers land at cell. It takes the same warp as the material boundaries,
 // so rivers and lake shores wander off the grid's lines.
 bool is_fresh_water(vec2 cell, vec2 warp) {
-	vec2 texel = 1.0 / vec2(textureSize(fresh_water_map, 0));
-	return texture(fresh_water_map, (cell + warp * 2.0 * warp_cells) * texel).r * 255.0 > river_edge;
+	return fresh_water_at(cell, warp) > river_edge;
 }
 
 // The color of a pixel of ramp kind lit by light(). facing is the dot of the normal and the light,

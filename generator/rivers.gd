@@ -9,6 +9,9 @@ extends RefCounted
 ## Pits are filled only where a river finds one, instead of over the whole grid first. A full fill
 ## needs a priority queue over every land cell, which takes seconds in GDScript, and the rivers only
 ## ever touch a few thousand cells.
+## A river's water lies level across its bed, below the ground around it. data.height holds the water's
+## height there, since the terrain draws the water on the ground's own mesh, and the banks are cut
+## down to meet it.
 
 ## How many springs to place. Raising it gives more rivers and more forks. Each spring past the
 ## first few mostly adds a short tributary, because the rivers soon meet in the same valleys.
@@ -28,12 +31,41 @@ const SPRING_TOP_CLEARANCE: float = 2.0 * Peak.ZONE_RADIUS
 const SPRING_TRIES: int = 20000
 ## River cells upstream of a cell that widen it by one cell on each side. The width grows with the
 ## square root, so radius 1 at this flow, 2 at 4 times it. Lowering it widens the rivers sooner.
-const WIDEN_FLOW: float = 20.0
-## Widest a river gets, in cells on each side of its middle.
-const MAX_RADIUS: int = 5
+## At 20, with MAX_RADIUS at 5, only 11 to 27% of the cells along the rivers' middles were deep enough
+## to wade, on seeds 0, 2, 4, 5 and 8, and the rivers read as brooks beside the figure. At 6 and 8,
+## it is 41 to 51%.
+const WIDEN_FLOW: float = 6.0
+## Widest a river gets, in cells on each side of its middle. At 10, with WIDEN_FLOW at 4, rivers that
+## run side by side merged into what looked like a lake.
+const MAX_RADIUS: int = 8
+## World units the water lies below the ground its river runs on: SINK for a stream, and SINK_WIDE more
+## for each cell of radius. Raising them gives higher banks.
+const SINK: float = 1.1
+const SINK_WIDE: float = 0.16
+## Share of its height over the lake, sea or river it runs into that a river keeps at least. The bed
+## rises to meet that water with it, so a river never runs uphill into a lake or lies below the sea.
+const SINK_KEEP: float = 0.3
+## World units more a bed sinks per cell downstream of a spring or a lake, so the water doesn't drop
+## off an edge where the lake runs out.
+const SINK_EASE: float = 0.1
+## World units the ground can rise above a river's middle and still flood as the river widens. Raising
+## it lets rivers cut wider beds into the sides of narrow valleys.
+const FLOOD_RISE: float = 1.0
+## World units a cell the first cell of a bank rises above the water, and each cell after it. The
+## foot is low, since the mesh slopes from the middle of the last water cell and the water would climb
+## the bank with it. BANK_RISE has to stay well under the walk limit of 1.73, or banks turn to cliff.
+const FOOT_RISE: float = 0.15
+const BANK_RISE: float = 1.3
+## World units a cell that a bank's cut shrinks on ground steeper than BANK_RISE. Lowering it carries
+## the cut further up a valley's side, and raising it steepens the side.
+const BANK_EASE: float = 0.2
+
 ## Cells on each side that the flow direction averages over. Raising it smooths the bends more,
 ## and at 0 the ripple turns in 45° steps where the river does.
 const FLOW_SMOOTHING: int = 2
+## River cells on each side of a cell that its way downstream runs across. Raising it cuts the corners
+## of tight bends, and at 1 the current jumps between 8 directions.
+const FLOW_STEPS: int = 3
 ## Most cells a pit below sea level can have and still turn into a lake when a river runs into it.
 ## Erosion leaves pits of tens to a few hundred cells on the flat lowland by the coast, where the sea
 ## shader drew them as pale pools of surf. Below sea level, a larger area is a basin of its own. Each
@@ -67,7 +99,7 @@ var _owner := PackedInt32Array()
 ## and check n marks the sea cells it reached with 2n.
 var _flood_mark := PackedInt32Array()
 var _floods: int = 0
-## The sum of the downstream steps of the river cells whose water covers each cell. See _paint.
+## The way downstream on each river cell, and the sum of a plume's steps on the sea. See _paint.
 var _flow := PackedVector2Array()
 ## 1 on every cell a lake covers. _paint adds the rivers to it.
 var _fresh_water := PackedByteArray()
@@ -76,6 +108,10 @@ var _raised := PackedInt32Array()
 ## How strongly a river's current runs on each sea cell in front of its mouth, from 1 at the mouth's
 ## middle to 0 at the plume's end and sides. See _plume_from.
 var _plume := PackedFloat32Array()
+## The height of the water on each cell a river covers, from the nearest cell of a river's middle, and
+## the squared distance to that cell, or -1 on cells no river covers.
+var _level := PackedFloat32Array()
+var _level_distance := PackedInt32Array()
 
 
 func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
@@ -85,6 +121,9 @@ func _init(height: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
 	_flood_mark.resize(height.size())
 	_fresh_water.resize(height.size())
 	_plume.resize(height.size())
+	_level.resize(height.size())
+	_level_distance.resize(height.size())
+	_level_distance.fill(-1)
 
 
 ## Traces the rivers of data from its height, main island and peaks, fills data.height flat where
@@ -101,7 +140,6 @@ static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 			if tracer._owner[i] == 0:
 				tracer._owner[i] = rivers.size() + 1
 		rivers.append(path)
-	data.height = tracer._height
 	# A lake in a pit below sea level lies on beach, the material of the lowest land, and the land
 	# around it is the main island's, where every river runs.
 	for i: int in tracer._raised:
@@ -110,7 +148,9 @@ static func generate(data: IslandData, rng: RandomNumberGenerator) -> void:
 	data.rivers = rivers
 	# Before _paint adds the rivers, the fresh water is the lakes alone.
 	data.lake = tracer._fresh_water.duplicate()
-	data.fresh_water = tracer._paint(rivers)
+	data.fresh_water = tracer._paint(rivers, data.lake)
+	tracer._sink(data.lake)
+	data.height = tracer._height
 	data.water_depth = depth(data.fresh_water)
 	data.river_flow = tracer._flow_bytes(data.lake)
 
@@ -297,41 +337,143 @@ func _cross(entry: int, outlet: int, lake: int) -> PackedInt32Array:
 
 ## 1 on every lake cell and every cell a river's water covers. Each river cell counts the river
 ## cells upstream of it, its own river's and every tributary's, and widens with the square root of
-## that count. Fills _flow with the sum of the downstream steps of every river cell whose disc covers
-## a cell, so a wide river's cells point the way its middle runs.
-func _paint(rivers: Array[PackedInt32Array]) -> PackedByteArray:
+## that count, over the ground that rises no more than FLOOD_RISE above its middle. Each cell takes its
+## level and its way downstream from the nearest cell of a river's middle, so a stream beside a wide
+## river keeps its own.
+func _paint(rivers: Array[PackedInt32Array], lake: PackedByteArray) -> PackedByteArray:
 	var size: int = IslandData.SIZE
 	_flow.resize(_height.size())
+	var widths: Array[PackedInt32Array] = _radii(rivers)
+	# From the first river to the last, so a river that joins another finds the other's water in place.
+	for r: int in rivers.size():
+		var path: PackedInt32Array = rivers[r]
+		var radii: PackedInt32Array = widths[r]
+		var levels: PackedFloat32Array = _levels(path, radii, lake)
+		for k: int in radii.size():
+			var i: int = path[k]
+			var radius: int = radii[k]
+			var x: int = i % size
+			var y: int = i / size
+			# The way over a few cells, since a single step only runs in one of 8 directions.
+			var next: int = path[mini(k + FLOW_STEPS, path.size() - 1)]
+			var previous: int = path[maxi(k - FLOW_STEPS, 0)]
+			var step := Vector2(next % size - previous % size, next / size - previous / size).normalized()
+			var land: bool = _height[i] > 0.0
+			if k == path.size() - 1 and not land:
+				_plume_from(i, radius, step)
+			var highest: float = _height[i] + FLOOD_RISE / Walkability.SUMMIT_UNITS
+			for dy: int in range(-radius, radius + 1):
+				for dx: int in range(-radius, radius + 1):
+					var distance: int = dx * dx + dy * dy
+					# The extra radius rounds the disc, so radius 1 is a plus instead of a lone cell.
+					if distance > radius * radius + radius:
+						continue
+					var cell: int = IslandData.index(x + dx, y + dy)
+					if _height[cell] > highest:
+						continue
+					_fresh_water[cell] = 1
+					if land and (_level_distance[cell] < 0 or distance < _level_distance[cell]):
+						_level_distance[cell] = distance
+						_level[cell] = levels[k]
+						_flow[cell] = step
+	return _fresh_water
+
+
+## The radius of each river at each of its cells, without the cell where it joins an earlier one.
+func _radii(rivers: Array[PackedInt32Array]) -> Array[PackedInt32Array]:
+	var widths: Array[PackedInt32Array] = []
+	widths.resize(rivers.size())
 	# Flow that tributaries bring into each cell. A river only joins an earlier one, so going from
-	# the last river to the first adds every tributary before its river is painted.
+	# the last river to the first adds every tributary before the river it joins.
 	var inflow: Dictionary[int, int] = {}
 	for r: int in range(rivers.size() - 1, -1, -1):
-		var path: PackedInt32Array = rivers[r]
+		var radii := PackedInt32Array()
 		var flow: int = 0
-		for k: int in path.size():
-			var i: int = path[k]
+		for i: int in rivers[r]:
 			if _owner[i] != r + 1:
 				# The cell where this river joins an earlier one.
 				inflow[i] = inflow.get(i, 0) + flow
 				break
 			flow += 1 + inflow.get(i, 0)
-			var radius: int = mini(int(sqrt(flow / WIDEN_FLOW)), MAX_RADIUS)
-			var x: int = i % size
-			var y: int = i / size
-			# The way from this cell to the next, the last cell's from the one before it.
-			var next: int = path[mini(k + 1, path.size() - 1)]
-			var previous: int = path[maxi(k - 1, 0)] if next == i else i
-			var step := Vector2(next % size - previous % size, next / size - previous / size).normalized()
-			if k == path.size() - 1 and _height[i] <= 0.0:
-				_plume_from(i, radius, step)
-			for dy: int in range(-radius, radius + 1):
-				for dx: int in range(-radius, radius + 1):
-					# The extra radius rounds the disc, so radius 1 is a plus instead of a lone cell.
-					if dx * dx + dy * dy <= radius * radius + radius:
-						var cell: int = IslandData.index(x + dx, y + dy)
-						_fresh_water[cell] = 1
-						_flow[cell] += step
-	return _fresh_water
+			radii.append(mini(int(sqrt(flow / WIDEN_FLOW)), MAX_RADIUS))
+		widths[r] = radii
+	return widths
+
+
+## The height of the water along a river's middle: SINK and SINK_WIDE below the ground, but always
+## above the water it runs into and never higher than the cell before. Lakes keep their level.
+func _levels(path: PackedInt32Array, radii: PackedInt32Array, lake: PackedByteArray) -> PackedFloat32Array:
+	# The height of the next lake, sea or river downstream of each cell.
+	var end: int = path[-1]
+	var base: float = maxf(_height[end], 0.0)
+	if radii.size() < path.size() and lake[end] == 0:
+		base = _level[end]
+	var bases := PackedFloat32Array()
+	bases.resize(radii.size())
+	for k: int in range(radii.size() - 1, -1, -1):
+		if lake[path[k]] == 1:
+			base = _height[path[k]]
+		bases[k] = base
+	var levels := PackedFloat32Array()
+	levels.resize(radii.size())
+	var sink: float = 0.0
+	var above: float = INF
+	for k: int in radii.size():
+		var i: int = path[k]
+		var ground: float = _height[i]
+		if lake[i] == 1:
+			sink = 0.0
+			above = ground
+		else:
+			var level: float = maxf(ground - sink / Walkability.SUMMIT_UNITS, lerpf(bases[k], ground, SINK_KEEP))
+			# On its last cells a river runs over the wider one it joins, and lies level with it there.
+			if _level_distance[i] >= 0:
+				level = maxf(minf(level, _level[i]), bases[k])
+			above = minf(above, level)
+			sink = minf(sink + SINK_EASE, SINK + SINK_WIDE * radii[k])
+		levels[k] = above
+	return levels
+
+
+## Lowers the ground under each river to its water, and cuts the banks around it so they can be
+## walked. The water beside a river's middle gets the same cut, since the levels of two stretches meet
+## in a step where the river falls or bends, and those steps blocked the player in the water. It only
+## lowers ground, and leaves lakes and the sea as they are.
+func _sink(lake: PackedByteArray) -> void:
+	var size: int = IslandData.SIZE
+	var ground: PackedFloat32Array = _height.duplicate()
+	var queue := PackedInt32Array()
+	for i: int in _height.size():
+		if _level_distance[i] >= 0 and lake[i] == 0 and ground[i] > 0.0:
+			_height[i] = minf(ground[i], _level[i])
+			queue.append(i)
+	var ease_off: float = BANK_EASE / Walkability.SUMMIT_UNITS
+	var head: int = 0
+	while head < queue.size():
+		var i: int = queue[head]
+		head += 1
+		var cut: float = ground[i] - _height[i]
+		if cut <= ease_off:
+			continue
+		for k: int in 8:
+			var n: int = i + NEIGHBOR_Y[k] * size + NEIGHBOR_X[k]
+			# A river's middle keeps its level, so it never runs uphill.
+			if lake[n] == 1 or _level_distance[n] == 0 or ground[n] <= 0.0:
+				continue
+			var foot: bool = _fresh_water[i] == 1 and _fresh_water[n] == 0
+			var rise: float = (FOOT_RISE if foot else BANK_RISE) / Walkability.SUMMIT_UNITS
+			var low: float = maxf(_height[i] + rise * NEIGHBOR_DISTANCE[k], ground[n] - cut + ease_off * NEIGHBOR_DISTANCE[k])
+			# The rim of a lake still holds its water.
+			if low < _height[n] - 1e-6 and not _beside_lake(n, lake):
+				_height[n] = low
+				queue.append(n)
+
+
+func _beside_lake(cell: int, lake: PackedByteArray) -> bool:
+	for k: int in 8:
+		if lake[cell + NEIGHBOR_Y[k] * IslandData.SIZE + NEIGHBOR_X[k]] == 1:
+			return true
+	return false
 
 
 ## Carries a river's current on from its mouth, the sea cell mouth, PLUME_CELLS cells down the sea

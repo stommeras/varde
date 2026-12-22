@@ -6,8 +6,7 @@ const PATH: String = "user://test_run.save"
 func test_a_save_reads_back_as_written() -> void:
 	var save := RunSave.new()
 	save.island_seed = 482913
-	save.peak_count = 12
-	save.varde_count = 20
+	save.island_print = 3_000_000_000
 	save.levels.resize(IslandData.SIZE * IslandData.SIZE)
 	save.levels[5] = 1
 	save.hour = 19.25
@@ -27,7 +26,7 @@ func test_a_save_reads_back_as_written() -> void:
 	if back == null:
 		return
 	expect(back.levels == save.levels, "the levels changed")
-	expect(back.island_seed == 482913 and back.peak_count == 12 and back.varde_count == 20, "the island's counts changed")
+	expect(back.island_seed == 482913 and back.island_print == 3_000_000_000, "the island's seed or fingerprint changed")
 	expect(back.hour == 19.25 and back.position == save.position and back.facing == Vector2.LEFT, "the clock or the player changed")
 	expect(back.built_peaks == save.built_peaks and back.built_at == save.built_at, "the player's vardes changed")
 	expect(back.found_vardes == save.found_vardes and back.read_notes == save.read_notes, "the found vardes or read notes changed")
@@ -39,11 +38,18 @@ func test_a_save_fits_only_its_island() -> void:
 	var island: IslandData = island(0)
 	var save := RunSave.new()
 	save.island_seed = island.island_seed
-	save.peak_count = island.peaks.size()
-	save.varde_count = island.vardes.size()
+	save.island_print = RunSave.fingerprint(island)
 	expect(save.fits(island), "the save doesn't fit its own island")
-	save.peak_count += 1
-	expect(not save.fits(island), "a save with another peak count fits")
+	# The same peaks and vardes on ground a generator change moved by a hair.
+	var changed := IslandData.new()
+	changed.island_seed = island.island_seed
+	changed.height = island.height.duplicate()
+	changed.height[island.start] += 0.001
+	changed.cliff = island.cliff
+	changed.lake = island.lake
+	changed.vardes = island.vardes
+	changed.peaks = island.peaks
+	expect(not save.fits(changed), "a save fits an island with other ground")
 
 
 func test_a_missing_or_old_save_reads_as_none() -> void:

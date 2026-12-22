@@ -49,8 +49,19 @@ uniform float river_deep = 5.0;
 // The share of the ramp the deepest fresh water loses, as the sea's depth takes it. 0 shades every
 // river like a shallow stream.
 uniform float river_dark = 0.5;
+// The height, in height-map units, under which a river's dark middle fades to the light shallows of
+// the sea it runs into. At 0 the dark water of a wide mouth ends in a hard edge along the coast.
+// Raising it starts the fade further up the river.
+uniform float river_mouth = 0.0006;
 // Cells a river's ripple moves downstream each second. Raising it makes the rivers run faster.
 uniform float river_speed = 1.5;
+// How much fresh water the map holds, blended between cells, at the outer edge of the bank, below
+// ground.gdshaderinc's river_edge where the water starts. Lowering it draws a wider bank, up to about
+// half a cell.
+uniform float bank_edge = 0.06;
+// Ramp steps the bank draws darker than its ground, as wet earth cut by the water. The banks are too
+// low to shade much on their own. At 0 the water reads as painted on the ground.
+uniform float bank_steps = 1.5;
 // Cells along the flow that a river's noise averages over. Raising it draws longer streaks, at 0
 // the crests are round blobs like the sea's.
 uniform float river_streak = 8.0;
@@ -253,12 +264,16 @@ void fragment() {
 	if (height > 0.0 && is_fresh_water(cell, warp)) {
 		kind = 0;  // Ramps.Terrain.WATER
 		float cells_in = texture(water_depth_map, uv).r * 255.0;
-		ramp_reach = 1.0 - river_dark * smoothstep(1.0, river_deep, cells_in);
 		vec2 flow = texture(river_flow_map, uv).rg * (255.0 / 127.0) - 1.0;
 		// Lakes are still and keep the sea's ripple. The flow fades to still where a river meets a
 		// lake, so the two ripples blend there.
 		float running = smoothstep(0.2, 0.6, length(flow));
+		float inland = mix(1.0, smoothstep(0.0, river_mouth, height), running);
+		ramp_reach = 1.0 - river_dark * inland * smoothstep(1.0, river_deep, cells_in);
 		step_offset = mix(ripple(cell), river_ripple(cell, normalize(flow + vec2(1e-6))), running);
+	}
+	else if (height > 0.0 && fresh_water_at(cell, warp) > bank_edge) {
+		step_offset -= bank_steps;
 	}
 	world_pixel = screen_pixel(world_position, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 
