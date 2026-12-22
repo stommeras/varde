@@ -210,10 +210,10 @@ func _save_map() -> void:
 	if folder.is_empty():
 		folder = OS.get_user_data_dir()
 	var file := FileAccess.open(folder.path_join(file_name), FileAccess.WRITE)
-	if file == null:
+	# A full disk opens the file but fails the write.
+	if file == null or not file.store_buffer(png):
 		_saved.text = tr("END_MAP_NOT_SAVED")
 		return
-	file.store_buffer(png)
 	_saved.text = "%s\n%s" % [tr("END_MAP_SAVED") % file_name, folder]
 
 
