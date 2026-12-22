@@ -48,9 +48,10 @@ const NOON_ELEVATION: float = deg_to_rad(45.0)
 ## large triangles of a far mountain, and its shadow over a lake broke up and came back as the camera
 ## turned or walked, so the water flashed. This is how far a ray at RISE_ANGLE runs from the sea up to
 ## the summit's height, so no terrain lies past it. Lowering it brings the flashes back, first in the
-## morning and evening. Only the web build's Compatibility renderer takes it. Forward+ keeps far shadows
-## whole at the default, and there the shadow bias grows with the reach, which cut the figure's shadow
-## loose from its feet.
+## morning and evening. Only the Compatibility renderer takes it, in the web build and on desktops
+## without Vulkan. Godot's shadow bias grows with the reach in both renderers. In Compatibility the
+## figure's shadow stayed at its feet, but in Forward+ it came loose, and Forward+ keeps far shadows
+## whole at the default.
 const SHADOW_REACH: float = IslandTerrain.SUMMIT_HEIGHT / (sin(deg_to_rad(RISE_ANGLE)) * sin(NOON_ELEVATION))
 ## The hours at which the tint is fully a phase's tint, in order through the day. Between two keys
 ## it steps from one tint to the next. The warm dawn lasts into the morning and the orange dusk starts
