@@ -77,6 +77,7 @@ going on behind it on both sides, so the player can walk with it open.
   the camera looks.
 - A cairn marks each varde the player built, and a smaller hollow one each old varde they found, so
   their own stand out among a line of old ones.
+- A small hull with a leaning mast marks the shipwreck. The run starts beside it, so it always shows.
 - A dashed red line shows the last stretch the player walked, so they can see which ridges and
   valleys they already tried. It shows only on the map, where the player plans routes.
 - A list beside the sheet holds the notes read, and a click shows one again with a ring around its
@@ -93,7 +94,8 @@ The end screen (`game/end_screen.gd`) reads "Du nådde toppen". The player's map
 real island, both cropped to the main island. Beside them stand the share of the island the player
 saw, the vardes they built, the old vardes they found out of the island's, and the seed. The
 summit's height isn't shown, since every summit stands at 1000 moh. "Lagre kartet" saves the
-player's map as `varde-<seed>.png`, and "Til startskjermen" goes back to the title screen.
+player's map as `varde-<seed>.png`, without the red line of the walk, which only the screen shows.
+"Til startskjermen" goes back to the title screen.
 
 ## Language
 
