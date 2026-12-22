@@ -48,8 +48,8 @@ static func generate(height: PackedFloat32Array, main_island: PackedByteArray) -
 		return peaks
 	# Packed keys sort natively, which is far faster than a Callable sort over the cells.
 	keys.sort()
-	var summit: int = keys[-1] & ((1 << INDEX_BITS) - 1)
 	var cell_mask: int = (1 << INDEX_BITS) - 1
+	var summit: int = keys[-1] & cell_mask
 	var min_prominence: float = MIN_PROMINENCE * height[summit]
 	var min_height: float = MIN_HEIGHT * height[summit]
 

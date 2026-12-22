@@ -1,6 +1,6 @@
 class_name ShaderWarmup
 extends SubViewport
-## Draws one of everything a run draws, off screen, while the run's island generates. The Compatibility
+## Draws one of everything in the run's 3D world, off screen, while the run's island generates. The Compatibility
 ## renderer compiles a shader the first time it draws, and in a browser that took 8 to 10 s of frozen
 ## page after the loading bar was full. Here the generator works on its own threads through the freezes.
 ## It shows one thing a frame, so the loading bar still moves between them. The shaders stay compiled
@@ -24,6 +24,8 @@ func _init() -> void:
 	size = Vector2i(64, 64)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var sun := Sun.new()
+	# The light's hour is global to every shader, so it stays the live backdrop's.
+	sun.hour = Backdrop.HOUR
 	add_child(sun)
 	# Glow gives the viewport the same color buffer as the game's.
 	add_child(Glow.new())
@@ -35,6 +37,8 @@ func _init() -> void:
 	terrain.ambient.sun = sun
 	add_child(terrain)
 	terrain.show_island([_ground()], island)
+	# The wind is global too. A clock of its own would stop the gusts on the live backdrop.
+	terrain.ambient.time = Wind.now
 	_figure.position = MIDDLE
 	add_child(_figure)
 	var ring := ZoneRing.new()
