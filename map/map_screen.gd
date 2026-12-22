@@ -137,6 +137,8 @@ func _build_list() -> void:
 	add_child(_list)
 	var column := VBoxContainer.new()
 	_list.add_child(column)
+	# A picture close to 4:3 leaves less room beside the sheet than the count needs on one line.
+	_found.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_found)
 	# The D-pad, which moves through the notes, stands before the heading, as on a prompt.
 	_heading_row.add_theme_constant_override("separation", 6)

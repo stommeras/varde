@@ -80,8 +80,8 @@ other contender always have a line, so a marked way up doesn't give the summit a
   "Gammel varde funnet", slides in at the top left (`player/found_card.gd`) and leaves by itself
   while the player walks on. A second find while it is out slides it away and in again. A continued
   run doesn't announce its old finds.
-- The map marks only the vardes found, even in surveyed land, since a survey that showed every marked
-  way up would take away finding them. The player can read notes again from the map.
+- The map marks only the vardes found, even in surveyed land, since a survey that showed every
+  marked way up would take away finding them. The player can read notes again from the map.
 
 ## Day and night
 

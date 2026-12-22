@@ -1,8 +1,9 @@
 class_name FoundCard
 extends PanelContainer
 ## A small card of map paper that slides in from the top left corner when the player finds an old varde,
-## stays a moment and slides out again. The corner keeps it clear of the figure, the prompts, an open
-## note and the map sheet, and it takes no input. It draws the hollow cairn the map marks the varde with.
+## stays a moment and slides out again. The corner keeps it clear of the figure, the prompts and an open
+## note. It is clear of the map sheet too, except in a picture close to 4:3, where the sheet covers its
+## right end. It takes no input. It draws the hollow cairn the map marks the varde with.
 
 ## Pixels from the screen's corner to the card at rest.
 const MARGIN: int = 16
