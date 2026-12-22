@@ -23,6 +23,7 @@ func test_lines_climb_from_the_foot_to_just_below_the_top() -> void:
 			var varde: int = data.vardes[i]
 			var top: int = data.varde_peaks[i]
 			expect(data.height[varde] >= data.height[top] * Trail.FOOT_SHARE, "seed %d: varde %d stands in the lowland" % [island_seed, i])
+			expect(data.fresh_water[varde] == 0, "seed %d: varde %d stands in water" % [island_seed, i])
 			for peak: Peak in data.peaks:
 				expect(_distance(varde, peak.cell) > Trail.PEAK_GAP, "seed %d: varde %d stands in reach of a peak's zone" % [island_seed, i])
 			var last_of_line: bool = i == data.vardes.size() - 1 or data.varde_peaks[i + 1] != top

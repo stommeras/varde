@@ -90,7 +90,8 @@ static func _line(data: IslandData, path: PackedInt32Array, top: int, rng: Rando
 	var highest: int = -1
 	for i: int in range(foot, path.size()):
 		var at: Vector2 = IslandData.center(path[i])
-		if _near_peak(data, at):
+		# In a river a varde would stand in the water, so it moves on to the far bank.
+		if data.fresh_water[path[i]] == 1 or _near_peak(data, at):
 			continue
 		highest = path[i]
 		if at.distance_to(last) >= reach and not _near_varde(data, at):

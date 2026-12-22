@@ -50,7 +50,7 @@ cliffs, the landing, WaysUp, features, the route with the old vardes, notes and 
   step rule as walking, so the generator never promises a way that walking refuses.
 - **Old vardes.** The summit and one other contender always get a line. A line's top varde stands
   outside the top's survey zone and read reach, so F never both surveys and reads. Two lines that
-  share the lower walk share its vardes.
+  share the lower walk share its vardes. No varde stands in a river that the walk wades.
 - **Notes.** A note names a feature only near the higher peak it points to. On one island the writer
   uses each sentence and each kind of feature once while any are left, so the notes don't read
   alike.

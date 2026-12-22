@@ -47,8 +47,9 @@ const MOST_AREA: float = (float(GameWindowScript.WIDEST.x * GameWindowScript.WID
 ## Hours of wind clock the island's seed can move the start by. Any number of hours works, since the
 ## wind's noise doesn't repeat.
 const SEED_HOURS: int = 1000
-## Tenths of a world unit from the foot to the middle of the crown, where a tree drops its leaves.
-## IslandTrees builds a birch's crown at 1.5 to 2.6 units and a mountain birch's at 0.8 to 1.3.
+## Tenths of a world unit from the foot to the middle of the crown, where a tree drops its leaves,
+## before IslandTrees.HEIGHT stretches the tree. IslandTrees builds a birch's crown at 1.5 to 2.6 units
+## and a mountain birch's at 0.8 to 1.3.
 const CROWNS: Dictionary[Trees.Kind, int] = { Trees.Kind.BIRCH: 20, Trees.Kind.MOUNTAIN_BIRCH: 9 }
 
 ## The sun, whose clock picks the kinds that show by day and by night. Without one it is always noon.
@@ -97,7 +98,7 @@ func show_island(island: IslandData, terrain: ShaderMaterial, summit: float) -> 
 	var crowns := PackedByteArray()
 	crowns.resize(IslandData.SIZE * IslandData.SIZE)
 	for t: int in island.trees.size():
-		crowns[island.trees[t]] = CROWNS.get(island.tree_kinds[t], 0)
+		crowns[island.trees[t]] = roundi(CROWNS.get(island.tree_kinds[t], 0) * IslandTrees.HEIGHT)
 	var crown_map := ImageTexture.create_from_image(Image.create_from_data(IslandData.SIZE, IslandData.SIZE, false, Image.FORMAT_R8, crowns))
 	var ramps: Dictionary[Kind, PackedColorArray] = {
 		Kind.WIND_LINE: Ramps.RAMPS[Ramps.Terrain.FOAM],

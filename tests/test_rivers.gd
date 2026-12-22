@@ -100,6 +100,20 @@ func test_rivers_run_downhill_in_beds() -> void:
 		expect(sunken > inland * 0.7, "seed %d: only %d of %d river cells lie below their banks" % [island_seed, sunken, inland])
 
 
+## The player wades rivers, so only waterfalls on steep ground may block. Where the bed's levels met in
+## steps in the water, 5 to 14% of the river cells on seeds 0 to 9 were cliffs, and 1 to 6% without.
+func test_rivers_can_be_waded() -> void:
+	for island_seed: int in SEEDS:
+		var data: IslandData = island(island_seed)
+		var river: int = 0
+		var blocked: int = 0
+		for i: int in data.fresh_water.size():
+			if data.fresh_water[i] == 1 and data.lake[i] == 0 and data.height[i] > 0.0:
+				river += 1
+				blocked += data.cliff[i]
+		expect(blocked < river * 0.07, "seed %d: %d of %d river cells are cliffs" % [island_seed, blocked, river])
+
+
 ## A river that reaches the sea runs into it as moving water and its current carries on past the
 ## mouth, so the mouth opens onto the coast. A flat strip of land along the coast once turned the
 ## last stretch of most rivers into a still lake that ran parallel to the shore before it touched the

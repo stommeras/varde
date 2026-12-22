@@ -436,7 +436,9 @@ func _levels(path: PackedInt32Array, radii: PackedInt32Array, lake: PackedByteAr
 
 
 ## Lowers the ground under each river to its water, and cuts the banks around it so they can be
-## walked. It only lowers ground, and leaves lakes and the sea as they are.
+## walked. The water beside a river's middle gets the same cut, since the levels of two stretches meet
+## in a step where the river falls or bends, and those steps blocked the player in the water. It only
+## lowers ground, and leaves lakes and the sea as they are.
 func _sink(lake: PackedByteArray) -> void:
 	var size: int = IslandData.SIZE
 	var ground: PackedFloat32Array = _height.duplicate()
@@ -453,11 +455,13 @@ func _sink(lake: PackedByteArray) -> void:
 		var cut: float = ground[i] - _height[i]
 		if cut <= ease_off:
 			continue
-		var rise: float = (FOOT_RISE if _fresh_water[i] == 1 else BANK_RISE) / Walkability.SUMMIT_UNITS
 		for k: int in 8:
 			var n: int = i + NEIGHBOR_Y[k] * size + NEIGHBOR_X[k]
-			if _fresh_water[n] == 1 or ground[n] <= 0.0:
+			# A river's middle keeps its level, so it never runs uphill.
+			if lake[n] == 1 or _level_distance[n] == 0 or ground[n] <= 0.0:
 				continue
+			var foot: bool = _fresh_water[i] == 1 and _fresh_water[n] == 0
+			var rise: float = (FOOT_RISE if foot else BANK_RISE) / Walkability.SUMMIT_UNITS
 			var low: float = maxf(_height[i] + rise * NEIGHBOR_DISTANCE[k], ground[n] - cut + ease_off * NEIGHBOR_DISTANCE[k])
 			# The rim of a lake still holds its water.
 			if low < _height[n] - 1e-6 and not _beside_lake(n, lake):
