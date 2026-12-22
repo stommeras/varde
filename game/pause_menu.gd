@@ -49,7 +49,7 @@ const CONTROLS: Array[Dictionary] = [
 	{
 		"text": "CONTROL_ZOOM",
 		"actions": [&"zoom_in", &"zoom_out"],
-		"keys": [[[KEY_PLUS, KEY_MINUS]]],
+		"keys": [[[KEY_PLUS, KEY_MINUS]], [[KEY_PAGEUP], [KEY_PAGEDOWN]]],
 		"wheel": true,
 		"pad": [[PadButton.Glyph.LT, PadButton.Glyph.RT]],
 	},

@@ -320,8 +320,8 @@ func _on_view_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
-	if button.button_index == MOUSE_BUTTON_WHEEL_UP or button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		var step: int = 1 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+	var step: int = WheelSteps.step(button)
+	if step != 0:
 		if _follow:
 			_set_zoom(_zoom + step)
 			return

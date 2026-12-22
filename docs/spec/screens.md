@@ -38,9 +38,16 @@ red, the others are darker paper, and the least likely choice is a smaller key i
 ## Controls
 
 WASD or the arrow keys walk, relative to the camera, Shift sprints while held and Space hops. Q and
-E turn the camera, F surveys or reads, the mouse wheel or + and - zoom, M or Tab opens the map,
-Escape pauses and F11 toggles fullscreen. Tests check that every key and button the pause menu
-shows is bound to its action.
+E turn the camera, F surveys or reads, M or Tab opens the map, Escape pauses and F11 toggles
+fullscreen. The mouse wheel, + and - or Page Up and Page Down zoom, in the run and on the map. Tests
+check that every key and button the pause menu shows is bound to its action.
+
+Each notch of a mouse wheel zooms one step. A touchpad sends many small wheel events for one swipe,
+so while they keep coming the zoom steps once every `WheelSteps.REPEAT_MSEC` (`game/wheel_steps.gd`).
+
+In the browser's fullscreen, `game/web_shell.html` claims Escape, so it pauses or closes the map or
+a note as it does in a window. Holding Escape leaves fullscreen. In a browser that can't give the key
+away, Escape leaves fullscreen and the page passes the press on to the game as well.
 
 The game plays with a gamepad in every build, including the web build.
 
