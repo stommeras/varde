@@ -41,6 +41,13 @@ func _init() -> void:
 	terrain.ambient.time = Wind.now
 	_figure.position = MIDDLE
 	add_child(_figure)
+	# The wreck and the vardes share the figure's shader but, unlike the figure, cast a shadow from the
+	# lamp, which is a variant of its own.
+	var stone := MeshInstance3D.new()
+	stone.mesh = Varde.stone_mesh(Varde.BOTTOM_RADIUS)
+	stone.material_override = Figure.lit(Ramps.FigurePart.STONE)
+	stone.position = MIDDLE + Vector3.RIGHT
+	add_child(stone)
 	var ring := ZoneRing.new()
 	add_child(ring)
 	ring.place(island, MIDDLE_CELL, Peak.ZONE_RADIUS)
